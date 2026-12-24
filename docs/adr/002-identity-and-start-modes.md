@@ -1,6 +1,7 @@
 # ADR-002: Stable node identity on an overlay, and two ways to start a fork
 
 **Status:** proposed. The overlay carries traffic between two real machines; a K3s fork over it has not been
+reached yet.
 
 ## Identity
 Virtax gives every net device an address no other in the cluster has, so a fork never gets its source's address, not

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Do not cut its output with head: the script would end before it removes what it made.
 # B01: does a machine start? Run with and without the workaround module on the worker.
 NET=$(vx network create --name b01 --json | jq -r .id)
 BOOT=$(vx disk from-image docker.io/library/busybox:1.37 --architecture arm64 --name b01 --json | jq -r .id)
