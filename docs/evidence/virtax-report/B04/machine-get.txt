@@ -1,0 +1,14 @@
+                  ID: mch_397b9ff9476a28cc7712
+                Name: b04
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: stopped → running
+              Worker: worker-0
+          Processors: 1 of at most 1
+              Memory: 1 GiB of at most 1 GiB
+             Devices: boot  block  dsk_02c0fa11ff72d2e0e4c6
+                      eth0  net  net_5a2246bb91d04e3e8904  10.64.0.5  out: everything
+             Command: sleep 999
+           Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+

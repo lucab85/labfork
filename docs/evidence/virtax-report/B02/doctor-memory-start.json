@@ -1,0 +1,122 @@
+{
+  "report": "doctor",
+  "run": "222b0af4a5",
+  "started": "2026-12-24T20:16:36.024912+00:00",
+  "finished": "2026-12-24T20:17:04.746483+00:00",
+  "real_provider": true,
+  "client": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "verdict": "blocked",
+  "checks": [
+    {
+      "check": "host prerequisites",
+      "status": "passed",
+      "seconds": 0.094,
+      "detail": {
+        "os": "Ubuntu 26.04.1 LTS",
+        "arch": "aarch64",
+        "kernel": "7.0.0-44-generic",
+        "page_size": "4096",
+        "kvm": "yes",
+        "headers": "yes",
+        "virtax_module": "yes",
+        "cmo_workaround": "yes",
+        "virtualization": "apple",
+        "cpus": "6",
+        "memory_mib": "13937"
+      }
+    },
+    {
+      "check": "control API answers",
+      "status": "passed",
+      "seconds": 1.022,
+      "detail": "sdk 0.1.20, cluster build d9ad17fef3331ffd"
+    },
+    {
+      "check": "create network",
+      "status": "passed",
+      "seconds": 0.013,
+      "detail": "net_2dead05441feef61266a"
+    },
+    {
+      "check": "create second network",
+      "status": "passed",
+      "seconds": 0.012,
+      "detail": "net_14078081f59c0b3504d8"
+    },
+    {
+      "check": "disk from pinned image",
+      "status": "passed",
+      "seconds": 4.107,
+      "detail": "dsk_8e7ce93e19dc118c8932"
+    },
+    {
+      "check": "create machine",
+      "status": "passed",
+      "seconds": 2.68,
+      "detail": {
+        "id": "mch_c595c03d9edd90178122",
+        "address": "10.64.0.2"
+      }
+    },
+    {
+      "check": "exec: write memory token and disk sentinel",
+      "status": "passed",
+      "seconds": 0.139,
+      "detail": "6.18.66 aarch64"
+    },
+    {
+      "check": "capture point",
+      "status": "passed",
+      "seconds": 0.003,
+      "detail": "pnt_e400781ac1b014142b55"
+    },
+    {
+      "check": "point is ready",
+      "status": "passed",
+      "seconds": 0.222,
+      "detail": "pnt_e400781ac1b014142b55"
+    },
+    {
+      "check": "source changes after the capture",
+      "status": "passed",
+      "seconds": 0.301,
+      "detail": ""
+    },
+    {
+      "check": "fork into the same network",
+      "status": "failed",
+      "seconds": 10.116,
+      "reason": "Unavailable: no control node of the API answers"
+    },
+    {
+      "check": "fork into another network",
+      "status": "blocked"
+    },
+    {
+      "check": "forks carry memory and disk of the instant of capture",
+      "status": "blocked"
+    },
+    {
+      "check": "each machine has its own address",
+      "status": "blocked"
+    },
+    {
+      "check": "networks isolate, against a positive control",
+      "status": "blocked"
+    },
+    {
+      "check": "egress is denied by default",
+      "status": "blocked"
+    },
+    {
+      "check": "cleanup leaves nothing",
+      "status": "failed",
+      "seconds": 10.011,
+      "detail": {}
+    }
+  ],
+  "left_behind": [
+    "cleanup itself failed: Unavailable: no control node of the API answers"
+  ]
+}

@@ -1,0 +1,9 @@
+    virtax-cpu-0-6536    [002] ...1.  1089.524380: kvm_exit: IRQ: HSR_EC: 0x0000 (UNKNOWN), PC: 0xffff8000800f7240
+    virtax-cpu-0-6536    [002] ...1.  1089.524766: kvm_exit: TRAP: HSR_EC: 0x0020 (IABT_LOW), PC: 0xffff8000802df020
+    virtax-cpu-0-6536    [002] .....  1089.524767: kvm_guest_fault: ipa 0x804df000, hsr 0x8200000f, hxfar 0xffff8000802df020, pc 0xffff8000802df020
+    virtax-cpu-0-6536    [002] ...1.  1089.525123: kvm_exit: TRAP: HSR_EC: 0x0018 (SYS64), PC: 0xffff800080034a1c
+    virtax-cpu-0-6536    [002] ...1.  1089.525158: kvm_exit: TRAP: HSR_EC: 0x0024 (DABT_LOW), PC: 0xffff800080034a38
+    virtax-cpu-0-6536    [002] .....  1089.525159: kvm_guest_fault: ipa 0x10c07b3000, hsr 0x92000147, hxfar 0xffff0010407b3000, pc 0xffff800080034a38
+    virtax-cpu-0-6536    [002] .....  1089.525162: kvm_mmio_nisv: ipa 0x000010c07b3000, esr 0x00000092000147, far 0xffff0010407b3000, pc 0xffff800080034a38
+    virtax-cpu-0-6536    [002] .....  1089.525178: sys_ioctl -> 0xffffffffffffffda
+    virtax-cpu-0-4996    [004] ...1.  1089.531456: kvm_exit: TRAP: HSR_EC: 0x0001 (WFx), PC: 0xffff800080db6060

@@ -1,0 +1,55 @@
+# Bug log
+
+Every defect met while building LabFork: ours, Virtax's and the platform's. An entry is closed
+only by a real run, never by a mock. "Reported" means the owner approved and sent it.
+
+| ID | Where | Summary | Status |
+| - | - | - | - |
+| B01 | Virtax 0.1.20 on nested arm64 (Apple M4) | No machine starts: `KVM_RUN` fails with `ENOSYS` | Worked around; reported as [virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
+| B02 | Apple Hypervisor, macOS 27.3 | Starting a machine from a point kills the whole outer VM | **Open.** Avoided with disk start mode. Apple's, not reported |
+| B03 | virtax-install 0.1.20 | `up` fails when the ssh configuration has a ControlMaster open | Worked around; reported as [virtax #2032](https://github.com/boxd-sh/virtax/issues/2032) |
+| B04 | Virtax 0.1.20 | A crash-looping machine shows no reason | Reported as [virtax #2031](https://github.com/boxd-sh/virtax/issues/2031) |
+| B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; not yet seen working through a K3s exit |
+| B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven, so not reported |
+
+Raw evidence: `docs/evidence/virtax-report/`.
+
+## B01: cache maintenance on read-only guest memory
+- **Seen:** `vx machine create --wait` never returns; the worker restarts the VMM about every 6 s.
+- **Cause (traced with KVM tracepoints):** the guest runs a `DC` instruction on the DAX-mapped `/virtax` image,
+  a `KVM_MEM_READONLY` slot (`worker/vmm/src/vm/mod.rs`, `show_readonly`). The abort has ESR `0x92000147`
+  (CM=1, WnR=1, no valid syndrome); KVM takes it for a refused write and `KVM_RUN` answers `-ENOSYS`.
+- **Workaround:** `hostfix/labfork_kvm_cmo.c`, a kprobe that steps over the instruction. Development host only.
+- **Proof:** without the module 0 of 3 machines started, with it 3 of 3 (`docs/evidence/virtax-report/B01/on-off.txt`).
+- **Not known:** whether other arm64 hosts are affected. Only this one was tested.
+
+## B02: Apple's virtual GIC traps when a point is resumed
+- **Seen:** 2 of 2 memory-start forks ended the outer VM. Plain machines under load, captures and pause/resume did not.
+- **Cause:** `com.apple.Virtualization.VirtualMachine` stops in `EmulatedVgic::write_end_of_interrupt_register`
+  → `report_fixme_and_trap`: a case Apple has not implemented. Which interrupt state triggers it is not known.
+- **Effect:** memory-start forks cannot be tested on this Mac. They need an x86-64 or bare-metal arm64 host.
+
+## B03: installer tunnel and ssh multiplexing
+- **Seen:** `ssh tunnel to … exited early (exit status: 0)`.
+- **Cause:** with a control master, `ssh -N -L` hands the forward over and exits at once; the installer reads that as failure.
+- **Workaround:** an ssh wrapper with `-o ControlMaster=no -o ControlPath=none`: 3 of 3 runs succeed, against 0 of 3 without.
+
+## B04: crash reason not shown
+- **Seen:** `vx machine get` has no `Waiting for` or failure line while the VMM crashes again and again.
+- **Where the reason is:** `/run/virtax/vmm/*.log` on the worker.
+
+## B05: K3s as the main command
+- **Seen:** the first K3s probe lost its server after 175 s: "the machine is ending: it ended itself". Why K3s ended is
+  not known, as its log went with the machine. Slow memory (B06) is the likely reason.
+- **Fix:** `templates/node-boot.sh` starts K3s again and never ends itself.
+
+## B06: slow guest memory
+- **Seen:** `scripts/repro/nested_bench.c` computes as fast in a machine as on its worker (0.84 s and 0.92 s), but 2 million
+  random reads over 256 MiB take 6 to 53 s instead of 0.016 s. After some passes they suddenly take 0.013 s.
+- **Effect:** K3s did not finish unpacking itself within 180 s.
+- **Known:** the worker sees few KVM exits meanwhile, so the time goes where Linux on the worker cannot see it.
+- **Partly avoided:** walking the guest's memory first (`scripts/repro/warm.c`, about 41 s for 800 MiB) with the balloon
+  detached. K3s then unpacks in 26 s, but slow spells still come back.
+- **With it, K3s still fails:** the API server was not ready after 900 s (`docs/evidence/probe-k3s-disk-FAILED.json`; its message
+  says 180 s, a mistake in the script, since corrected).
+- **Consequence:** no timing from this host may be used as a benchmark.

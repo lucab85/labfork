@@ -1,0 +1,108 @@
+##### round 1 WITHOUT module
+│ Waiting for the disk dsk_f25f07bbc338231da77c…
+│ Waiting for the machine mch_b3823f85cb38c9637eb3 to be running…
+scripts/repro/b01.sh: line 7: 83001 Alarm clock: 14         perl -e 'alarm 45; exec @ARGV' vx machine wait "$M" running
+vx machine wait: exit 142
+                  ID: mch_b3823f85cb38c9637eb3
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: stopped → running
+              Worker: worker-0
+          Processors: 1 of at most 1
+              Memory: 1 GiB of at most 1 GiB
+             Devices: boot  block  dsk_f25f07bbc338231da77c
+                      eth0  net  net_1e681697d9e54321c88a  10.64.0.2  out: everything
+             Command: sleep 999
+           Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+--- vx machine logs
+error: the machine cannot do this in the phase it is in
+  phase: stopped
+--- events
+error: 'events' is not one of the commands of vx
+  nearest: point
+--- newest finished VMM log on the worker
+2026-12-24T20:33:26.035395Z  INFO virtax_guest_program: listening at=/run/virtax/vmm/vmm.18f44acf704c78c2.sock
+2026-12-24T20:33:32.099567Z  INFO virtax_vmm::orders: the machine is taken took_us=43
+2026-12-24T20:33:32.118609Z  INFO virtax_vmm::vm: the machine is made how="booted" total_us=12473 steps_us="vm=590 memory=2623 disks=1525 nets=100 devices=35 processors=0 set=7539 started=53 told=0"
+2026-12-24T20:33:32.118643Z  INFO virtax_vmm::orders: the machine is started took_us=18852 paused=false
+2026-12-24T20:33:33.418873Z  INFO virtax_vmm::vm::virtio::net: the frames left unread on the tap as the vmm lets it go, and those it dropped tap=virtax-x1637680 unread=0 dropped=Some(0)
+2026-12-24T20:33:33.497885Z ERROR virtax_vmm::orders: the machine crashed machine=mch_b3823f85cb38c9637eb3 reason=cannot run a processor: Function not implemented (os error 38)
+
+VMM logs with the crash: 8
+│ Stopping machine mch_b3823f85cb38c9637eb3
+##### round 1 WITH module
+│ Waiting for the disk dsk_fac47718bb3562a76af9…
+│ Waiting for the machine mch_f35ee5c014819c729e57 to be running…
+                  ID: mch_f35ee5c014819c729e57
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: running
+              Worker: worker-0
+          Processors: 1 of at most 1
+##### round 2 WITHOUT module
+│ Waiting for the disk dsk_6637d5982f9f7aeaa103…
+│ Waiting for the machine mch_d2ab38578aa99c5a23d6 to be running…
+scripts/repro/b01.sh: line 7: 83176 Alarm clock: 14         perl -e 'alarm 45; exec @ARGV' vx machine wait "$M" running
+vx machine wait: exit 142
+                  ID: mch_d2ab38578aa99c5a23d6
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: stopped → running
+              Worker: worker-0
+          Processors: 1 of at most 1
+              Memory: 1 GiB of at most 1 GiB
+             Devices: boot  block  dsk_6637d5982f9f7aeaa103
+                      eth0  net  net_27ee44c81a6a2a437754  10.64.0.3  out: everything
+             Command: sleep 999
+           Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+│ Stopping machine mch_d2ab38578aa99c5a23d6
+##### round 2 WITH module
+│ Waiting for the disk dsk_04e204252dffadf7ae33…
+│ Waiting for the machine mch_5094e0ea620d46fbf7f4 to be running…
+                  ID: mch_5094e0ea620d46fbf7f4
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: running
+              Worker: worker-0
+          Processors: 1 of at most 1
+##### round 3 WITHOUT module
+│ Waiting for the disk dsk_4e7b02a79cd1ceed9139…
+│ Waiting for the machine mch_32ae6942d41deb65a5f3 to be running…
+scripts/repro/b01.sh: line 7: 83365 Alarm clock: 14         perl -e 'alarm 45; exec @ARGV' vx machine wait "$M" running
+vx machine wait: exit 142
+                  ID: mch_32ae6942d41deb65a5f3
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: stopped → running
+              Worker: worker-0
+          Processors: 1 of at most 1
+              Memory: 1 GiB of at most 1 GiB
+             Devices: boot  block  dsk_4e7b02a79cd1ceed9139
+                      eth0  net  net_0ad2e8ac42df66089f0a  10.64.0.4  out: everything
+             Command: sleep 999
+           Variables: PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+│ Stopping machine mch_32ae6942d41deb65a5f3
+##### round 3 WITH module
+│ Waiting for the disk dsk_33e1c7f4c53b0b48f899…
+│ Waiting for the machine mch_8053641724ba0e6975cf to be running…
+                  ID: mch_8053641724ba0e6975cf
+                Name: b01
+                Kind: oci
+        Architecture: arm64
+Interrupt controller: gic-v3
+               Phase: running
+              Worker: worker-0
+          Processors: 1 of at most 1

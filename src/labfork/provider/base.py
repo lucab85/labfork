@@ -1,0 +1,86 @@
+"""The provider contract. These are LabFork's names, not the names of any SDK.
+
+Every wait takes a deadline in seconds. Every created resource carries the labels it is
+given, and `inventory` finds resources by label, so nothing unowned is ever touched.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Literal, Protocol
+
+Kind = Literal["network", "disk", "machine", "point"]
+Labels = Mapping[str, str]
+
+
+class ProviderError(RuntimeError):
+    """The provider refused, failed, or a resource can never become ready."""
+
+
+class DeadlineExceeded(ProviderError):
+    """A wait ran out of time. The resource may still exist and must be cleaned up."""
+
+
+@dataclass(frozen=True)
+class ExecResult:
+    code: int
+    stdout: str
+    stderr: str
+
+    def ok(self) -> str:
+        if self.code != 0:
+            raise ProviderError(f"guest command exited {self.code}: {(self.stderr or self.stdout)[-800:]}")
+        return self.stdout
+
+
+@dataclass(frozen=True)
+class Machine:
+    id: str
+    name: str | None
+    phase: str
+    address: str | None
+    disks: Mapping[str, str]
+    """Device name to disk id."""
+
+
+@dataclass(frozen=True)
+class Point:
+    id: str
+    ready: bool
+    failed: str | None
+    disks: Mapping[str, str]
+    """Device name to frozen disk id."""
+
+
+@dataclass(frozen=True)
+class Resource:
+    kind: Kind
+    id: str
+    name: str | None
+    labels: Labels = field(default_factory=dict)
+
+
+class Provider(Protocol):
+    real: bool
+    """False for the fake. Evidence from a provider that is not real is never a demo."""
+
+    def version(self) -> str: ...
+    def create_network(self, name: str, labels: Labels) -> str: ...
+    def create_boot_disk(self, image: str, architecture: str, name: str, labels: Labels, deadline: float) -> str: ...
+    def create_machine(
+        self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
+        command: Sequence[str], egress: bool, labels: Labels, deadline: float,
+    ) -> Machine: ...
+    def exec(self, machine: str, command: Sequence[str], deadline: float) -> ExecResult: ...
+    def capture_point(self, machine: str, name: str, labels: Labels) -> str: ...
+    def wait_point(self, point: str, deadline: float) -> Point: ...
+    def copy_disk(self, disk: str, name: str, labels: Labels, deadline: float) -> str: ...
+    def start_from_point(
+        self, name: str, point: str, disks: Mapping[str, str], network: str,
+        egress: bool, labels: Labels, deadline: float,
+    ) -> Machine: ...
+    def set_egress(self, machine: str, allowed: bool) -> None: ...
+    def stop(self, machine: str, deadline: float) -> None: ...
+    def remove(self, resource: Resource) -> None: ...
+    def inventory(self, labels: Labels) -> list[Resource]: ...

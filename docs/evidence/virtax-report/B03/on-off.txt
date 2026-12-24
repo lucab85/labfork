@@ -1,0 +1,72 @@
+Control socket connect(~/.lima/labfork-host/ssh.sock): No such file or directory
+## run 1, mux
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.20 (the host module built on each worker from virtax-host-dkms_0.1.20_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (lima-labfork-host)
+  ok: ingress-0 (lima-labfork-host)
+  ok: worker-0 (lima-labfork-host)
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 192.168.5.15:7400
+virtax-install: control node 'ctl-0' is already up to date (release 0.1.20)
+2026-12-24T20:36:28.639618Z ERROR virtax_install: ssh tunnel to lima-labfork-host (10.255.255.251:7400) exited early (exit status: 0): 
+exit 1
+Master running 
+## run 1, nomux
+virtax-install: ingress 'ingress-0' is already up to date (release 0.1.20)
+
+Virtax 0.1.20 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 192.168.5.15:7400
+  web console: http://10.255.255.251:7480
+exit 0
+Master running 
+## run 2, mux
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.20 (the host module built on each worker from virtax-host-dkms_0.1.20_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (lima-labfork-host)
+  ok: ingress-0 (lima-labfork-host)
+  ok: worker-0 (lima-labfork-host)
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 192.168.5.15:7400
+virtax-install: control node 'ctl-0' is already up to date (release 0.1.20)
+2026-12-24T20:36:30.991987Z ERROR virtax_install: ssh tunnel to lima-labfork-host (10.255.255.251:7400) exited early (exit status: 0): 
+exit 1
+Master running 
+## run 2, nomux
+virtax-install: ingress 'ingress-0' is already up to date (release 0.1.20)
+
+Virtax 0.1.20 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 192.168.5.15:7400
+  web console: http://10.255.255.251:7480
+exit 0
+Master running 
+## run 3, mux
+virtax-install: the cluster file is cluster.toml, and its state is in ./.virtax-state
+virtax-install: target release 0.1.20 (the host module built on each worker from virtax-host-dkms_0.1.20_all.deb)
+virtax-install: running preflight checks over SSH...
+  ok: ctl-0 (lima-labfork-host)
+  ok: ingress-0 (lima-labfork-host)
+  ok: worker-0 (lima-labfork-host)
+virtax-install: every node is on one host, a single node: each takes an address of its own from 10.255.255.248/29 (worker 10.255.255.249, ingress 10.255.255.250, control 10.255.255.251); the API is reached at 192.168.5.15:7400
+virtax-install: control node 'ctl-0' is already up to date (release 0.1.20)
+2026-12-24T20:36:33.125939Z ERROR virtax_install: ssh tunnel to lima-labfork-host (10.255.255.251:7400) exited early (exit status: 0): 
+exit 1
+Master running 
+## run 3, nomux
+virtax-install: ingress 'ingress-0' is already up to date (release 0.1.20)
+
+Virtax 0.1.20 is up!
+  control nodes: 1
+  joined learners: 2
+  state directory: ./.virtax-state
+  operator API key: ./.virtax-state/api-key
+  control API for callers: 192.168.5.15:7400
+  web console: http://10.255.255.251:7480
+exit 0

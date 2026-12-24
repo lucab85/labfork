@@ -1,0 +1,17 @@
+schema_version: 1
+name: k3s-two-node
+# Alpine 3.25.1
+image: docker.io/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+architecture: arm64
+k3s:
+  version: v1.37.4+k3s1
+  sha256: 01b36617b995c4f796072a711c52eb82631cb7340e0de07884b80ff6125118f0 # k3s-arm64
+network:
+  identity_cidr: 10.99.0.0/24
+  lab_egress: none
+nodes:
+  - { name: server, role: server, cpus: 2, memory_mib: 2048, identity_ip: 10.99.0.1 }
+  - { name: agent, role: agent, cpus: 1, memory_mib: 1024, identity_ip: 10.99.0.2 }
+readiness:
+  expected_nodes: 2
+  timeout_seconds: 300

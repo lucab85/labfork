@@ -1,0 +1,40 @@
+{
+  "report": "probe-k3s",
+  "run": "bc6a707a",
+  "started": "2026-12-24T20:43:56.267712+00:00",
+  "start_mode": "disk",
+  "warmed": true,
+  "provider": "sdk 0.1.20, cluster build d9ad17fef3331ffd",
+  "steps": [
+    {
+      "step": "two machines on one network",
+      "status": "passed",
+      "seconds": 151.54
+    },
+    {
+      "step": "install K3s (checksum verified) and overlay keys",
+      "status": "passed",
+      "seconds": 14.82
+    },
+    {
+      "step": "cold bootstrap to two Ready nodes and an answering workload",
+      "status": "failed",
+      "seconds": 904.05,
+      "reason": "API: not within 180s (last: guest command exited 1: Error from server (ServiceUnavailable): apiserver not ready\n)"
+    },
+    {
+      "step": "cleanup leaves nothing",
+      "status": "passed",
+      "seconds": 79.78,
+      "removed": {
+        "disk": 2,
+        "machine": 2,
+        "network": 1
+      },
+      "left": []
+    }
+  ],
+  "error": "API: not within 180s (last: guest command exited 1: Error from server (ServiceUnavailable): apiserver not ready\n)",
+  "finished": "2026-12-24T21:03:09.139023+00:00",
+  "verdict": "failed"
+}

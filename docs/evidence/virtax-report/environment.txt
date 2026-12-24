@@ -1,0 +1,60 @@
+# collected 2026-12-24T20:26:48Z
+## outer host
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C62
+Apple M4 Pro
+limactl version 2.3.1
+outer VM: Lima vz, nestedVirtualization, 6 CPUs, 14 GiB
+## worker
+Ubuntu 26.04.1 LTS
+Linux 7.0.0-44-generic #44-Ubuntu SMP PREEMPT_DYNAMIC Fri Nov  6 02:50:28 UTC 2026 aarch64
+4096
+ii  virtax-host-dkms 0.1.20       all          virtax's host module, built on this host by DKMS
+[    0.000000] CPU features: detected: GICv3 CPU interface
+[    0.000000] GICv3: GIC: Using split EOI/Deactivate mode
+[    0.000000] GICv3: 988 SPIs implemented
+[    0.000000] GICv3: 0 Extended SPIs implemented
+[    0.000000] GICv3: GICv3 features: 16 PPIs, RSS
+[    0.000000] GICv3: GICD_CTLR.DS=1, SCR_EL3.FIQ=0
+[    0.000000] GICv3: CPU0: found redistributor 0 region 0:0x0000000010010000
+[    0.002697] GICv3: CPU1: found redistributor 1 region 0:0x0000000010030000
+[    0.003222] GICv3: CPU2: found redistributor 2 region 0:0x0000000010050000
+[    0.003681] GICv3: CPU3: found redistributor 3 region 0:0x0000000010070000
+[    0.004198] GICv3: CPU4: found redistributor 4 region 0:0x0000000010090000
+[    0.004703] GICv3: CPU5: found redistributor 5 region 0:0x00000000100b0000
+[    0.038934] kvm [1]: nv: 570 coarse grained trap handlers
+[    0.039010] kvm [1]: nv: 664 fine grained trap handlers
+[    0.039044] kvm [1]: IPA Size Limit: 40 bits
+[    0.039489] kvm [1]: GICv3: no GICV resource entry
+[    0.039492] kvm [1]: disabling GICv2 emulation
+[    0.039525] kvm [1]: GIC system register CPU interface enabled
+[    0.039535] kvm [1]: vgic interrupt IRQ9
+[    0.039592] kvm [1]: Hyp nVHE mode initialized successfully
+## virtax
+error: unexpected argument '--version' found
+                Name: worker-0
+                Kind: worker
+        Architecture: arm64
+            Features: gic-v3
+             Address: 10.255.255.249
+          Membership: serving
+           Placement: included
+              Health: alive
+          Processors: 6
+              Memory: 13.6 GiB
+       Memory in use: 3.2 GiB
+  Memory reclaimable: 1.6 GiB
+        Memory given: 3 GiB
+                Pool: 48 GiB
+           Pool free: 46.8 GiB
+                Disk: 76.4 GiB
+           Disk used: 4.4 GiB
+ Not in the pool yet: 0 B
+Cached from the pool: 692.2 MiB
+          Overcommit: 2
+               Build: d9ad17fef3331ffd
+       Applies rules: 5-9
+
+a9fcb5b8231acc9a4a5fa48f15d7984ea083e2c1e471713e673a8282e23c5f37  ~/labfork-host/virtax-install-darwin-arm64
+vx 0.1.20, built from 29f53836edd998a25ee6ca6dd8ad66c9b3f6311c.

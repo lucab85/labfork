@@ -1,0 +1,2 @@
+{"level":"debug","msg":"[VZ] - vm state change: `VirtualMachineStateStarting`","time":"2026-12-24T21:17:27+01:00"}
+{"level":"info","msg":"[VZ] - vm state change: running","time":"2026-12-24T21:17:27+01:00"}

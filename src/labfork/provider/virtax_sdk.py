@@ -1,0 +1,176 @@
+"""The real provider: the official Virtax Python SDK, pinned to 0.1.20.
+
+The SDK's own waits have no time limit, so this module polls with a deadline instead.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Mapping, Sequence
+from datetime import timedelta
+from typing import TypeVar
+
+import virtax
+
+from .base import DeadlineExceeded, ExecResult, Labels, Machine, Point, ProviderError, Resource
+
+T = TypeVar("T")
+NET = "eth0"
+POLL = 0.1
+
+
+class VirtaxProvider:
+    real = True
+
+    def __init__(self, client: virtax.Client | None = None) -> None:
+        self.client = client or virtax.Client()  # VIRTAX_API and VIRTAX_API_KEY
+
+    def close(self) -> None:
+        self.client.close()
+
+    def version(self) -> str:
+        return f"sdk {virtax.__version__}, cluster build {self.client.cluster.version().build}"
+
+    # -- making ---------------------------------------------------------------
+
+    def create_network(self, name: str, labels: Labels) -> str:
+        return str(self.client.network.create(name=name, labels=dict(labels)).id)
+
+    def create_boot_disk(self, image: str, architecture: str, name: str, labels: Labels, deadline: float) -> str:
+        disk = self.client.disk.from_image(image, architecture=architecture, name=name, labels=dict(labels))  # type: ignore[arg-type]
+        return self._disk_ready(str(disk.id), deadline)
+
+    def create_machine(
+        self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
+        command: Sequence[str], egress: bool, labels: Labels, deadline: float,
+    ) -> Machine:
+        boot = self.client.disk.get(disk)
+        made = self.client.machine.create(
+            virtax.FromOci(disk=boot.id, says=boot.says),
+            name=name, cpus=cpus, memory=memory_mib * virtax.MiB, command=list(command),
+            devices=[virtax.NetDevice(name=NET, network=network, egress=egress)], labels=dict(labels),
+        )
+        return self._running(str(made.id), deadline)  # type: ignore[union-attr]
+
+    def copy_disk(self, disk: str, name: str, labels: Labels, deadline: float) -> str:
+        copy = self.client.disk.copy(disk, name=name, labels=dict(labels))
+        return self._disk_ready(str(copy.id), deadline)
+
+    def capture_point(self, machine: str, name: str, labels: Labels) -> str:
+        return str(self.client.machine.capture(machine, name=name, labels=dict(labels)).id)
+
+    def wait_point(self, point: str, deadline: float) -> Point:
+        def ready() -> Point | None:
+            seen = self.client.point.get(point)
+            if seen.failed:
+                raise ProviderError(f"point {point} failed: {seen.failed}")
+            if not seen.ready:
+                return None
+            return Point(point, True, None, {d.name: str(d.disk) for d in seen.disks})
+
+        return self._until(ready, deadline, f"point {point} to be ready")
+
+    def start_from_point(
+        self, name: str, point: str, disks: Mapping[str, str], network: str,
+        egress: bool, labels: Labels, deadline: float,
+    ) -> Machine:
+        shape = self.client.point.get(point).shape
+        devices: list[virtax.BlockDevice | virtax.NetDevice] = []
+        for device in shape.devices:  # matched to the point's by name; Virtax refuses anything else
+            if isinstance(device, virtax.NetDevice):
+                devices.append(virtax.NetDevice(name=device.name, network=network, egress=egress))
+            elif device.name != "boot":
+                devices.append(virtax.BlockDevice(name=device.name, disk=disks[str(device.name)], mount_at=device.mount_at))
+        made = self.client.machine.create(
+            virtax.FromPoint(point=point, disk=disks["boot"]), name=name, devices=devices, labels=dict(labels),
+        )
+        return self._running(str(made.id), deadline)  # type: ignore[union-attr]
+
+    # -- using ----------------------------------------------------------------
+
+    def exec(self, machine: str, command: Sequence[str], deadline: float) -> ExecResult:
+        out, err = bytearray(), bytearray()
+        with self.client.inside.exec(machine, list(command), timeout=timedelta(seconds=deadline)) as running:
+            running.end()
+            for written in running:
+                match written:
+                    case virtax.Output(bytes=data):
+                        out += data
+                    case virtax.Errors(bytes=data):
+                        err += data
+                    case virtax.Exited(code=code):
+                        return ExecResult(code, out.decode(errors="replace"), err.decode(errors="replace"))
+                    case virtax.Signalled(signal=signal):
+                        raise DeadlineExceeded(f"guest command ended by signal {signal} (deadline {deadline}s)")
+        raise ProviderError("the command's stream ended without an exit code")
+
+    def set_egress(self, machine: str, allowed: bool) -> None:
+        self.client.machine.egress(machine, NET, allowed)
+
+    # -- ending ---------------------------------------------------------------
+
+    def stop(self, machine: str, deadline: float) -> None:
+        self.client.machine.stop(machine, force=True)
+        self._until(
+            lambda: True if self.client.machine.get(machine).phase == "stopped" else None,
+            deadline, f"machine {machine} to stop",
+        )
+
+    def remove(self, resource: Resource) -> None:
+        group = {
+            "network": self.client.network, "disk": self.client.disk,
+            "machine": self.client.machine, "point": self.client.point,
+        }[resource.kind]
+        try:
+            group.remove(resource.id)  # type: ignore[attr-defined]
+        except virtax.Missing:
+            pass  # already gone: removing is repeatable
+
+    def inventory(self, labels: Labels) -> list[Resource]:
+        if not labels:
+            raise ValueError("an inventory without labels would list what LabFork does not own")
+        wanted = dict(labels)
+        return [
+            Resource(kind, str(r.id), r.name, dict(r.labels))  # type: ignore[arg-type]
+            for kind, found in (
+                ("machine", self.client.machine.list(labels=wanted)),
+                ("point", self.client.point.list(labels=wanted)),
+                ("disk", self.client.disk.list(labels=wanted)),
+                ("network", self.client.network.list(labels=wanted)),
+            )
+            for r in found
+        ]
+
+    # -- waiting --------------------------------------------------------------
+
+    def _until(self, look: Callable[[], T | None], deadline: float, what: str) -> T:
+        end = time.monotonic() + deadline
+        while True:
+            seen = look()
+            if seen is not None:
+                return seen
+            if time.monotonic() >= end:
+                raise DeadlineExceeded(f"gave up after {deadline}s waiting for {what}")
+            time.sleep(POLL)
+
+    def _disk_ready(self, disk: str, deadline: float) -> str:
+        def ready() -> str | None:
+            seen = self.client.disk.get(disk)
+            if seen.failed:
+                raise ProviderError(f"disk {disk} failed: {seen.failed}")
+            return disk if seen.ready else None
+
+        return self._until(ready, deadline, f"disk {disk} to be ready")
+
+    def _running(self, machine: str, deadline: float) -> Machine:
+        def running() -> Machine | None:
+            seen = self.client.machine.get(machine)
+            if seen.called_off:
+                raise ProviderError(f"machine {machine} called off: {seen.called_off.why}")
+            if seen.phase != "running":
+                return None
+            nets = [d for d in seen.shape.devices if isinstance(d, virtax.NetDevice)]
+            disks = {str(d.name): str(d.disk) for d in seen.shape.devices if isinstance(d, virtax.BlockDevice)}
+            return Machine(machine, seen.name, str(seen.phase), str(nets[0].address) if nets else None, disks)
+
+        return self._until(running, deadline, f"machine {machine} to run")

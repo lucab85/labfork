@@ -1,0 +1,51 @@
+{
+  "id": "mch_a3667727d16cc2f79d06",
+  "inside": {
+    "args": [
+      "sleep",
+      "999"
+    ],
+    "command": [],
+    "env": {
+      "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    },
+    "envFrom": [],
+    "files": [],
+    "services": []
+  },
+  "labels": {},
+  "made": "2026-12-24T20:36:43.474733460Z",
+  "name": "b04",
+  "needs": {
+    "architecture": "arm64",
+    "interruptController": "gic-v3"
+  },
+  "on": "worker-0",
+  "phase": "stopped",
+  "shape": {
+    "cpus": 1,
+    "devices": [
+      {
+        "disk": "dsk_2f32aee7877cc0d78b37",
+        "kind": "block",
+        "name": "boot"
+      },
+      {
+        "address": "10.64.0.5",
+        "egress": true,
+        "kind": "net",
+        "name": "eth0",
+        "names": [],
+        "network": "net_b9e9c0666db8568b49df"
+      }
+    ],
+    "kind": "oci",
+    "memory": 1073741824,
+    "most": {
+      "cpus": 1,
+      "memory": 1073741824
+    }
+  },
+  "tags": [],
+  "wanted": "running"
+}

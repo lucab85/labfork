@@ -1,0 +1,96 @@
+{
+ "captureTime": "2026-12-24 21:15:16.0789 +0100",
+ "procLaunch": "2026-12-24 21:04:52.5741 +0100",
+ "osVersion": {
+  "train": "macOS 27.3",
+  "build": "26C62",
+  "releaseType": "User"
+ },
+ "modelCode": "Mac16,11",
+ "cpuType": "ARM-64",
+ "exception": {
+  "codes": "0x0000000000000001, 0x0000000276bacd8c",
+  "rawCodes": [
+   1,
+   10581888396
+  ],
+  "type": "EXC_BREAKPOINT",
+  "signal": "SIGTRAP"
+ },
+ "termination": {
+  "flags": 0,
+  "code": 5,
+  "namespace": "SIGNAL",
+  "indicator": "Trace/BPT trap: 5",
+  "byProc": "exc handler",
+  "byPid": 78019
+ },
+ "thread": "com.apple.virtualization.thread.cpu-3",
+ "frames": [
+  {
+   "image": "Hypervisor",
+   "symbol": "Base::log_message_and_trap(std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>> const&)",
+   "offset": 144
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "Base::report_fixme_and_trap(unsigned int, char const*, ...)",
+   "offset": 240
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "HvCore::Hypervisor::EmulatedVgic::write_end_of_interrupt_register(HvCore::Hypervisor::Vgic::Interrupt, Base::Bitfield<Arm::IccEoirnEl1>)",
+   "offset": 928
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "Arm::Emulator::write_icc_eoir1_el1(Base::Bitfield<Arm::IccEoir1El1>)",
+   "offset": 452
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "HvCore::Hypervisor::VcpuStateManager::handle_system_register_access_exit(Base::Bitfield<Arm::IssTrappedMsrMrsOrSystemInstructionExecution>)",
+   "offset": 4256
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "HvCore::Hypervisor::VcpuStateManager::handle_exception_exit(Base::Bitfield<Arm::EsrElx>, Arm::VirtualAddress, HvCore::PhysicalAddress)",
+   "offset": 828
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "Hv::Vcpu::handle_exception_exit()",
+   "offset": 288
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "Hv::Vcpu::run_once()",
+   "offset": 288
+  },
+  {
+   "image": "Hypervisor",
+   "symbol": "Hv::Vcpu::run()",
+   "offset": 92
+  },
+  {
+   "image": "com.apple.Virtualization.VirtualMachine",
+   "symbol": null,
+   "offset": null
+  },
+  {
+   "image": "com.apple.Virtualization.VirtualMachine",
+   "symbol": null,
+   "offset": null
+  },
+  {
+   "image": "libsystem_pthread.dylib",
+   "symbol": "_pthread_start",
+   "offset": 136
+  },
+  {
+   "image": "libsystem_pthread.dylib",
+   "symbol": "thread_start",
+   "offset": 8
+  }
+ ]
+}
