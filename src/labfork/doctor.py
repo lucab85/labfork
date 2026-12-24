@@ -32,9 +32,10 @@ echo "memory_mib=$(free -m | awk '/Mem:/{print $2}')"
 
 
 class Doctor:
-    def __init__(self, provider: Provider, architecture: str, start: str = "memory", deadline: float = 60) -> None:
+    def __init__(self, provider: Provider, architecture: str, start: str = "memory", deadline: float = 60,
+                 memory_mib: int = 256) -> None:
         """`start` is how forks begin: `memory` resumes the point, `disk` boots copies of its frozen disks."""
-        self.start = start
+        self.start, self.memory_mib = start, memory_mib
         self.p, self.arch, self.deadline = provider, architecture, deadline
         self.run = uuid.uuid4().hex[:10]
         self.labels = {"owner": "labfork", "purpose": "doctor", "run": self.run}
@@ -90,7 +91,7 @@ class Doctor:
             "report": "doctor", "run": self.run, "started": started,
             "finished": datetime.now(UTC).isoformat(), "real_provider": self.p.real,
             "client": platform.platform(), "architecture": self.arch,
-            "start_mode": self.start,
+            "start_mode": self.start, "machine_memory_mib": self.memory_mib,
             "verdict": good if passed and not left else "blocked",
             "checks": self.checks, "left_behind": left,
         }
@@ -107,7 +108,7 @@ class Doctor:
         boot = self.check("disk from pinned image", lambda: p.create_boot_disk(
             IMAGE, self.arch, f"doctor-{tag}", self.labels, 180))
         source = self.check("create machine", lambda: p.create_machine(
-            f"doctor-{tag}-source", boot, home, 1, 256, ["sh", "-c", LISTEN], False, self.labels, d))
+            f"doctor-{tag}-source", boot, home, 1, self.memory_mib, ["sh", "-c", LISTEN], False, self.labels, d))
 
         def prepare() -> str:
             # /run is a tmpfs: the token exists in the machine's memory only
@@ -121,7 +122,8 @@ class Doctor:
             copies = {n: p.copy_disk(k, f"doctor-{tag}-{name}-{n}", self.labels, d) for n, k in ready.disks.items()}
             if self.start == "disk":
                 return p.create_machine(
-                    f"doctor-{tag}-{name}", copies["boot"], network, 1, 256, ["sh", "-c", LISTEN], False, self.labels, d,
+                    f"doctor-{tag}-{name}", copies["boot"], network, 1, self.memory_mib,
+                    ["sh", "-c", LISTEN], False, self.labels, d,
                 )
             return p.start_from_point(f"doctor-{tag}-{name}", point, copies, network, False, self.labels, d)
 

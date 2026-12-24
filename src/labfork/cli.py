@@ -22,6 +22,9 @@ def parser() -> argparse.ArgumentParser:
     doctor.add_argument("--architecture", choices=("arm64", "x86-64"), default="arm64")
     doctor.add_argument("--start", choices=("memory", "disk"), default="memory",
                         help="how forks begin; disk does not test memory restore and never answers a full go")
+    doctor.add_argument("--memory", type=int, default=256, metavar="MIB", help="memory of each test machine")
+    doctor.add_argument("--deadline", type=float, default=60, metavar="SECONDS",
+                        help="time limit of each step; raise it on a slow host")
     doctor.add_argument("--report", type=Path, help="write the JSON report here")
     validate = commands.add_parser("validate", help="check a template manifest and its budget; provisions nothing")
     validate.add_argument("manifest", type=Path)
@@ -49,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "doctor":
             from .doctor import Doctor
 
-            report = Doctor(provider, args.architecture, args.start).examine(args.host)
+            report = Doctor(
+                provider, args.architecture, args.start, args.deadline, args.memory).examine(args.host)
             for c in report["checks"]:
                 print(f"{c['status']:8} {c.get('seconds', 0):8.3f}s  {c['check']}")
                 if "reason" in c:
