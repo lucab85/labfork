@@ -13,6 +13,7 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
 | B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
 | B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | Memory pressure, confirmed by the journals; avoided by not using such hosts. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043) |
+| B09 | Oracle kernel 7.0.0-1020 on a 1 GB VM | Kexec HandOver keeps 490 of 952 MiB from kernel allocations; Virtax stalls or is killed with hundreds of MiB "available" | Fixed on the host with `kho=off`. Not a Virtax bug |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
@@ -65,4 +66,16 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Not enough:** 1.9 GB zram, no spare VMM, `OOMScoreAdjust=900` on the Virtax services, and our own guard that should
   stop Virtax below 45 MiB available. The guard never acted; why is not known.
 - **Cleaned up:** Virtax removed; packages and firewall rules equal to the baseline, runners online.
-- **Rule:** no Virtax on a host with 1 GB, nor on a host that has other work.
+- **Later:** without an ingress node, with the CI runners stopped and with B09 fixed, the same VM runs `labfork doctor`.
+- **Rule:** on 1 GB, no ingress node and nothing else running; the guard (`hostfix/labfork_guard.c`) always on.
+
+## B09: Kexec HandOver takes half of a 1 GB host
+- **Seen (2026-12-25, UTC evening of the 24th):** memory pressure near 80 to 90 % with 420 to 440 MiB available, with one small
+  machine or none. The worker was then killed 6 times in a row by the OOM killer while 173 MiB were free.
+- **Cause:** the kernel's OOM report says `free_cma:162732kB` of `free:173444kB`. `CONFIG_KEXEC_HANDOVER_ENABLE_DEFAULT=y`
+  reserves scratch areas (246 + 244 MiB, `/sys/kernel/debug/kho/out/scratch_len`). Only movable pages may use them, so
+  the eBPF verifier and maps cannot.
+- **Fix:** `kho=off` on the kernel command line. Afterwards 2 of 2 full doctor runs passed, with no OOM kill.
+- **Not the cause of B08:** that was on kernel 6.17, which does not turn it on by default.
+- **Also needed there:** Oracle's image ends the FORWARD chain with REJECT, so machines have no egress until 10.64.0.0/10
+  is let through (`doctor-x86-oracle-micro-memory-0-no-egress.json`).

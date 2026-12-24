@@ -19,3 +19,12 @@ The first command there is `labfork doctor --architecture x86-64`; then the K3s 
 - `efi` guests do not exist on arm64, so that fallback needs x86-64.
 - Release 0.1.20, with the fix for points whose disk was older than their memory, is out.
 - The Virtax team does not support macOS under a cluster and recommends Linux, also for arm64. Boxd has no bare metal to lend.
+
+## Update, 25 December: memory start works on x86-64
+On an Oracle E2.1.Micro (2 vCPU, 952 MiB, kernel 7.0 with `kho=off`, Virtax 0.1.20 without an ingress node):
+`labfork doctor --start memory --memory 128` answered `go` in 2 of 2 runs
+(`docs/evidence/doctor-x86-oracle-micro-memory-1.json`, `-2.json`). Both forks held the memory and disk of the capture,
+had their own addresses, and were isolated by network.
+
+Still open: K3s in machines on a real x86-64 host. This VM is too small to expect it to work, and no timing from it is a
+benchmark: the hypervisor took up to 60 % of its processor time.
