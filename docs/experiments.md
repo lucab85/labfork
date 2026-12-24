@@ -9,3 +9,4 @@ One entry per technical question: what was uncertain, what was tried, what came 
 | E4 | 2026-12-24 | Can K3s run in `oci` machines there? | `scripts/probe_k3s.py`, 3 runs | Not ready after 900 s; guest memory too slow (B06) |
 | E5 | 2026-12-24 | Do equal DNS names stay apart in forked labs? | `scripts/probe_dns.py` | Yes |
 | E6 | 2026-12-24 | Does K3s survive new addresses without an overlay? | `scripts/probe_k3s_readdress.sh`, 5 runs | Yes, if restarted after every exit. Runs 1 to 4 failed: state not copied, a clash with the run before, no restart, no restart after exit code 0 |
+| E7 | 2026-12-24 | Can a 1 GB x86-64 cloud VM with zram run Virtax and one memory fork of 128 MiB machines? | Install 0.1.20 on an Oracle E2.1.Micro, then `labfork doctor --memory 128` | Installs; the host then stops answering before any machine is made (B08). Memory fork on x86-64 still untested |
