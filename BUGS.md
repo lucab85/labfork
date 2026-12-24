@@ -12,7 +12,7 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; not yet seen working through a K3s exit |
 | B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
 | B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
-| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | **Open.** Cause not known; memory pressure suspected. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043) |
+| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | Memory pressure, confirmed by the journals; avoided by not using such hosts. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043) |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
@@ -57,10 +57,12 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Consequence:** no timing from this host may be used as a benchmark.
 
 ## B08: a 1 GB host stops answering
-- **Seen (2026-12-24):** the installer ended with every node healthy and 241 MiB available. Within minutes the first
-  ssh command (stop the console, read memory) gave no answer. TCP port 22 still accepts, but ssh sends no banner; the
-  CI runners on the host went offline. No LabFork machine had been created: `doctor` never got to its first check.
-- **Not enough:** 1.9 GB zram, no spare VMM, `OOMScoreAdjust=900` on the Virtax services, and a guard on the host that
-  should stop Virtax below 45 MiB available. Whether the guard acted is not known until the host's log can be read.
-- **Suspected, not proven:** memory pressure (thrashing). The kernel log has not been read.
+- **Seen (2026-12-24):** the installer ended with every node healthy and 241 MiB available. The next ssh command gave no
+  answer, and the CI runners on the host went offline until a forced reboot about 40 minutes later. No LabFork machine
+  had been created: `doctor` never got to its first check.
+- **Cause (journals):** memory pressure. It starts 17 s after the ingress node and never ends: 30 warnings, no OOM kill
+  (`docs/evidence/virtax-report/B08/journal.txt`). The ingress service alone peaked at 261 MiB.
+- **Not enough:** 1.9 GB zram, no spare VMM, `OOMScoreAdjust=900` on the Virtax services, and our own guard that should
+  stop Virtax below 45 MiB available. The guard never acted; why is not known.
+- **Cleaned up:** Virtax removed; packages and firewall rules equal to the baseline, runners online.
 - **Rule:** no Virtax on a host with 1 GB, nor on a host that has other work.
