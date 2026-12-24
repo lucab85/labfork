@@ -6,13 +6,13 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | ID | Where | Summary | Status |
 | - | - | - | - |
 | B01 | Virtax 0.1.20 on nested arm64 (Apple M4) | No machine starts: `KVM_RUN` fails with `ENOSYS` | Worked around; reported as [virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
-| B02 | Apple Hypervisor, macOS 27.3 | Starting a machine from a point kills the whole outer VM | **Open.** Avoided with disk start mode. Apple's, not reported |
+| B02 | Apple Hypervisor, macOS 27.3 | Starting a machine from a point kills the whole outer VM | **Open.** Avoided with disk start mode. Apple's; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
 | B03 | virtax-install 0.1.20 | `up` fails when the ssh configuration has a ControlMaster open | Worked around; reported as [virtax #2032](https://github.com/boxd-sh/virtax/issues/2032) |
 | B04 | Virtax 0.1.20 | A crash-looping machine shows no reason | Reported as [virtax #2031](https://github.com/boxd-sh/virtax/issues/2031) |
 | B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; not yet seen working through a K3s exit |
-| B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven, so not reported |
+| B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
 | B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
-| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | **Open.** Cause not known; memory pressure suspected |
+| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | **Open.** Cause not known; memory pressure suspected. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043) |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
