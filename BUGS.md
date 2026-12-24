@@ -11,6 +11,7 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | B04 | Virtax 0.1.20 | A crash-looping machine shows no reason | Reported as [virtax #2031](https://github.com/boxd-sh/virtax/issues/2031) |
 | B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; not yet seen working through a K3s exit |
 | B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven, so not reported |
+| B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 

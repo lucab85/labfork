@@ -15,6 +15,7 @@ x86-64 with KVM (bare metal or nested Intel), kernel 6.17 or later, about 16 vCP
 The first command there is `labfork doctor --architecture x86-64`; then the K3s probe, which still names arm64 downloads.
 
 ## Findings that change the plan
-- Virtax addresses are unique in the whole cluster: a fork can never keep its address. See ADR-002.
+- Virtax addresses are unique in the whole cluster: a fork can never keep its address. Native DNS names solve this (ADR-002).
 - `efi` guests do not exist on arm64, so that fallback needs x86-64.
 - Release 0.1.20, with the fix for points whose disk was older than their memory, is out.
+- The Virtax team does not support macOS under a cluster and recommends Linux, also for arm64. Boxd has no bare metal to lend.

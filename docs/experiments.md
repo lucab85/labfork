@@ -1,0 +1,11 @@
+# Experiment log
+One entry per technical question: what was uncertain, what was tried, what came out. Failures stay in.
+
+| # | Date | Uncertainty | Experiment | Outcome |
+| - | - | - | - | - |
+| E1 | 2026-12-24 | Can Virtax run on arm64 nested on Apple silicon? | Install 0.1.20, trace KVM | Only with a kernel workaround (B01, virtax #2030) |
+| E2 | 2026-12-24 | Can a point be resumed there? | `labfork doctor` | No: Apple's hypervisor stops, 2 of 2 (B02) |
+| E3 | 2026-12-24 | Is disk start enough to fork and isolate? | `labfork doctor --start disk` | Yes, for single machines |
+| E4 | 2026-12-24 | Can K3s run in `oci` machines there? | `scripts/probe_k3s.py`, 3 runs | Not ready after 900 s; guest memory too slow (B06) |
+| E5 | 2026-12-24 | Do equal DNS names stay apart in forked labs? | `scripts/probe_dns.py` | Yes |
+| E6 | 2026-12-24 | Does K3s survive new addresses without an overlay? | `scripts/probe_k3s_readdress.sh`, 5 runs | Yes, if restarted after every exit. Runs 1 to 4 failed: state not copied, a clash with the run before, no restart, no restart after exit code 0 |

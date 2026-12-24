@@ -1,0 +1,69 @@
+{
+  "report": "probe-dns",
+  "run": "f3592da3",
+  "started": "2026-12-24T21:11:12.537660+00:00",
+  "start_mode": "disk",
+  "provider": "sdk 0.1.20, cluster build d9ad17fef3331ffd",
+  "lookups": {
+    "template: agent asks for server": {
+      "answer": [
+        "10.64.0.2"
+      ],
+      "own node": [
+        "10.64.0.2"
+      ],
+      "reached by name": true
+    },
+    "template: server asks for agent": {
+      "answer": [
+        "10.64.0.3"
+      ],
+      "own node": [
+        "10.64.0.3"
+      ],
+      "reached by name": true
+    },
+    "a: agent asks for server": {
+      "answer": [
+        "10.64.0.4"
+      ],
+      "own node": [
+        "10.64.0.4"
+      ],
+      "reached by name": true
+    },
+    "a: server asks for agent": {
+      "answer": [
+        "10.64.0.5"
+      ],
+      "own node": [
+        "10.64.0.5"
+      ],
+      "reached by name": true
+    },
+    "b: agent asks for server": {
+      "answer": [
+        "10.64.0.6"
+      ],
+      "own node": [
+        "10.64.0.6"
+      ],
+      "reached by name": true
+    },
+    "b: server asks for agent": {
+      "answer": [
+        "10.64.0.7"
+      ],
+      "own node": [
+        "10.64.0.7"
+      ],
+      "reached by name": true
+    }
+  },
+  "a cannot reach other labs' servers": [
+    true,
+    true
+  ],
+  "verdict": "passed",
+  "left_behind": []
+}

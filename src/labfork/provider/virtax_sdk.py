@@ -42,13 +42,13 @@ class VirtaxProvider:
 
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
-        command: Sequence[str], egress: bool, labels: Labels, deadline: float,
+        command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
     ) -> Machine:
         boot = self.client.disk.get(disk)
         made = self.client.machine.create(
             virtax.FromOci(disk=boot.id, says=boot.says),
             name=name, cpus=cpus, memory=memory_mib * virtax.MiB, command=list(command),
-            devices=[virtax.NetDevice(name=NET, network=network, egress=egress)], labels=dict(labels),
+            devices=[virtax.NetDevice(name=NET, network=network, egress=egress, names=tuple(dns))], labels=dict(labels),
         )
         return self._running(str(made.id), deadline)  # type: ignore[union-attr]
 
@@ -72,13 +72,13 @@ class VirtaxProvider:
 
     def start_from_point(
         self, name: str, point: str, disks: Mapping[str, str], network: str,
-        egress: bool, labels: Labels, deadline: float,
+        egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
     ) -> Machine:
         shape = self.client.point.get(point).shape
         devices: list[virtax.BlockDevice | virtax.NetDevice] = []
         for device in shape.devices:  # matched to the point's by name; Virtax refuses anything else
             if isinstance(device, virtax.NetDevice):
-                devices.append(virtax.NetDevice(name=device.name, network=network, egress=egress))
+                devices.append(virtax.NetDevice(name=device.name, network=network, egress=egress, names=tuple(dns)))
             elif device.name != "boot":
                 devices.append(virtax.BlockDevice(name=device.name, disk=disks[str(device.name)], mount_at=device.mount_at))
         made = self.client.machine.create(

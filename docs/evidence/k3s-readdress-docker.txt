@@ -1,0 +1,18 @@
+docker.io/rancher/k3s:v1.37.4-k3s1
+== 1. template
+namespace/demo created
+configmap/state created
+service/web created
+deployment.apps/web created
+  healthy after 8 s: agent=172.30.1.3=True server=172.30.1.2=True ; service answers: baseline; K3s restarts: server 0, agent 0
+== 2. disk forks: K3s stopped, state copied, started on other subnets
+  healthy after 92 s: agent=172.30.2.3=True server=172.30.2.2=True ; service answers: baseline; K3s restarts: server 1, agent 9
+  healthy after 2 s: agent=172.30.3.3=True server=172.30.3.2=True ; service answers: baseline; K3s restarts: server 1, agent 9
+deployment.apps "web" deleted from demo namespace
+configmap/state patched
+  A: broken, deployments: 0  B: baseline, deployments: 1
+== 3. as in a memory fork: B's addresses change under running K3s
+ left alone:
+  NOT healthy after 90 s: nodes 'agent=172.30.3.3=True server=172.30.3.2=True ', wanted 'agent=172.30.9.3=True server=172.30.9.2=True'
+ K3s restarted on both nodes:
+  healthy after 80 s: agent=172.30.9.3=True server=172.30.9.2=True ; service answers: baseline; K3s restarts: server 1, agent 10

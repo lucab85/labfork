@@ -38,7 +38,7 @@ class FakeProvider:
 
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
-        command: Sequence[str], egress: bool, labels: Labels, deadline: float,
+        command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
     ) -> Machine:
         id = self._make("machine", name, labels)
         self.running.add(id)
@@ -46,7 +46,7 @@ class FakeProvider:
 
     def start_from_point(
         self, name: str, point: str, disks: Mapping[str, str], network: str,
-        egress: bool, labels: Labels, deadline: float,
+        egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
     ) -> Machine:
         return self.create_machine(name, disks["boot"], network, 1, 256, [], egress, labels, deadline)
 
