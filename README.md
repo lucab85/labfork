@@ -59,24 +59,26 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
-prove only LabFork's own logic. The real run is `scripts/integration.sh`: 63 of 63 checks passed on Virtax 0.1.20, with steps made to
-fail and the process killed on purpose (`docs/evidence/integration-2`). It ran on an emulated host, so **its timings are not
+prove only LabFork's own logic. The real run is `scripts/integration.sh`: 66 of 66 checks passed on Virtax 0.1.20, with steps made to
+fail and the process killed on purpose (`docs/evidence/integration-3`). It ran on an emulated host, so **its timings are not
 benchmarks** of Virtax or of LabFork.
 
 ## What it costs today
-Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg.csv)); seconds until proved healthy and isolated:
+Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg-fixed-address.csv)); seconds until proved healthy and isolated:
 
 | | n | median | min | max |
 | - | - | - | - | - |
-| Build the same cluster from nothing | 3 | 202 | 195 | 205 |
-| Fork | 10 | 157 | 128 | 237 |
-| Reset (a fork beside the old lab, then the swap) | 10 | 255 | 210 | 277 |
+| Build the same cluster from nothing | 3 | 230 | 195 | 231 |
+| Fork | 10 | 65 | 63 | 80 |
+| Reset (a fork beside the old lab, then the swap) | 10 | 73 | 71 | 77 |
 
-**There a fork is only somewhat faster than a new build, and a reset is slower.** Copying the disks takes under 0.1 s and the machines
-run 4 to 30 s after the start. The rest is K3s starting, twice, because its nodes have new addresses. That is processor time,
-which an emulated host makes very slow. A host with real KVM speed was not measured, so nothing is claimed about one.
-What a fork gives in any case: no downloads, the same state every time, and the old lab kept until the new one is proved.
-The way to a fast fork is a fixed address inside each lab, so that K3s need not start again ([ADR-002](docs/adr/002-identity-and-start-modes.md)).
+**There a fork takes less than a third of the time of a new build, and so does a reset.** Copying the disks takes under 0.2 s. Most of the
+rest is proving the lab: every node alive, a new pod on each agent, the workload's checksum, the isolation. A host with real KVM speed was
+not measured, so nothing is claimed about one.
+
+Before the nodes had a fixed address inside the lab ([ADR-003](docs/adr/003-fixed-inner-address.md)), K3s had to start again in every fork: a
+fork took 157 s and a reset 255 s, against 202 s for a new build ([raw data](docs/evidence/bench-arm64-tcg.csv)). The isolation checks
+also run in parallel since then, so not all of the gain comes from the address.
 
 More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](docs/risks.md), [experiments](docs/experiments.md),
 [bugs met](BUGS.md), [dependencies and their licences](docs/dependencies.md).

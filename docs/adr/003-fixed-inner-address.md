@@ -15,6 +15,11 @@ A capture **freezes** K3s (`SIGSTOP`) on every node instead of stopping it, and 
 memory, same addresses. The consistency contract is unchanged. With the server frozen nothing writes to the cluster, but this is still a
 coordinated capture of a quiet cluster, not a distributed atomic snapshot.
 
+## Result
+On the emulated host, medians of ten: a fork went from 157 s to 65 s and a reset from 255 s to 73 s, while a new build took 202 s and 230 s. The
+isolation checks were made parallel in the same change, so not all of it is the address. 66 of 66 integration checks passed
+(`evidence/integration-3`), a NetworkPolicy in a fork among them.
+
 ## Consequences
 - Labs have equal addresses inside. They stay apart because each `lab0` runs in its lab's own Virtax network; the isolation checks go
   against the outer addresses, on which K3s listens too.

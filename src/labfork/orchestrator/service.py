@@ -326,7 +326,7 @@ class Service:
         return t
 
     def _capture(self, op: Operation, t: Template, guest: Guest) -> dict[str, NodePoint]:
-        """One point per node while K3s is down on all of them. Not a distributed atomic snapshot: nothing writes meanwhile."""
+        """One point per node while K3s is frozen on all of them. Not a distributed atomic snapshot: nothing writes meanwhile."""
         roles = {n.name: n.role for n in self._manifest(t).nodes}
         self._phase(op, "holding K3s on every node")
         guest.hold()

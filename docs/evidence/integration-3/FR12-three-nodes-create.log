@@ -1,0 +1,13 @@
+template create k3s-three-node: creating machines
+template create k3s-three-node: installing K3s
+template create k3s-three-node: seeding the workload
+template create k3s-three-node: waiting for the cluster to be healthy
+template create k3s-three-node: proving the baseline, as offline as a fork will be
+{
+  "template": "k3s-three-node-v1",
+  "state": "prepared",
+  "architecture": "arm64",
+  "k3s": "v1.37.4+k3s1",
+  "points": [],
+  "baseline": "2b90d7d4c3ef"
+}

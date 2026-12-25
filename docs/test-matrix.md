@@ -38,14 +38,15 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | T09 | Third lab refused, expired lab removed, budget refused | yes | passed; the budget refusal only on fakes |
 | T10 | Destroy leaves nothing, twice; a template in use is kept | yes | passed |
 | T11 | No credentials in the repository or logs; access scoped | redaction | `scripts/secret_scan.sh` over all commits, in CI; both real keys searched for by hand: 0 hits |
-| T12 | Clean checkout, pinned dependencies | CI | GitHub checked the repository out on the host and ran everything there (run 51710106846) |
+| T12 | Clean checkout, pinned dependencies | CI | GitHub checked the repository out on the host and ran everything there (run 51754673224) |
 | FR12 | Three nodes | manifest only | passed: create, capture, fork, verify, destroy |
 | FR14 | A hibernated lab wakes with the learner's work | yes | passed |
 | FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
-| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg.csv`); fork 157 s, reset 255 s, cold build 202 s, medians on an emulated host |
+| B10 | A NetworkPolicy is enforced in a fork: reachable before it, refused with it | no | passed |
+| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg-fixed-address.csv`); fork 65 s, reset 73 s, cold build 230 s, medians on an emulated host |
 
-Real results are from `docs/evidence/integration-2` unless another file is named: one run of `scripts/integration.sh`, every check passed.
-The run before it, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
+Real results are from `docs/evidence/integration-3` unless another file is named: one run of `scripts/integration.sh`, every check passed.
+`integration-2`, 63 of 63, was the same product before the fixed inner address (ADR-003). The run before that, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
 forks that were made to fail had already used 1 and 2. The product was right and the script was corrected.
 
 Not tested: more than one worker host, more than two labs at once, x86-64 with K3s, hosts with real speed, hostile guests.

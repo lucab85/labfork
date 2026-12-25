@@ -1,0 +1,34 @@
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 7,
+  "error": "",
+  "expires_in_minutes": 211.3,
+  "nodes": {
+    "server": {
+      "address": "10.64.0.2",
+      "machine": "running"
+    },
+    "agent": {
+      "address": "10.64.0.3",
+      "machine": "running"
+    }
+  },
+  "healthy": true,
+  "at_baseline": true,
+  "observed": {
+    "deployments": {
+      "web": {
+        "replicas": 1,
+        "images": [
+          "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+        ]
+      }
+    },
+    "page in the API": "baseline",
+    "answers": {
+      "agent": "baseline record-0001"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 7,
+  "error": "",
+  "expires_in_minutes": 210.6,
+  "nodes": {
+    "server": {
+      "address": "10.64.0.2",
+      "machine": "running"
+    },
+    "agent": {
+      "address": "10.64.0.3",
+      "machine": "stopped"
+    }
+  },
+  "healthy": false,
+  "why": "a machine is not running"
+}

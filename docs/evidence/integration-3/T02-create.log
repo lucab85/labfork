@@ -1,0 +1,13 @@
+template create k3s-two-node: creating machines
+template create k3s-two-node: installing K3s
+template create k3s-two-node: seeding the workload
+template create k3s-two-node: waiting for the cluster to be healthy
+template create k3s-two-node: proving the baseline, as offline as a fork will be
+{
+  "template": "k3s-two-node-v1",
+  "state": "prepared",
+  "architecture": "arm64",
+  "k3s": "v1.37.4+k3s1",
+  "points": [],
+  "baseline": "23dee94f92c7"
+}

@@ -1,0 +1,67 @@
+08:24:29Z PASS T01-doctor
+08:28:08Z PASS T02-create
+08:28:45Z PASS T06-second-capture-fails (exit 1, as it must)
+08:28:53Z PASS T06-nothing-published (exit 2, as it must)
+08:28:59Z PASS T06-only-the-source-is-left: 5
+08:29:47Z PASS T03-capture
+08:29:50Z PASS T03-two-points: 2
+08:29:54Z PASS T06-disk-copy-fails (exit 1, as it must)
+08:29:58Z PASS T06-no-orphans: 2
+08:30:24Z PASS T08-crash-in-fork (exit 137, as it must)
+08:30:36Z PASS T08-reconcile
+08:30:39Z PASS T08-no-orphans: 2
+08:31:41Z PASS T04-fork-a
+08:32:57Z PASS T04-fork-b
+08:33:01Z PASS T09-third-lab-refused (exit 2, as it must)
+08:33:08Z PASS T04-b-changes
+08:33:22Z PASS B10-before-the-policy
+08:33:29Z PASS B10-policy
+08:33:58Z PASS B10-policy-is-enforced (exit 1, as it must)
+08:34:05Z PASS T05-break
+08:34:30Z PASS T05-seen-broken (exit 1, as it must)
+08:36:14Z PASS T07-reset-fails (exit 1, as it must)
+08:36:34Z PASS T07-old-generation-stays: 3
+08:38:20Z PASS T05-reset
+08:38:56Z PASS T05-a-at-baseline: True
+08:39:30Z PASS T05-b-healthy: True
+08:39:30Z PASS T05-b-keeps-its-work: False
+08:44:42Z PASS T08-crash-after-swap (exit 137, as it must)
+08:45:07Z PASS T08-reconcile-swap
+08:45:11Z PASS T08-two-labs-and-two-points: 12
+08:45:46Z PASS T05-second-reset-a-healthy
+08:46:52Z PASS T04-verify
+08:47:08Z PASS FR14-hibernate
+08:49:00Z PASS FR14-wake
+08:49:39Z PASS FR14-b-keeps-its-work: False
+08:49:51Z PASS T10-destroy
+08:49:55Z PASS T10-destroy-again
+08:50:00Z PASS T10-template-in-use-kept (exit 2, as it must)
+08:50:05Z PASS FR15-selector-break
+08:51:23Z PASS FR15-selector-seen: False/None
+08:54:26Z PASS FR15-selector-reset
+08:54:55Z PASS FR15-selector-restored: True
+08:55:03Z PASS FR15-dns-break
+08:58:01Z PASS FR15-dns-seen: False/None
+08:59:21Z PASS FR15-dns-reset
+08:59:54Z PASS FR15-dns-restored: True
+09:00:01Z PASS FR15-worker-break
+09:00:05Z PASS FR15-worker-seen: False/None
+09:01:27Z PASS FR15-worker-reset
+09:01:59Z PASS FR15-worker-restored: True
+09:02:03Z PASS FR15-data-break
+09:02:34Z PASS FR15-data-seen: True/False
+09:03:48Z PASS FR15-data-reset
+09:04:21Z PASS FR15-data-restored: True
+09:04:31Z PASS T10-destroy-a
+09:09:39Z PASS FR12-three-nodes-create
+09:10:54Z PASS FR12-three-nodes-capture
+09:12:47Z PASS FR12-three-nodes-fork
+09:13:44Z PASS FR12-three-nodes-verify
+09:13:58Z PASS FR12-three-nodes-destroy
+09:14:02Z PASS FR12-three-nodes-delete
+09:15:19Z PASS T09-short-lab
+09:15:29Z PASS T09-expired-removed
+09:15:33Z PASS T09-only-points-left: 2
+09:15:36Z PASS T10-teardown
+09:15:39Z PASS T10-nothing-left: 0
+09:15:40Z verdict: passed

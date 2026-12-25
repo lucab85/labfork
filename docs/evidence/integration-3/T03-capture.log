@@ -1,0 +1,15 @@
+template capture k3s-two-node: proving the baseline
+template capture k3s-two-node: holding K3s on every node
+template capture k3s-two-node: capturing
+template capture k3s-two-node: removing the source machines
+{
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "architecture": "arm64",
+  "k3s": "v1.37.4+k3s1",
+  "points": [
+    "server",
+    "agent"
+  ],
+  "baseline": "23dee94f92c7"
+}
