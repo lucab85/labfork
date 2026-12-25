@@ -63,6 +63,8 @@ prove only LabFork's own logic. The real run is `scripts/integration.sh`: 66 of 
 fail and the process killed on purpose (`docs/evidence/integration-3`). It ran on an emulated host, so **its timings are not
 benchmarks** of Virtax or of LabFork.
 
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run of it on that host.
+
 ## What it costs today
 Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg-fixed-address.csv)); seconds until proved healthy and isolated:
 
