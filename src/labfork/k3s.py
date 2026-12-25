@@ -137,9 +137,16 @@ class K3sGuest:
             for name in addon.files:
                 files.append(f"{folder}/{Path(name).name}")
                 self.p.write_file(server, files[-1], addon.texts[name].encode())
+            for name, text in addon.tree_texts.items():
+                self.sh("server", f"mkdir -p {shlex.quote(str(Path(addon.tree_to, name).parent))}")
+                self.p.write_file(server, str(Path(addon.tree_to, name)), text.encode(), 0o755 if text.startswith("#!") else 0o644)
             for image in addon.images:
-                self.each(lambda node, image=image: self.eventually(f"{node} has {image}", 600, lambda node=node, image=image: self.sh(
-                    node, f"k3s crictl pull {shlex.quote(image)} >/dev/null && echo ok", 580), 5))
+                name, _, pin = image.partition(" ")
+                pull = f"k3s crictl pull {shlex.quote(pin.strip() or name)} >/dev/null"
+                if pin.strip():  # the manifests say NAME; what is pulled is the reviewed digest
+                    pull += f" && k3s ctr -n k8s.io images tag --force {shlex.quote(pin.strip())} {shlex.quote(name)} >/dev/null"
+                self.each(lambda node, image=image, pull=pull: self.eventually(
+                    f"{node} has {image}", 600, lambda node=node, pull=pull: self.sh(node, f"{pull} && echo ok", 580), 5))
             space = f"-n {shlex.quote(addon.namespace)} " if addon.namespace else ""
             if addon.namespace:
                 self.kubectl(f"create namespace {shlex.quote(addon.namespace)} --dry-run=client -o yaml | k3s kubectl apply -f -")

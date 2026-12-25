@@ -53,6 +53,16 @@ def load(folder: Path) -> Exercise:
     names = raw.get("files", [])
     if any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
         raise ValueError(f"exercise {folder.name}: files must be in its folder")
+    # lib.sh beside the exercises' folders: helpers every script and every `sh` check of every exercise may use, in bash
+    prelude = (folder.parent / "lib.sh").read_text() if (folder.parent / "lib.sh").is_file() else ""
+    if prelude:
+        def bash(script: str) -> str:
+            return "bash -c " + shlex.quote(f"{prelude}\n{script}")
+        for key in ("start", "solution"):
+            if raw.get(key):
+                raw[key] = bash("set -eu\n" + raw[key])
+        for key in ("starts_with", "solved"):
+            raw[key] = [c | {"sh": bash(c["sh"])} if c.get("sh") else c for c in raw.get(key, [])]
     return Exercise.model_validate(raw | {"name": folder.name, "texts": {n: (folder / n).read_text() for n in names}})
 
 
@@ -91,4 +101,4 @@ def solve(guest: Guest, e: Exercise) -> None:
 
 def _run(guest: Guest, e: Exercise, name: str, script: str) -> None:
     guest.put("server", f"{_folder(e)}/{name}", ("set -eu\n" + script).encode(), 0o755)
-    guest.exec("server", ["sh", "-c", f"cd {shlex.quote(_folder(e))} && sh ./{name}"], 300).ok()
+    guest.exec("server", ["sh", "-c", f"cd {shlex.quote(_folder(e))} && sh ./{name}"], 900).ok()

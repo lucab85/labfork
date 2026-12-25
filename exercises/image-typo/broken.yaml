@@ -1,0 +1,16 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shop, namespace: demo}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: shop}}
+  template:
+    metadata: {labels: {app: shop}}
+    spec:
+      nodeName: agent
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: shop
+        image: docker.io/library/busybox:1.37-tpyo
+        imagePullPolicy: IfNotPresent
+        command: [httpd, -f, -p, "80", -h, /tmp]

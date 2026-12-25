@@ -38,6 +38,8 @@ def wanted(check: Check) -> str:
 
 
 def right(check: Check, got: str) -> bool:
+    if got.startswith((FAILED, "(no answer")):
+        return False
     if check.equals is not None:
         return got == check.equals
     if check.matches is not None:
@@ -48,11 +50,15 @@ def right(check: Check, got: str) -> bool:
         return False
 
 
+FAILED = "(exit "
+"""How the answer of a command that failed begins. Such an answer is never right, whatever was expected."""
+
+
 def ask(check: Check, run: Run, kubectl: str) -> str:
     """The answer now. A command that fails is an answer too: its error, marked."""
     command = ["sh", "-c", f"{kubectl} {check.kubectl}" if check.kubectl else check.sh]
     try:
-        done = run(check.node, command, 30)
+        done = run(check.node, command, check.takes_seconds)
     except Exception as error:  # the provider did not answer: that is not the state that was asked for
         return f"(no answer: {error})"
     out = done.stdout.strip()

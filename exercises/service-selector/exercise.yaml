@@ -1,0 +1,28 @@
+title: A Service that selects no pod
+source: Kubernetes Troubleshooting (CopyPasteLearn), the Service and endpoints lesson
+task: |
+  The page of the `web` Deployment in namespace `demo` no longer answers through its Service.
+  The pod is running and Ready.
+
+  Find out why `http://web.demo.svc.cluster.local` has nobody behind it, and fix the Service.
+  Do not change the Deployment.
+
+  Useful: `kubectl get endpoints web -n demo`, `kubectl describe service web -n demo`,
+  `kubectl get pods -n demo --show-labels`.
+start: |
+  k3s kubectl patch service web -n demo -p '{"spec":{"selector":{"app":"nobody"}}}'
+starts_with:
+  - name: the Service has no endpoint
+    kubectl: get endpoints web -n demo -o jsonpath={.subsets}
+    equals: ""
+    within_seconds: 20
+solved:
+  - name: the Service has an endpoint
+    kubectl: get endpoints web -n demo -o jsonpath={.subsets[0].addresses[0].ip}
+    matches: '^\d+\.\d+\.\d+\.\d+$'
+    within_seconds: 30
+  - name: the Deployment was not changed
+    kubectl: get deployment web -n demo -o jsonpath={.spec.template.metadata.labels.app}
+    equals: web
+solution: |
+  k3s kubectl patch service web -n demo -p '{"spec":{"selector":{"app":"web"}}}'

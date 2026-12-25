@@ -1,0 +1,25 @@
+title: A pod that never starts - the image cannot be pulled
+source: Kubernetes Troubleshooting (CopyPasteLearn), the ImagePullBackOff lesson
+task: |
+  The new Deployment `shop` in namespace `demo` has no running pod.
+
+  Find the reason in the pod's events and fix the Deployment. The lab has no internet: the image
+  that the `web` Deployment in the same namespace uses is on the node already, and it is the right one.
+
+  Useful: `kubectl describe pod -n demo -l app=shop`, `kubectl get events -n demo --sort-by=.lastTimestamp`,
+  `kubectl set image`.
+files: [broken.yaml]
+start: |
+  k3s kubectl apply -f broken.yaml
+starts_with:
+  - name: the pod waits for its image
+    kubectl: get pods -n demo -l app=shop -o jsonpath={.items[0].status.containerStatuses[0].state.waiting.reason}
+    matches: '^(ErrImagePull|ImagePullBackOff)$'
+    within_seconds: 90
+solved:
+  - name: shop has an available replica
+    kubectl: get deployment shop -n demo -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 60
+solution: |
+  k3s kubectl set image deployment/shop -n demo shop="$(k3s kubectl get deployment web -n demo -o jsonpath='{.spec.template.spec.containers[0].image}')"

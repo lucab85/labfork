@@ -1,0 +1,38 @@
+title: Names do not resolve in the cluster
+source: Kubernetes Troubleshooting (CopyPasteLearn), the cluster DNS lesson
+task: |
+  Pods can reach each other by IP address, but no name resolves: `web.demo.svc.cluster.local` gives
+  "bad address".
+
+  Find what is wrong with the cluster's DNS and bring it back.
+
+  Useful: `kubectl get pods -n kube-system -l k8s-app=kube-dns`, `kubectl get deployment -n kube-system`.
+start: |
+  k3s kubectl scale deployment coredns -n kube-system --replicas=0
+  k3s kubectl wait --for=delete pod -l k8s-app=kube-dns -n kube-system --timeout=60s
+starts_with:
+  - name: no DNS pod runs
+    kubectl: get pods -n kube-system -l k8s-app=kube-dns -o name
+    equals: ""
+    within_seconds: 30
+solved:
+  - name: CoreDNS is available
+    kubectl: get deployment coredns -n kube-system -o jsonpath={.status.availableReplicas}
+    at_least: 1
+    within_seconds: 90
+  - name: a new pod resolves the Service's name
+    sh: |
+      k3s kubectl delete pod dns-probe -n demo --ignore-not-found >/dev/null 2>&1
+      k3s kubectl run dns-probe -n demo --image="$(k3s kubectl get deployment web -n demo -o jsonpath='{.spec.template.spec.containers[0].image}')" \
+        --image-pull-policy=Never --restart=Never --overrides='{"spec":{"nodeName":"agent","terminationGracePeriodSeconds":0}}' \
+        --command -- nslookup web.demo.svc.cluster.local >/dev/null
+      for i in $(seq 1 30); do
+        phase=$(k3s kubectl get pod dns-probe -n demo -o jsonpath='{.status.phase}')
+        case $phase in Succeeded|Failed) break ;; esac; sleep 1
+      done
+      k3s kubectl delete pod dns-probe -n demo --wait=false >/dev/null 2>&1
+      echo "$phase"
+    equals: Succeeded
+    within_seconds: 120
+solution: |
+  k3s kubectl scale deployment coredns -n kube-system --replicas=1

@@ -79,6 +79,8 @@ class Check(Strict):
     at_least: float | None = None
     within_seconds: int = Field(default=60, ge=1, le=1800)
     """The state may take this long to come about."""
+    takes_seconds: int = Field(default=30, ge=1, le=600)
+    """One question may take this long to answer: a check that sends load for half a minute, for example."""
 
     @model_validator(mode="after")
     def one_question_one_answer(self) -> Check:
@@ -115,7 +117,12 @@ class Addon(Strict):
     namespace: str = ""
     """Given to kubectl apply for the sources and files, and created first."""
     images: tuple[str, ...] = ()
-    """Pulled on every node while the template has egress, for pods that start later: a lab has no egress."""
+    """Pulled on every node while the template has egress, for pods that start later: a lab has no egress.
+    "NAME" is pulled as it is. "NAME PIN" pulls PIN, an image by digest, and gives it the name the manifests use."""
+    tree: str = ""
+    """A folder beside addon.yaml, copied to the server as it is and not applied: scripts and YAML the exercises use."""
+    tree_to: str = Field(default="/opt/lab", pattern=r"^/opt/[a-z0-9/-]+$")
+    tree_texts: dict[str, str] = {}
     setup: str = ""
     """A shell script on the server after the apply, with egress: to pull a model, for example."""
     ready: tuple[Check, ...] = Field(min_length=1)
@@ -199,7 +206,11 @@ def load_addon(folder: Path) -> dict[str, object]:
     names = raw.get("files", [])
     if any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
         raise ValueError(f"add-on {folder.name}: files must be beside addon.yaml")
-    return raw | {"name": folder.name, "texts": {n: (folder / n).read_text() for n in names}}
+    tree = raw.get("tree", "")
+    if tree and (Path(tree).is_absolute() or ".." in Path(tree).parts or not (folder / tree).is_dir()):
+        raise ValueError(f"add-on {folder.name}: tree must be a folder beside addon.yaml")
+    kept = {str(f.relative_to(folder / tree)): f.read_text() for f in sorted((folder / tree).rglob("*")) if f.is_file()} if tree else {}
+    return raw | {"name": folder.name, "texts": {n: (folder / n).read_text() for n in names}, "tree_texts": kept}
 
 
 def fixture(path: Path, manifest: Manifest) -> str:
