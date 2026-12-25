@@ -51,8 +51,9 @@ Virtax 0.1.20) unless another file is named: one run of `scripts/integration.sh`
 `integration-3`, 66 of 66, was the version before ADR-004, run through GitHub Actions. `integration-2`, 63 of 63, was the same product before the fixed inner address (ADR-003). The first run, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
 forks that were made to fail had already used 1 and 2. The product was right and the script was corrected.
 
-The newest run is `docs/evidence/boxd-x86/early-probes/integration`: 66 of 66 on x86-64 with Virtax 0.1.21, the default settings
+The newest run is `docs/evidence/boxd-x86/class/integration`: 71 of 71, with five checks for a class of three labs made side by side
+(E28). The run before it is `docs/evidence/boxd-x86/early-probes/integration`: 66 of 66 on x86-64 with Virtax 0.1.21, the default settings
 (no paused copy), images through a registry mirror, and the isolation probes started at the release (E25, E26). Ten labs at once
 were forked, reset and verified by hand, not by `scripts/integration.sh` (E27).
 
-Not tested: more than one worker host, forks started at the same moment, bare metal, hostile guests.
+Not tested: more than one worker host, two `labfork` processes forking at the same time (the second is refused), bare metal, hostile guests.

@@ -35,7 +35,7 @@ work on its old machines, both are isolated, and nothing unreferenced is left.
 ```bash
 uv run labfork template create templates/k3s-two-node.yaml   # --architecture of the worker, --dry-run, --key
 uv run labfork template capture k3s-two-node
-uv run labfork lab fork ana && uv run labfork lab fork ben
+uv run labfork lab fork ana && uv run labfork lab fork ben   # or a class at once: labfork lab fork ana ben cy dee
 uv run labfork lab exec ana -- k3s kubectl get nodes -o wide
 uv run labfork lab break ana --scenario dns                  # deployment, selector, dns, worker, data
 uv run labfork lab status ana                                # exit code 1: it says why it is not healthy
@@ -44,7 +44,7 @@ uv run labfork verify
 uv run labfork dashboard                                     # read-only, on 127.0.0.1
 uv run labfork lab destroy ana
 ```
-Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MIB` (9216), `LABFORK_TTL_MINUTES` (240),
+Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_FORK_WIDTH` (4 labs of a class at the same moment), `LABFORK_MAX_MEMORY_MIB` (9216), `LABFORK_TTL_MINUTES` (240),
 `LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_KEEP_WARM` (off; for hosts with slow storage,
 [ADR-006](docs/adr/006-keep-the-template-in-memory.md)), `LABFORK_REGISTRY_MIRROR` (none; a mirror of Docker Hub such as `mirror.gcr.io`), `LABFORK_STATE` (`~/.local/state/labfork`).
 
@@ -62,7 +62,7 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
 prove only LabFork's own logic. The real run is `scripts/integration.sh`, with steps made to fail and the process killed on
 purpose. Every check passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/evidence/integration-5`, 67 of 67), and a
-cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/early-probes`, 66 of 66 with the default
+cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/class`, 71 of 71 with the default
 settings; `direct-peers`, 67 of 67 with the paused copy). **Neither is bare metal**, so no timing here is a benchmark of Virtax.
 
 The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) (2 min 15 s, narrated, with
@@ -89,6 +89,11 @@ nothing is claimed about it.
 running 5.3 s, and the host's available memory fell by about 2 GiB for all ten, because machines made from one point share its memory.
 All ten passed `labfork verify`, with 24 isolation probes each. The first try found a defect: from the third lab on, a fork took 6.9 s,
 because the probes shared 8 threads ([before the fix](docs/evidence/boxd-x86/early-probes/ten-labs/before-the-fix.txt)).
+
+**A class at once** (`labfork lab fork c1 c2 ...`, [measurements](docs/evidence/boxd-x86/class/README.md)): 5 labs were ready in 8.5 s
+instead of about 20, and 10 in 22 to 30 s instead of about 40. With 20 labs on those 8 vCPU nothing was gained: waking a K3s node
+costs CPU time, and the host was the limit. Of 30 labs, Virtax refused the machines of 10 for lack of room; LabFork removed those
+and the other 20 were ready and verified.
 
 How it got there, medians of ten:
 

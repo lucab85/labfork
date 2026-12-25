@@ -3,7 +3,7 @@ Output of real runs, unedited. What failed stays here, named so.
 
 | Files | What | Host |
 | - | - | - |
-| `boxd-x86/` | `early-probes/`: the newest run, `scripts/integration.sh` 66 of 66 with the default settings, `labfork bench`, and `ten-labs/` (ten labs side by side, and the same before a fix). `direct-peers/`: `scripts/integration.sh`, 67 of 67, and `labfork bench` with ADR-005. `dns/`: the benchmark before it, with the paused copy (`bench-warm`) and without (`bench-cold`). `doctor.json`. `docker-hub-429.log`: why the last run stopped | boxd cloud machine, x86-64, nested KVM: **not a benchmark of bare metal** |
+| `boxd-x86/` | `class/`: the newest run, `scripts/integration.sh` 71 of 71, and classes of 5 to 30 labs made side by side (its own README). `early-probes/`: `scripts/integration.sh` 66 of 66 with the default settings, `labfork bench`, and `ten-labs/` (ten labs side by side, and the same before a fix). `direct-peers/`: `scripts/integration.sh`, 67 of 67, and `labfork bench` with ADR-005. `dns/`: the benchmark before it, with the paused copy (`bench-warm`) and without (`bench-cold`). `doctor.json`. `docker-hub-429.log`: why the last run stopped | boxd cloud machine, x86-64, nested KVM: **not a benchmark of bare metal** |
 | `integration-5/` | `scripts/integration.sh`, 67 of 67, with the template kept in memory (ADR-006) | emulated arm64 |
 | `integration-4/` | `scripts/integration.sh`, 66 of 66, with the API asked directly (ADR-004); started by hand | emulated arm64 |
 | `integration-3/` | `scripts/integration.sh`, 66 of 66, with the fixed inner address (ADR-003). `summary.txt` first; `reports/` has one JSON per operation with its timings | emulated arm64 |
