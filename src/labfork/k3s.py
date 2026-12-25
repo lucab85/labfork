@@ -20,6 +20,8 @@ from .provider.base import DeadlineExceeded, ExecResult, Provider, ProviderError
 T = TypeVar("T")
 BOOT_SCRIPT = Path(__file__).parents[2] / "templates/node-boot.sh"
 ASSET = {"arm64": "k3s-arm64", "x86-64": "k3s"}
+INNER = "172.31.255."
+"""The nodes' addresses as K3s knows them: the same in every lab, on lab0 (templates/node-boot.sh)."""
 RECORD = "record-0001"
 """The persistent data sentinel: a file on the agent's own disk, outside Kubernetes."""
 
@@ -30,6 +32,11 @@ class K3sGuest:
 
     def __init__(self, provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> None:
         self.p, self.manifest, self.architecture, self.machines, self.slow = provider, manifest, architecture, machines, slow
+
+    @property
+    def inner(self) -> dict[str, str]:
+        """The server has 1, the agents follow in the manifest's order."""
+        return {n: f"{INNER}{i}" for i, n in enumerate(("server", *self.manifest.agents), 1)}
 
     # -- running things -------------------------------------------------------
 
@@ -75,7 +82,10 @@ class K3sGuest:
               echo "{k3s.sha256[self.architecture]}  /usr/local/bin/k3s" | sha256sum -c - >/dev/null
               chmod 755 /usr/local/bin/k3s; mkdir -p /etc/labfork /opt/labfork""", 300)
             machine = self.machines[node].id
-            self.p.write_file(machine, "/etc/labfork/node.env", f"NAME={node}\nROLE={roles[node]}\nK3S_TOKEN={token}\n".encode())
+            peers = " ".join(f"{n}={a}" for n, a in self.inner.items() if n != node)
+            self.p.write_file(machine, "/etc/labfork/node.env", (
+                f"NAME={node}\nROLE={roles[node]}\nADDRESS={self.inner[node]}\nSERVER={self.inner['server']}\n"
+                f'PEERS="{peers}"\nK3S_TOKEN={token}\n').encode())
             self.p.write_file(machine, "/opt/labfork/boot.sh", BOOT_SCRIPT.read_bytes(), 0o755)
 
         self.each(one)
@@ -100,29 +110,39 @@ class K3sGuest:
     # -- capture --------------------------------------------------------------
 
     def hold(self) -> None:
-        """Stop K3s on every node and flush. Agents first, so the server's last state has them ready."""
+        """Freeze K3s on every node and flush: with its server frozen, nothing writes. The server goes last."""
         for node in sorted(self.machines, key=lambda n: n == "server"):
             self.sh(node, "rm -f /run/labfork/held; touch /run/labfork/hold")
             self.eventually(f"{node} is held", 40, lambda n=node: self.sh(n, "test -f /run/labfork/held && echo ok"))
 
     def release(self) -> None:
-        """Let K3s start. A node booted from a disk copy was never held, and then this changes nothing."""
+        """Let K3s go on, once the nodes have found each other. Without a hold this changes nothing."""
         self.each(lambda node: self.eventually(
             f"{node} accepts commands", 60, lambda: self.sh(node, "rm -f /run/labfork/hold; echo ok", 15)))
 
     # -- health ---------------------------------------------------------------
 
-    def _nodes(self) -> dict[str, str]:
-        """Ready means Ready on the address the machine has now: a restored API server repeats old conditions."""
-        want = {n: m.address for n, m in self.machines.items()}
+    def _renewals(self) -> dict[str, str]:
+        leases = json.loads(self.kubectl("get leases -n kube-node-lease -o json"))["items"]
+        return {lease["metadata"]["name"]: lease["spec"].get("renewTime", "") for lease in leases}
+
+    def _nodes(self, before: dict[str, str]) -> dict[str, str]:
+        """Exactly the nodes of the manifest, Ready, and each heard from since `before`.
+
+        A restored API server repeats what it knew before the capture, Ready included, and the addresses are the same in every lab.
+        Only a lease that was renewed meanwhile shows that a node lives.
+        """
         seen = {}
         for node in json.loads(self.kubectl("get nodes -o json"))["items"]:
             status = node["status"]
             ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
             address = next((a["address"] for a in status.get("addresses", []) if a["type"] == "InternalIP"), "no address")
             seen[node["metadata"]["name"]] = address if ready else f"{address}, not ready"
-        if seen != want:
-            raise Unhealthy(f"nodes are {seen}, wanted {want}")
+        if seen != self.inner:
+            raise Unhealthy(f"nodes are {seen}, wanted {self.inner}")
+        now = self._renewals()
+        if silent := [n for n in seen if not now.get(n) or now[n] == before.get(n)]:
+            raise Unhealthy(f"not heard from yet: {', '.join(silent)}")
         return seen
 
     def _ask(self, node: str) -> str:
@@ -164,7 +184,8 @@ class K3sGuest:
     def health(self, mark: Mark = lambda _: None, deadline: float | None = None) -> Health:
         most = deadline or self.manifest.readiness.timeout_seconds
         self.eventually("the API is ready", most, lambda: self.kubectl("get --raw /readyz"))
-        nodes = self.eventually("every node Ready on its own address", most, self._nodes)
+        before = self.eventually("the nodes' leases can be read", most, self._renewals)
+        nodes = self.eventually("every node Ready and heard from", most, lambda: self._nodes(before))
         mark("kubernetes_ready")
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:

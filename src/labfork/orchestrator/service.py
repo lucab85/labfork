@@ -496,17 +496,19 @@ class Service:
             denied.append(("the provider's control API", guest, agent, host, int(port)))
         for node in nodes:
             denied += [(f"{what} from {node}", guest, node, host, port) for what, host, port in OUTSIDE]
-        open_ = []
-        for what, who, node, host, port in denied:
+
+        def probe(target: tuple[str, Guest, str, str, int]) -> str:
+            _, who, node, host, port = target
             try:
-                reached = who.reach(node, host, port)
+                return "REACHED" if who.reach(node, host, port) else "denied"
             except ProviderError as error:
                 if who is guest:
                     raise
-                seen[what] = f"not tested: {error}"  # another lab's machine is down; that must not stop this one
-                continue
-            seen[what] = "REACHED" if reached else "denied"
-            open_ += [what] if reached else []
+                return f"not tested: {error}"  # another lab's machine is down; that must not stop this one
+
+        with ThreadPoolExecutor(8) as pool:  # a denial is a timeout: one after the other they add up
+            seen |= dict(zip([what for what, *_ in denied], pool.map(probe, denied), strict=True))
+        open_ = [what for what, answer in seen.items() if answer == "REACHED"]
         if open_:
             raise NotIsolated(f"reached, and must not be: {', '.join(open_)}")
         return seen

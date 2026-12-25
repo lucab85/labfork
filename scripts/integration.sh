@@ -34,6 +34,18 @@ ok T04-fork-a lf lab fork a
 ok T04-fork-b lf lab fork b
 no T09-third-lab-refused 2 lf lab fork c
 ok T04-b-changes lf lab exec b -- k3s kubectl patch configmap state -n demo --type merge -p '{"data":{"index.html":"work of b"}}'
+cat >"$out/deny.yaml" <<'Y'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: deny, namespace: demo}
+spec: {podSelector: {matchLabels: {app: web}}, policyTypes: [Ingress]}
+Y
+ask() { lf lab exec a --deadline 90 -- k3s kubectl run "$1" -n demo --image="$(sed -n 's/^  image: //p' templates/$T.yaml)" --image-pull-policy=Never \
+  --overrides='{"spec":{"nodeName":"agent"}}' --restart=Never --rm -i --quiet -- wget -q -T 5 -O - http://web.demo.svc.cluster.local/page/index.html; }
+ok B10-before-the-policy ask before
+ok B10-policy lf lab exec a -- sh -c "echo '$(cat "$out/deny.yaml")' | k3s kubectl apply -f -"
+sleep 15
+no B10-policy-is-enforced 1 ask during
 ok T05-break lf lab break a
 no T05-seen-broken 1 lf lab status a
 before=$(field "$out/T05-seen-broken.log" generation)  # not 1: the forks that failed above took numbers too

@@ -38,21 +38,24 @@ def node(name, address, ready="True"):
         "conditions": [{"type": "Ready", "status": ready}], "addresses": [{"type": "InternalIP", "address": address}]}}
 
 
-def nodes(*items):
-    return {"get nodes": {"items": list(items)}}
+def nodes(*items, renewed="later"):
+    leases = [{"metadata": {"name": i["metadata"]["name"]}, "spec": {"renewTime": renewed}} for i in items]
+    return {"get nodes": {"items": list(items)}, "get leases": {"items": leases}}
 
 
-def test_nodes_are_ready_only_on_their_present_addresses():
-    good = node("server", "10.64.0.9"), node("agent", "10.64.0.8")
-    assert guest(**nodes(*good))._nodes() == {"server": "10.64.0.9", "agent": "10.64.0.8"}
+def test_nodes_count_only_if_exact_ready_and_heard_from():
+    good = node("server", "172.31.255.1"), node("agent", "172.31.255.2")
+    before = {"server": "earlier", "agent": "earlier"}
+    assert guest(**nodes(*good))._nodes(before) == {"server": "172.31.255.1", "agent": "172.31.255.2"}
     for wrong in (
-        (good[0], node("agent", "10.64.0.2")),  # Ready, says a condition from before the capture
-        (good[0], node("agent", "10.64.0.8", "Unknown")),
-        good[:1],
-        (*good, node("stranger", "10.64.0.7")),
+        nodes(*good, renewed="earlier"),  # Ready, says a condition from before the capture
+        nodes(good[0], node("agent", "172.31.255.2", "Unknown")),
+        nodes(good[0], node("agent", "172.31.255.9")),
+        nodes(good[0]),
+        nodes(*good, node("stranger", "172.31.255.3")),
     ):
         with pytest.raises(Unhealthy):
-            guest(**nodes(*wrong))._nodes()
+            guest(**wrong)._nodes(before)
 
 
 def test_a_deployment_that_is_not_available_is_not_healthy():

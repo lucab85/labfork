@@ -48,14 +48,13 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 `LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_STATE` (`~/.local/state/labfork`).
 
 ## What is and is not promised
-- **Consistency:** K3s is stopped on every node and disks are flushed, then each node is captured. This is a coordinated capture of a
+- **Consistency:** K3s is frozen on every node and disks are flushed, then each node is captured. This is a coordinated capture of a
   quiet cluster. It is **not** a distributed atomic snapshot.
-- **Start:** machines resume from memory. K3s itself starts again in a fork, because every fork has new addresses
-  ([ADR-002](docs/adr/002-identity-and-start-modes.md)). Running pods are kept.
+- **Start:** machines resume from memory, and K3s goes on where it was. Inside every lab the nodes have the same fixed addresses, on a
+  network of their own ([ADR-003](docs/adr/003-fixed-inner-address.md)).
 - **Isolation** is Virtax's network, tested on every fork and reset against a positive control: other labs, the template source, the
   control API, cloud metadata and the internet must be out of reach.
 - **Not for hostile tenants yet:** labs of one template share K3s's certificate authority and token. Only the network keeps them apart.
-- **No NetworkPolicy** inside a lab: K3s's controller for it cannot survive a fork (B10 in [BUGS.md](BUGS.md)).
 - One server node, embedded SQLite, no ingress, no service load balancer.
 
 ## What was proved, and where

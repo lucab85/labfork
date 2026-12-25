@@ -1,53 +1,70 @@
 #!/bin/sh
-# Runs as the machine's command on every node. Nodes find each other by Virtax DNS name (ADR-002).
+# Runs as the machine's command on every node.
 #
-# K3s knows a node by its address, and a fork gets a new one. So this script starts K3s on the address
-# eth0 has now, and starts it again whenever K3s ends or the address changes. That is all a fork needs.
+# K3s knows a node by its address, and Virtax gives every fork new ones. So K3s never sees those: it lives on lab0, a VXLAN between
+# the nodes of one lab, on which each node has the same address in every lab. This script points lab0 at where the other nodes are
+# now, found by their Virtax DNS names. K3s and its connections go on after a fork as if nothing had happened (ADR-003).
 #
 # It never ends: if it did, the machine would stop and take K3s's log with it.
-# While /run/labfork/hold exists K3s is kept down, which is how a capture is quiesced.
+# While /run/labfork/hold exists K3s is frozen, which is how a capture is quiesced: with its server frozen, nothing writes.
 set -eu
-. /etc/labfork/node.env            # NAME ROLE K3S_TOKEN
+. /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") K3S_TOKEN
 export K3S_TOKEN
 mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup
 mkdir -p /run/labfork
 mount --make-rshared /
+# Virtax's guest kernel has no CONFIG_NFT_LOG, so the nft kind of iptables refuses the NFLOG rules of K3s's network policy
+# controller, and policies are silently not enforced (BUGS.md, B13). The legacy kind has all it needs.
+mkdir -p /opt/labfork/bin
+for tool in iptables iptables-save iptables-restore ip6tables ip6tables-save ip6tables-restore; do
+  ln -sf "$(command -v "$(echo $tool | sed 's/tables/tables-legacy/')")" /opt/labfork/bin/$tool
+done
+export PATH="/opt/labfork/bin:$PATH"
 say() { echo "labfork: $(date +%T) $*" >>/var/log/k3s.log; }
-address() { ip -4 -o addr show dev eth0 scope global | awk '{sub(/\/.*/, "", $4); print $4; exit}'; }
+ALL=00:00:00:00:00:00
 
-pid=
-halt() { # K3s only: the pods' shims stay, and the next K3s adopts them
-  [ -n "$pid" ] || return 0
-  kill "$pid" 2>/dev/null || true
-  i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
-  kill -9 "$pid" 2>/dev/null || true
-  wait "$pid" 2>/dev/null || true
-  pid=
+inner() { # lab0, once eth0 is there
+  ip link show lab0 >/dev/null 2>&1 && return 0
+  mtu=$(cat /sys/class/net/eth0/mtu) || return 1
+  ip link add lab0 mtu $((mtu - 50)) type vxlan id 77 dstport 4790 dev eth0 && ip addr add "$ADDRESS/24" dev lab0 && ip link set lab0 up
 }
+where() { nslookup -type=a "$1" 2>/dev/null | awk '/^Name:/{n=1} n&&/^Address/{print $NF; exit}'; }
+follow() { # send lab0's traffic to where the peers are now
+  now=
+  for peer in $PEERS; do now="$now $(where "${peer%%=*}" || true)"; done
+  [ "$now" != "$known" ] || return 0
+  bridge fdb flush dev lab0 2>/dev/null || true
+  for at in $now; do bridge fdb append $ALL dev lab0 dst "$at" 2>/dev/null || true; done
+  ip neigh flush dev lab0 2>/dev/null || true
+  known=$now; say "peers are at$now"
+}
+met() { for peer in $PEERS; do ping -c 1 -W 1 "${peer##*=}" >/dev/null 2>&1 || return 1; done; }
 
+pid= known=none frozen= waited=0
 while true; do
-  now=$(address || true)
+  inner && follow || true
   if [ -f /run/labfork/hold ]; then
-    if [ -n "$pid" ]; then say "held"; halt; fi
-    rm -f /run/labfork/address; sync; touch /run/labfork/held
-  elif [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+    if [ -n "$pid" ] && [ -z "$frozen" ]; then kill -STOP "$pid" 2>/dev/null || true; frozen=1; waited=0; say "held"; fi
+    [ -f /run/labfork/held ] || { sync; touch /run/labfork/held; }
+  elif [ -n "$pid" ] && [ -z "$frozen" ] && ! kill -0 "$pid" 2>/dev/null; then
     code=0; wait "$pid" || code=$?
     pid=; say "k3s ended with $code"; sleep 1
-  elif [ -n "$pid" ] && [ -n "$now" ] && [ "$now" != "$used" ]; then
-    say "address changed from $used to $now"; halt
-  elif [ -z "$pid" ] && [ -n "$now" ]; then
+  elif [ -z "$pid" ] || [ -n "$frozen" ]; then
+    # let the nodes find each other first, but not for ever: a server must be able to start alone
+    if ! met && [ $waited -lt 20 ]; then waited=$((waited + 1)); continue; fi
     rm -f /run/labfork/held
-    if [ "$ROLE" = server ]; then
-      # The network policy controller looks for the node's last recorded address and ends K3s when no interface has it.
-      # After a fork none has, and K3s ends before the new address is recorded, for ever (BUGS.md, B10).
-      set -- server --tls-san server --write-kubeconfig-mode 600 --disable traefik,servicelb,metrics-server \
-        --disable-network-policy --disable-helm-controller
+    if [ -n "$frozen" ]; then
+      frozen=; say "going on"; kill -CONT "$pid" 2>/dev/null || true
     else
-      set -- agent --server https://server:6443
+      if [ "$ROLE" = server ]; then
+        set -- server --tls-san server --write-kubeconfig-mode 600 --disable traefik,servicelb,metrics-server --disable-helm-controller
+      else
+        set -- agent --server "https://$SERVER:6443"
+      fi
+      say "starting"
+      /usr/local/bin/k3s "$@" --node-name "$NAME" --node-ip "$ADDRESS" --flannel-iface lab0 >>/var/log/k3s.log 2>&1 &
+      pid=$!
     fi
-    used=$now; say "starting on $now"
-    /usr/local/bin/k3s "$@" --node-name "$NAME" --node-ip "$now" --flannel-iface eth0 >>/var/log/k3s.log 2>&1 &
-    pid=$!; echo "$now" >/run/labfork/address
   fi
-  sleep 0.3
+  sleep 0.5
 done

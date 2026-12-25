@@ -14,7 +14,8 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
 | B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | Memory pressure, confirmed by the journals; avoided by not using such hosts. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043); a memory check and documented minimum are planned |
 | B09 | Oracle kernel 7.0.0-1020 on a 1 GB VM | Kexec HandOver keeps 490 of 952 MiB from kernel allocations; Virtax stalls or is killed with hundreds of MiB "available" | Fixed on the host with `kho=off`. Not a Virtax bug |
-| B10 | K3s v1.37.4 in a fork | The network policy controller ends K3s for ever, because no interface has the node's old address | Fixed with `--disable-network-policy`. K3s behaviour |
+| B10 | K3s v1.37.4 in a fork | The network policy controller ends K3s for ever, because no interface has the node's old address | Fixed by a fixed address inside each lab (ADR-003); before that with `--disable-network-policy`. K3s behaviour |
+| B13 | Virtax 0.1.20, guest kernel 6.18.66 | `CONFIG_NFT_LOG` is not set: with nft iptables K3s accepts a NetworkPolicy and never enforces it | Worked around with `iptables-legacy`; reported as [virtax #2076](https://github.com/boxd-sh/virtax/issues/2076) |
 | B11 | LabFork, check pods | `wget`'s retries on stderr came back with `kubectl logs` and changed the baseline checksum | Fixed: stderr is dropped |
 | B12 | LabFork, template create | Egress was taken away before K3s had pulled its own images: CoreDNS never started | Fixed: K3s's deployments must be available first, then egress goes, then the baseline is proved again offline |
 
@@ -89,4 +90,11 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Cause:** the controller looks for the interface that has the node's address *as recorded in the cluster*. A fork has a new one, and
   K3s ends before it records it.
 - **Fix:** `--disable-network-policy`. With it, 3 of 3 forks of the next run became healthy.
-- **Price:** NetworkPolicy objects have no effect inside a lab. Labs are kept apart by Virtax's networks, not by this.
+- **Since ADR-003** the controller runs: the recorded address is always there.
+
+## B13: a NetworkPolicy is accepted and not enforced
+- **Seen (2026-12-25):** with the controller running again, a policy that denies all ingress left the pod reachable. The agent's log:
+  `full sync of network policies failed … RULE_APPEND failed (No such file or directory)`.
+- **Cause:** nft iptables turns `-j NFLOG` into an nft log expression, and the guest kernel has `# CONFIG_NFT_LOG is not set`.
+- **Workaround:** Alpine's `iptables-legacy` first in K3s's PATH. Then: reachable before the policy, refused with it, reachable after.
+- **First test was worthless:** its pod could not start on either side, so "denied" meant nothing. The control before the policy showed it.

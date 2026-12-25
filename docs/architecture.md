@@ -22,8 +22,8 @@ sequenceDiagram
   S->>V: one machine per point, no egress, DNS names server and agent
   V-->>K: memory resumes with K3s held
   S->>K: release
-  K->>K: supervisor starts K3s on the address eth0 has now
-  S->>K: API ready, exact nodes Ready on their new addresses, new pod reads the workload by name
+  K->>K: supervisor points lab0 at the new addresses, K3s goes on
+  S->>K: API ready, exact nodes Ready and heard from again, new pod reads the workload by name
   S->>K: checksum equals the template's, isolation holds
   S->>J: READY, with its nodes
 ```

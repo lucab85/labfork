@@ -1,6 +1,6 @@
 # ADR-002: How the nodes of a fork find each other, and two ways to start a fork
 
-**Status:** accepted for memory and disk start, 25 December 2026. Replaces the first draft, which put WireGuard first.
+**Status:** one network per lab and DNS names: accepted. Starting K3s again after a fork: **replaced by [ADR-003](003-fixed-inner-address.md)** on 25 December 2026. Replaces the first draft, which put WireGuard first.
 
 ## Context
 Virtax gives every net device an address no other in the cluster has, so a fork never gets its source's address.
