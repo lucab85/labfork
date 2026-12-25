@@ -13,7 +13,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Iterator, Mapping
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -34,6 +34,14 @@ SOURCE, POINTS = 0, 1
 """A template's two generations of resources: its source machines, and its points."""
 NAME = re.compile(r"[a-z]([a-z0-9-]{0,18}[a-z0-9])?")
 OUTSIDE = (("cloud metadata", "169.254.169.254", 80), ("the internet", "1.1.1.1", 443))
+
+
+Way = tuple[str, Guest, str, str, int]
+"""What it is, who asks, from which node, host, port."""
+
+
+def agent_of(nodes: Mapping[str, NodeRef]) -> str:
+    return next(n for n in nodes if n != "server")
 
 
 class Refused(ValueError):
@@ -460,29 +468,35 @@ class Service:
         """Healthy, holding the template's data, and isolated. Anything less is a failure."""
         guest = self._guest(t, nodes)
         self._phase(op, "waiting for the cluster to be healthy")
-        try:
-            guest.release()
-            health = guest.health(lambda m: self._mark(op, m))
-        except Exception:
-            op.result["diagnosis"] = guest.diagnose()
-            raise
-        op.result |= {"nodes": health.nodes, "checksum": health.checksum}
-        if health.checksum != t.expected:
-            raise NotBaseline(f"checksum {health.checksum[:12]}, the template's is {t.expected[:12]}: {health.observed}")
-        self._phase(op, "checking isolation")
-        op.result["isolation"] = self._isolation(lab.id, guest, nodes)
+        paths = self._forbidden(lab.id, guest, nodes)
+        probing: list[Future[dict[str, str]]] = []
+
+        with ThreadPoolExecutor(1) as beside:  # a denial is a timeout, so it is waited for while the workload is checked
+            def reached(milestone: str) -> None:
+                self._mark(op, milestone)
+                if milestone == "kubernetes_ready":
+                    probing.append(beside.submit(self._probe, guest, nodes, paths))
+
+            try:
+                guest.release()
+                health = guest.health(reached)
+            except Exception:
+                op.result["diagnosis"] = guest.diagnose()
+                raise
+            op.result |= {"nodes": health.nodes, "checksum": health.checksum}
+            if health.checksum != t.expected:
+                raise NotBaseline(f"checksum {health.checksum[:12]}, the template's is {t.expected[:12]}: {health.observed}")
+            self._phase(op, "checking isolation")
+            op.result["isolation"] = probing[0].result()
         self._mark(op, "isolation_checked")
 
     def _isolation(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> dict[str, str]:
-        """What this lab can and cannot reach, against a positive control. Raises on any path that should not exist."""
-        def agent_of(of: Mapping[str, NodeRef]) -> str:
-            return next(n for n in of if n != "server")
+        return self._probe(guest, nodes, self._forbidden(id, guest, nodes))
 
+    def _forbidden(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> list[Way]:
+        """Every path that must not exist for this lab."""
         agent = agent_of(nodes)
-        if not guest.reach(agent, nodes["server"].address, 6443):
-            raise NotIsolated("positive control failed: the agent cannot reach its own server, so a denial would prove nothing")
-        seen = {"its own API": "reached"}
-        denied: list[tuple[str, Guest, str, str, int]] = []
+        denied: list[Way] = []
         for other in self.journal.labs():
             if other.id != id and other.nodes and other.state == LabState.READY:
                 far = self._guest(self._template(other.template), other.nodes)
@@ -496,8 +510,16 @@ class Service:
             denied.append(("the provider's control API", guest, agent, host, int(port)))
         for node in nodes:
             denied += [(f"{what} from {node}", guest, node, host, port) for what, host, port in OUTSIDE]
+        return denied
 
-        def probe(target: tuple[str, Guest, str, str, int]) -> str:
+    @staticmethod
+    def _probe(guest: Guest, nodes: Mapping[str, NodeRef], denied: list[Way]) -> dict[str, str]:
+        """Try every forbidden path, against a positive control. Raises if one exists. Does not touch the journal: it runs in a thread."""
+        if not guest.reach(agent_of(nodes), nodes["server"].address, 6443):
+            raise NotIsolated("positive control failed: the agent cannot reach its own server, so a denial would prove nothing")
+        seen = {"its own API": "reached"}
+
+        def probe(target: Way) -> str:
             _, who, node, host, port = target
             try:
                 return "REACHED" if who.reach(node, host, port) else "denied"

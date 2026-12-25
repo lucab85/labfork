@@ -38,35 +38,41 @@ def node(name, address, ready="True"):
         "conditions": [{"type": "Ready", "status": ready}], "addresses": [{"type": "InternalIP", "address": address}]}}
 
 
-def nodes(*items, renewed="later"):
-    leases = [{"metadata": {"name": i["metadata"]["name"]}, "spec": {"renewTime": renewed}} for i in items]
-    return {"get nodes": {"items": list(items)}, "get leases": {"items": leases}}
+def nodes(*items, alive="ok"):
+    return {"/proxy/healthz": alive, "/api/v1/nodes": {"items": list(items)}}
 
 
-def test_nodes_count_only_if_exact_ready_and_heard_from():
+STATE = {"configmaps/state": {"data": {"index.html": "baseline\n"}}}
+
+
+def test_nodes_count_only_if_exact_ready_and_alive():
     good = node("server", "172.31.255.1"), node("agent", "172.31.255.2")
-    before = {"server": "earlier", "agent": "earlier"}
-    assert guest(**nodes(*good))._nodes(before) == {"server": "172.31.255.1", "agent": "172.31.255.2"}
+    assert guest(**nodes(*good))._nodes() == {"server": "172.31.255.1", "agent": "172.31.255.2"}
     for wrong in (
-        nodes(*good, renewed="earlier"),  # Ready, says a condition from before the capture
+        {"/api/v1/nodes": {"items": list(good)}} | {"/proxy/healthz": "unhealthy"},  # Ready, says a condition from before the capture
         nodes(good[0], node("agent", "172.31.255.2", "Unknown")),
         nodes(good[0], node("agent", "172.31.255.9")),
         nodes(good[0]),
         nodes(*good, node("stranger", "172.31.255.3")),
     ):
         with pytest.raises(Unhealthy):
-            guest(**wrong)._nodes(before)
+            guest(**dict(sorted(wrong.items(), key=lambda i: "healthz" not in i[0])))._nodes()
+
+
+def test_a_kubelet_that_does_not_answer_is_named():
+    with pytest.raises(Unhealthy, match="not heard from: agent"):
+        guest(**{"nodes/server/proxy/healthz": "ok"})._nodes()
 
 
 def test_a_deployment_that_is_not_available_is_not_healthy():
     def deployment(available, seen):
-        return {"items": [{"metadata": {"name": "web", "generation": 2},
-                           "status": {"availableReplicas": available, "observedGeneration": seen},
-                           "spec": {"replicas": 1, "template": {"spec": {"containers": [{"image": "i"}]}}}}]}
-    assert guest(**{"get deployments": deployment(1, 2), "configmap": "baseline"})._workload()["page in the API"] == "baseline"
+        return {"/deployments": {"items": [{
+            "metadata": {"name": "web", "generation": 2}, "status": {"availableReplicas": available, "observedGeneration": seen},
+            "spec": {"replicas": 1, "template": {"spec": {"containers": [{"image": "i"}]}}}}]}}
+    assert guest(**deployment(1, 2), **STATE)._workload()["page in the API"] == "baseline"
     for available, seen in ((0, 2), (1, 1)):  # the second is an old status, not yet about this generation
         with pytest.raises(Unhealthy):
-            guest(**{"get deployments": deployment(available, seen), "configmap": "baseline"})._workload()
+            guest(**deployment(available, seen), **STATE)._workload()
 
 
 def test_diagnosis_leaves_credentials_out():
@@ -77,3 +83,15 @@ def test_diagnosis_leaves_credentials_out():
 def test_no_checksum_for_the_architecture_means_no_install():
     with pytest.raises(ProviderError, match="no K3s checksum"):
         guest(architecture="riscv64").install()
+
+
+def test_a_check_pod_that_failed_is_not_healthy_and_its_answer_is_its_log():
+    assert guest(**{"/log": "baseline record-0001", "/pods": {}})._ask("agent") == "baseline record-0001"
+    with pytest.raises(Unhealthy, match="cannot reach"):
+        guest(**{"/log": "", "/pods": {"status": {"phase": "Failed"}}})._ask("agent")
+
+
+def test_nothing_is_captured_while_a_check_pod_is_left():
+    left = {"items": [{"metadata": {"name": n}} for n in ("web-1", "check-1")]}
+    with pytest.raises(Unhealthy, match="check-1"):
+        guest(**{"/pods": left})._no_checks()

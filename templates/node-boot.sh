@@ -40,9 +40,14 @@ follow() { # send lab0's traffic to where the peers are now
 }
 met() { for peer in $PEERS; do ping -c 1 -W 1 "${peer##*=}" >/dev/null 2>&1 || return 1; done; }
 
-pid= known=none frozen= waited=0
+pid= known=none frozen= waited=0 proxy=
 while true; do
   inner && follow || true
+  # The API for `wget`, on this machine only. It is captured with the server, so a fork need not start any client.
+  if [ "$ROLE" = server ] && [ -s /etc/rancher/k3s/k3s.yaml ] && ! { [ -n "$proxy" ] && kill -0 "$proxy" 2>/dev/null; }; then
+    /usr/local/bin/k3s kubectl proxy --address=127.0.0.1 --port=8001 >/dev/null 2>&1 &
+    proxy=$!
+  fi
   if [ -f /run/labfork/hold ]; then
     if [ -n "$pid" ] && [ -z "$frozen" ]; then kill -STOP "$pid" 2>/dev/null || true; frozen=1; waited=0; say "held"; fi
     [ -f /run/labfork/held ] || { sync; touch /run/labfork/held; }

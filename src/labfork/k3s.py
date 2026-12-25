@@ -22,6 +22,8 @@ BOOT_SCRIPT = Path(__file__).parents[2] / "templates/node-boot.sh"
 ASSET = {"arm64": "k3s-arm64", "x86-64": "k3s"}
 INNER = "172.31.255."
 """The nodes' addresses as K3s knows them: the same in every lab, on lab0 (templates/node-boot.sh)."""
+PROXY = "127.0.0.1:8001"
+"""Where templates/node-boot.sh keeps the API within reach of `wget` on the server."""
 RECORD = "record-0001"
 """The persistent data sentinel: a file on the agent's own disk, outside Kubernetes."""
 
@@ -49,11 +51,16 @@ class K3sGuest:
     def kubectl(self, args: str, deadline: float = 30) -> str:
         return self.sh("server", f"k3s kubectl {args}", deadline)
 
+    def api(self, path: str, post: dict[str, Any] | None = None) -> str:
+        """Ask the API through the proxy on the server. `kubectl` takes a second or more to start, on a slow host at every question."""
+        body = f"--header 'Content-Type: application/json' --post-data {shlex.quote(json.dumps(post))} " if post else ""
+        return self.sh("server", f"wget -q -T 5 -O - {body}{shlex.quote(f'http://{PROXY}{path}')}", 15)
+
     def each(self, work: Callable[[str], T]) -> dict[str, T]:
         with ThreadPoolExecutor(len(self.machines)) as pool:
             return dict(zip(self.machines, pool.map(work, self.machines), strict=True))
 
-    def eventually(self, what: str, deadline: float, look: Callable[[], T | None], pause: float = 0.5) -> T:
+    def eventually(self, what: str, deadline: float, look: Callable[[], T | None], pause: float = 0.2) -> T:
         end, last = time.monotonic() + deadline * self.slow, "it never answered"
         while time.monotonic() < end:
             try:
@@ -111,9 +118,16 @@ class K3sGuest:
 
     def hold(self) -> None:
         """Freeze K3s on every node and flush: with its server frozen, nothing writes. The server goes last."""
+        self.eventually("the check pods are gone", 60, self._no_checks)
         for node in sorted(self.machines, key=lambda n: n == "server"):
             self.sh(node, "rm -f /run/labfork/held; touch /run/labfork/hold")
             self.eventually(f"{node} is held", 40, lambda n=node: self.sh(n, "test -f /run/labfork/held && echo ok"))
+
+    def _no_checks(self) -> bool:
+        pods = json.loads(self.api("/api/v1/namespaces/demo/pods"))["items"]
+        if left := [p["metadata"]["name"] for p in pods if p["metadata"]["name"].startswith("check-")]:
+            raise Unhealthy(f"still there: {', '.join(left)}")
+        return True
 
     def release(self) -> None:
         """Let K3s go on, once the nodes have found each other. Without a hold this changes nothing."""
@@ -122,27 +136,30 @@ class K3sGuest:
 
     # -- health ---------------------------------------------------------------
 
-    def _renewals(self) -> dict[str, str]:
-        leases = json.loads(self.kubectl("get leases -n kube-node-lease -o json"))["items"]
-        return {lease["metadata"]["name"]: lease["spec"].get("renewTime", "") for lease in leases}
-
-    def _nodes(self, before: dict[str, str]) -> dict[str, str]:
-        """Exactly the nodes of the manifest, Ready, and each heard from since `before`.
+    def _alive(self, node: str) -> str:
+        """The node's own kubelet answers, now, through this lab's API server.
 
         A restored API server repeats what it knew before the capture, Ready included, and the addresses are the same in every lab.
-        Only a lease that was renewed meanwhile shows that a node lives.
         """
+        if (answer := self.api(f"/api/v1/nodes/{node}/proxy/healthz")) != "ok":
+            raise Unhealthy(f"{node}'s kubelet says {answer[:80]!r}")
+        return answer
+
+    def _nodes(self) -> dict[str, str]:
+        """Exactly the nodes of the manifest, on their addresses, each alive and Ready."""
+        for node in self.machines:
+            try:
+                self._alive(node)
+            except ProviderError as error:
+                raise Unhealthy(f"not heard from: {node} ({error})") from error
         seen = {}
-        for node in json.loads(self.kubectl("get nodes -o json"))["items"]:
+        for node in json.loads(self.api("/api/v1/nodes"))["items"]:
             status = node["status"]
             ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
             address = next((a["address"] for a in status.get("addresses", []) if a["type"] == "InternalIP"), "no address")
             seen[node["metadata"]["name"]] = address if ready else f"{address}, not ready"
         if seen != self.inner:
             raise Unhealthy(f"nodes are {seen}, wanted {self.inner}")
-        now = self._renewals()
-        if silent := [n for n in seen if not now.get(n) or now[n] == before.get(n)]:
-            raise Unhealthy(f"not heard from yet: {', '.join(silent)}")
         return seen
 
     def _ask(self, node: str) -> str:
@@ -150,48 +167,67 @@ class K3sGuest:
 
         A pod's log holds stderr too, so what wget says while it retries is dropped: it would change the checksum.
         """
-        name, image = f"check-{secrets.token_hex(3)}", self.manifest.workload.image
-        overrides = json.dumps({"spec": {"nodeName": node, "terminationGracePeriodSeconds": 0}})
+        name, pods = f"check-{secrets.token_hex(3)}", "/api/v1/namespaces/demo/pods"
         web = "http://web.demo.svc.cluster.local"
         get = f"wget -q -T 4 -O - {web}"
-        script = (f"for i in 1 2 3 4 5 6 7 8; do a=$({get}/page/index.html 2>/dev/null) && b=$({get}/data/record 2>/dev/null) "
-                  "&& echo \"$a $b\" && exit 0; sleep 2; done; exit 1")
-        self.kubectl(f"run {name} -n demo --image={image} --image-pull-policy=Never --restart=Never "
-                     f"--overrides={shlex.quote(overrides)} -- sh -c {shlex.quote(script)} >/dev/null")
+        script = (f"end=$(($(date +%s) + 45)); while [ $(date +%s) -lt $end ]; do a=$({get}/page/index.html 2>/dev/null) && "
+                  f"b=$({get}/data/record 2>/dev/null) && echo \"$a $b\" && exit 0; sleep 0.3; done; exit 1")
+        self.api(pods, {
+            "apiVersion": "v1", "kind": "Pod", "metadata": {"name": name, "namespace": "demo"},
+            "spec": {"nodeName": node, "restartPolicy": "Never", "terminationGracePeriodSeconds": 0, "containers": [{
+                "name": "check", "image": self.manifest.workload.image, "imagePullPolicy": "Never", "command": ["sh", "-c", script]}]}})
+        def answer() -> str | None:
+            # the log has the answer seconds before Kubernetes calls the pod finished
+            if text := self.api(f"{pods}/{name}/log"):
+                return text
+            if json.loads(self.api(f"{pods}/{name}"))["status"]["phase"] in ("Succeeded", "Failed"):
+                raise Failed
+            return None
+
+        class Failed(Exception):
+            pass
+
         try:
-            phase = self.eventually(f"pod {name} on {node} ends", 60, lambda: {"Succeeded": "ok", "Failed": "failed"}.get(
-                self.kubectl(f"get pod {name} -n demo -o jsonpath='{{.status.phase}}'")))
-            if phase != "ok":
-                raise Unhealthy(f"a new pod on {node} cannot reach {web} by name")
-            return self.kubectl(f"logs {name} -n demo")
+            return self.eventually(f"pod {name} on {node} answers", 60, answer)
+        except Failed:
+            raise Unhealthy(f"a new pod on {node} cannot reach {web} by name") from None
         finally:
             try:
-                self.kubectl(f"delete pod {name} -n demo --now --wait=false >/dev/null")
+                self._delete(f"{pods}/{name}")
             except ProviderError:
                 pass  # what the check found matters more
 
+    def _delete(self, path: str) -> None:
+        """Ask for it and do not wait: `hold` sees to it that nothing of ours is captured.
+
+        busybox's wget cannot delete. Its nc can, if its input stays open: the API drops a request whose sender has hung up.
+        """
+        request = f"DELETE {path} HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n"
+        self.sh("server", f"(printf {shlex.quote(request)}; sleep 20) | nc -w 20 {PROXY.replace(':', ' ')} >/dev/null 2>&1 &", 15)
+
     def _workload(self) -> dict[str, Any]:
         deployments = {}
-        for d in json.loads(self.kubectl("get deployments -n demo -o json"))["items"]:
+        for d in json.loads(self.api("/apis/apps/v1/namespaces/demo/deployments"))["items"]:
             want, have = d["spec"]["replicas"], d["status"].get("availableReplicas", 0)
             if want != have or d["status"].get("observedGeneration") != d["metadata"]["generation"]:
                 raise Unhealthy(f"deployment {d['metadata']['name']}: {have} of {want} replicas available")
             deployments[d["metadata"]["name"]] = {
                 "replicas": want, "images": [c["image"] for c in d["spec"]["template"]["spec"]["containers"]]}
-        page = self.kubectl("get configmap state -n demo -o jsonpath='{.data.index\\.html}'")
+        page = json.loads(self.api("/api/v1/namespaces/demo/configmaps/state"))["data"]["index.html"].strip()
         return {"deployments": deployments, "page in the API": page}
 
     def health(self, mark: Mark = lambda _: None, deadline: float | None = None) -> Health:
         most = deadline or self.manifest.readiness.timeout_seconds
-        self.eventually("the API is ready", most, lambda: self.kubectl("get --raw /readyz"))
-        before = self.eventually("the nodes' leases can be read", most, self._renewals)
-        nodes = self.eventually("every node Ready and heard from", most, lambda: self._nodes(before))
+        self.eventually("the API is ready", most, lambda: self.api("/readyz"))
+        nodes = self.eventually("every node alive and Ready", most, self._nodes)
         mark("kubernetes_ready")
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:
             raise Unhealthy("the workload's deployment is gone")
-        answers = {node: self.eventually(f"{node} reaches the workload", most, lambda n=node: self._ask(n), 1)
-                   for node in self.manifest.agents}
+        agents = self.manifest.agents
+        with ThreadPoolExecutor(len(agents)) as pool:
+            answers = dict(zip(agents, pool.map(lambda node: self.eventually(
+                f"{node} reaches the workload", most, lambda: self._ask(node), 1), agents), strict=True))
         mark("workload_ready")
         return Health(nodes, workload | {"answers": answers})
 
