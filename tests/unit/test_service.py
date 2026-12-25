@@ -438,9 +438,15 @@ def test_a_class_is_forked_side_by_side_and_each_lab_is_proved_against_the_other
     assert [lab.id for lab in made] == names and all(lab.state == LabState.READY for lab in made)
     assert len({lab.network for lab in made}) == 5
     reports = {name: json.loads(next((w.folder / "reports").glob(f"*-lab-fork-{name}-*.json")).read_text()) for name in names}
-    for name, report in reports.items():
+    seen = {name: report["result"]["isolation"] for name, report in reports.items()}
+    for x in names:  # every pair is proved in both directions: by the two labs of one wave, or by the later lab alone
+        for y in names:
+            if x < y:
+                assert (seen[x].get(f"lab {y}'s API") == seen[y].get(f"lab {x}'s API") == "denied"
+                        or seen[y][f"lab {x}'s API"] == seen[y][f"from lab {x}, this API"] == "denied")
+    assert "lab e's API" not in seen["a"] and "lab b's API" in seen["a"]  # the default width is 4: e is in the second wave
+    for report in reports.values():
         seen = report["result"]["isolation"]
-        assert all(seen[f"lab {other}'s API"] == "denied" for other in names if other != name)
         assert seen["lab old's API"] == "denied" and seen["from lab old, this API"] == "denied" and seen["its own API"] == "reached"
         assert report["phase"] == "done" and report["timings"]["finished"] >= report["timings"]["machines_running"]
     assert w.s.verify()["passed"]

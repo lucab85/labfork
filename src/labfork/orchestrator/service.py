@@ -506,8 +506,9 @@ class Service:
         return lab
 
     def lab_fork_many(self, ids: list[str], template: str, ttl_minutes: float | None = None) -> list[Lab]:
-        """Several labs at once, for a class. Each is its own operation and is proved like a single fork, also against the others
-        of the batch. One that fails is removed and does not stop the others: read each lab's state in the answer."""
+        """Several labs for a class, policy.fork_width of them at the same moment. Each is its own operation and is proved like a
+        single fork, also against the others made at that moment. One that fails is removed and does not stop the others: read
+        each lab's state in the answer."""
         if len(set(ids)) != len(ids):
             raise Refused("a lab is named twice")
         for id in ids:
@@ -527,12 +528,10 @@ class Service:
                     raise Refused(f"lab {id} exists and is {before.state}")
                 generations[id] = before.generation + 1 if before else 1
             self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids))
-            began = time.monotonic()
             ops: dict[str, Operation] = {}
             labs: dict[str, Lab] = {}
             for id in ids:  # every record exists before anything is made
                 ops[id] = self.journal.begin("lab fork", id, None)
-                self._starts[ops[id].id] = began
                 labs[id] = self.journal.save_lab(Lab(id, t.id, LabState.PROVISIONING, generations[id], created_at=now(),
                                                      expires_at=self.clock() + ttl * 60))
 
@@ -552,8 +551,8 @@ class Service:
                     failed(id, error)
                     return None
 
-            made = {id: m for id, m in self._each(ids, provision).items() if m}
-            siblings = {id: (t, nodes) for id, (_, nodes) in made.items()}
+            made: dict[str, tuple[str, dict[str, NodeRef]]] = {}
+            siblings: dict[str, tuple[Template, dict[str, NodeRef]]] = {}
 
             def prove(id: str) -> None:
                 network, nodes = made[id]
@@ -567,7 +566,14 @@ class Service:
                 ops[id].phase = "done"
                 self._close(ops[id])
 
-            self._each(list(made), prove)
+            width = self.policy.fork_width
+            for wave in (ids[i:i + width] for i in range(0, len(ids), width)):  # the labs of earlier waves are ready: _forbidden has them
+                began = time.monotonic()
+                for id in wave:
+                    self._starts[ops[id].id] = began
+                made = {id: m for id, m in self._each(wave, provision).items() if m}
+                siblings = {id: (t, nodes) for id, (_, nodes) in made.items()}
+                self._each(list(made), prove)
             for op in ops.values():
                 self._starts.pop(op.id, None)
         return [labs[id] for id in ids]
