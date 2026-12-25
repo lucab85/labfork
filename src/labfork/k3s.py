@@ -129,7 +129,8 @@ class K3sGuest:
         name, image = f"check-{secrets.token_hex(3)}", self.manifest.workload.image
         overrides = json.dumps({"spec": {"nodeName": node, "terminationGracePeriodSeconds": 0}})
         web = "http://web.demo.svc.cluster.local"
-        script = (f"for i in 1 2 3 4 5 6 7 8; do a=$(wget -q -T 4 -O - {web}/page/index.html 2>/dev/null) && b=$(wget -q -T 4 -O - {web}/data/record 2>/dev/null) "
+        get = f"wget -q -T 4 -O - {web}"
+        script = (f"for i in 1 2 3 4 5 6 7 8; do a=$({get}/page/index.html 2>/dev/null) && b=$({get}/data/record 2>/dev/null) "
                   "&& echo \"$a $b\" && exit 0; sleep 2; done; exit 1")
         self.kubectl(f"run {name} -n demo --image={image} --image-pull-policy=Never --restart=Never "
                      f"--overrides={shlex.quote(overrides)} -- sh -c {shlex.quote(script)} >/dev/null")
