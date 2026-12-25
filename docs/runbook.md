@@ -1,0 +1,24 @@
+# Runbook
+
+| You see | Do |
+| - | - |
+| `failed: all is busy` | Another labfork process works. Wait. The lock goes when that process ends, however it ends |
+| `refused: … MiB in use` | `labfork lab list`, then destroy, or raise `LABFORK_MAX_MEMORY_MIB` if the host has room. A reset needs room for one more lab |
+| a command was interrupted | Nothing, or `labfork cleanup`: the next command undoes it |
+| `reset failed, generation N stays` | The old lab is untouched. The report in `$LABFORK_STATE/reports` has the end of each node's K3s log |
+| `lab status` says not healthy | `why` names the first check that failed. `labfork lab exec NAME -- tail -50 /var/log/k3s.log` |
+| a lab is `deleting` and stays so | `labfork cleanup` tries again and names what will not go |
+| the state directory is lost | `labfork cleanup --strays` lists everything labelled `owner=labfork`; with `--yes` it removes it, whoever's it is |
+| everything must go | `labfork cleanup --all --yes` |
+| slow host | `LABFORK_SLOW=3` stretches every deadline. Ready checks do not get weaker |
+
+Expired labs go when `labfork cleanup` runs. Put it in cron or a timer: LabFork has no daemon.
+
+## Break it on purpose
+`LABFORK_FAULT=fail:STEP` makes a step fail, `LABFORK_FAULT=crash:STEP` ends the process there without any cleanup. Steps:
+`capture.<node>`, `capture.publish`, `copy.<node>-boot`, `machines`, `fork.verify`, `reset.verify`, `reset.verified`, `reset.swapped`, `destroy`.
+
+## Hosts that were used
+- 1 GB x86-64 cloud VM: `scripts/small-host/`. Enough for `doctor`, not for K3s.
+- Emulated arm64 on an Apple silicon Mac: `scripts/emulated-host/`. Runs everything, slowly.
+- `hostfix/`: kernel workarounds for a host nested in Apple's hypervisor, and the memory guard for the 1 GB host.

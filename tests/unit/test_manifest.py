@@ -5,7 +5,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from labfork.domain.manifest import Budget, Manifest, OverBudget, fixture
+from labfork.domain.manifest import Budget, Manifest, OverBudget, fixture, load
 
 GOOD = yaml.safe_load((Path(__file__).parents[2] / "templates/k3s-two-node.yaml").read_text())
 
@@ -16,8 +16,11 @@ def changed(change):
     return raw
 
 
-def test_the_shipped_template_is_valid_and_within_budget():
-    Manifest.model_validate(GOOD).check_budget(Budget())
+@pytest.mark.parametrize("path", sorted((Path(__file__).parents[2] / "templates").glob("*.yaml")), ids=lambda p: p.stem)
+def test_the_shipped_templates_are_valid_and_within_budget(path):
+    manifest = load(path)
+    manifest.check_budget(Budget())
+    assert manifest.name == path.stem and fixture(path, manifest)
 
 
 @pytest.mark.parametrize("change, says", [

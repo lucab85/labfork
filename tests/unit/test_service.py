@@ -69,7 +69,7 @@ def test_a_source_has_egress_only_while_it_is_built(w):
     assert [c.egress for c in w.p.computers.values()] == [False, False]
 
 
-def test_t04_a_failed_second_capture_publishes_nothing_and_keeps_the_source(w, fault):
+def test_t06_a_failed_second_capture_publishes_nothing_and_keeps_the_source(w, fault):
     w.s.template_create(MANIFEST, "arm64")
     fault("capture.agent")
     with pytest.raises(faults.InjectedFault):
@@ -85,7 +85,7 @@ def test_t04_a_failed_second_capture_publishes_nothing_and_keeps_the_source(w, f
 
 
 @pytest.mark.parametrize("step", ["capture.server", "capture.agent", "capture.publish"])
-def test_a_crash_while_capturing_is_undone_by_the_next_operation(w, fault, step):
+def test_t08_a_crash_while_capturing_is_undone_by_the_next_operation(w, fault, step):
     w.s.template_create(MANIFEST, "arm64")
     fault(step, crash=True)
     with pytest.raises(Crash):
@@ -103,7 +103,7 @@ def test_a_changed_source_is_not_captured(w):
         w.s.template_capture("k3s-two-node")
 
 
-def test_t05_two_forks_have_their_own_everything(ready):
+def test_t04_two_forks_have_their_own_everything(ready):
     a, b = ready.s.lab_fork("a", "k3s-two-node"), ready.s.lab_fork("b", "k3s-two-node")
     assert a.network != b.network
     assert not {n.address for n in a.nodes.values()} & {n.address for n in b.nodes.values()}
@@ -111,7 +111,7 @@ def test_t05_two_forks_have_their_own_everything(ready):
     assert (ready.s.guest("a").state(), ready.s.guest("b").state()) == ("mine", "baseline")
 
 
-def test_t06_isolation_is_checked_against_a_positive_control(ready, monkeypatch):
+def test_t04_isolation_is_checked_against_a_positive_control(ready, monkeypatch):
     ready.s.lab_fork("a", "k3s-two-node")
     ready.s.lab_fork("b", "k3s-two-node")
     seen = json.loads(max((ready.folder / "reports").glob("*lab-fork-b*")).read_text())["result"]["isolation"]
@@ -126,7 +126,7 @@ def test_t06_isolation_is_checked_against_a_positive_control(ready, monkeypatch)
 
 
 @pytest.mark.parametrize("scenario", ["deployment", "selector", "dns", "worker", "data"])
-def test_t07_t08_break_is_seen_and_reset_restores_only_that_lab(ready, scenario):
+def test_t05_break_is_seen_and_reset_restores_only_that_lab(ready, scenario):
     ready.s.lab_fork("a", "k3s-two-node")
     ready.s.lab_fork("b", "k3s-two-node")
     ready.s.guest("b").change("b was here")
@@ -144,7 +144,7 @@ def test_t07_t08_break_is_seen_and_reset_restores_only_that_lab(ready, scenario)
 
 @pytest.mark.parametrize("step", ["copy.agent-boot", "machines", "reset.verify", "reset.verified"])
 @pytest.mark.parametrize("crash", [False, True])
-def test_t09_a_reset_that_does_not_finish_keeps_the_old_generation(ready, fault, step, crash):
+def test_t07_a_reset_that_does_not_finish_keeps_the_old_generation(ready, fault, step, crash):
     before = ready.s.lab_fork("a", "k3s-two-node")
     ready.s.guest("a").change("work in progress")
     fault(step, crash)
@@ -161,7 +161,7 @@ def test_t09_a_reset_that_does_not_finish_keeps_the_old_generation(ready, fault,
     assert ready.s.lab_reset("a").generation == 2
 
 
-def test_t10_a_crash_after_the_swap_keeps_the_new_generation_and_removes_the_old(ready, fault):
+def test_t08_a_crash_after_the_swap_keeps_the_new_generation_and_removes_the_old(ready, fault):
     ready.s.lab_fork("a", "k3s-two-node")
     fault("reset.swapped", crash=True)
     with pytest.raises(Crash):
@@ -176,7 +176,7 @@ def test_t10_a_crash_after_the_swap_keeps_the_new_generation_and_removes_the_old
 
 @pytest.mark.parametrize("step", ["copy.server-boot", "machines", "fork.verify"])
 @pytest.mark.parametrize("crash", [False, True])
-def test_t10_a_fork_that_does_not_finish_leaves_nothing_and_can_be_repeated(ready, fault, step, crash):
+def test_t08_a_fork_that_does_not_finish_leaves_nothing_and_can_be_repeated(ready, fault, step, crash):
     fault(step, crash)
     with pytest.raises((Crash, faults.InjectedFault)):
         ready.s.lab_fork("a", "k3s-two-node")
@@ -188,7 +188,7 @@ def test_t10_a_fork_that_does_not_finish_leaves_nothing_and_can_be_repeated(read
     assert ready.s.lab_fork("a", "k3s-two-node").state == LabState.READY
 
 
-def test_a_crash_while_destroying_is_finished(ready, fault):
+def test_t08_a_crash_while_destroying_is_finished(ready, fault):
     ready.s.lab_fork("a", "k3s-two-node")
     fault("destroy", crash=True)
     with pytest.raises(Crash):
@@ -199,7 +199,7 @@ def test_a_crash_while_destroying_is_finished(ready, fault):
     assert ready.s.journal.lab("a").state == LabState.DELETED and ready.owned(**{"for": "lab-a"}) == []
 
 
-def test_a_disk_copy_that_fails_removes_the_other(ready):
+def test_t06_a_disk_copy_that_fails_removes_the_other(ready):
     ready.p.fail_on.add("create disk agent")
     with pytest.raises(ProviderError):
         ready.s.lab_fork("a", "k3s-two-node")
@@ -228,7 +228,7 @@ def test_a_key_makes_an_operation_happen_once(ready):
         ready.s.lab_fork("b", "k3s-two-node", key="k1")
 
 
-def test_limits_refuse_before_anything_is_made(tmp_path):
+def test_t09_limits_refuse_before_anything_is_made(tmp_path):
     w = World(tmp_path, max_total_memory_mib=6144)
     w.template()
     w.s.lab_fork("a", "k3s-two-node")
@@ -257,7 +257,7 @@ def test_a_dry_run_changes_nothing(ready):
     assert (ready.p._count, len(ready.s.journal.operations())) == (count, operations)
 
 
-def test_expired_labs_are_destroyed_and_others_are_not(ready):
+def test_t09_expired_labs_are_destroyed_and_others_are_not(ready):
     ready.s.lab_fork("a", "k3s-two-node", ttl_minutes=1)
     ready.s.lab_fork("b", "k3s-two-node", ttl_minutes=10)
     ready.time += 61
@@ -265,7 +265,7 @@ def test_expired_labs_are_destroyed_and_others_are_not(ready):
     assert [lab.id for lab in ready.s.journal.labs()] == ["b"]
 
 
-def test_destroy_twice_and_a_template_in_use_is_kept(ready):
+def test_t10_destroy_twice_and_a_template_in_use_is_kept(ready):
     ready.s.lab_fork("a", "k3s-two-node")
     with pytest.raises(Refused, match="used by a"):
         ready.s.template_delete("k3s-two-node")
@@ -292,7 +292,7 @@ def test_hibernate_keeps_the_learners_work_and_frees_memory(ready):
     assert ready.s.lab_status("a")["observed"]["page"] == "half way"
 
 
-def test_only_what_this_journal_owns_is_touched(ready, tmp_path):
+def test_t10_only_what_this_journal_owns_is_touched(ready, tmp_path):
     foreign = ready.p.create_network("theirs", {"owner": "labfork", "journal": "another", "for": "lab-a", "generation": "1"})
     unlabelled = ready.p.create_network("other", {})
     ready.s.lab_fork("a", "k3s-two-node")

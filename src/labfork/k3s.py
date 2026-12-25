@@ -92,6 +92,10 @@ class K3sGuest:
         self.sh(self.manifest.agents[0], f"mkdir -p /var/lib/labfork-demo && echo {RECORD} > /var/lib/labfork-demo/record && sync")
         self.p.write_file(self.machines["server"].id, "/root/fixture.yaml", fixture.encode())
         self.kubectl("apply -f /root/fixture.yaml")
+        # K3s's own images come from the internet, and after this step the machines have none
+        self.eventually("K3s's own deployments are available", 300, lambda: self.kubectl(
+            "get deployment coredns -n kube-system -o name >/dev/null && "
+            "k3s kubectl wait --for=condition=Available deployment --all -n kube-system --timeout=10s"))
 
     # -- capture --------------------------------------------------------------
 

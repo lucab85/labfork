@@ -1,0 +1,63 @@
+# Architecture
+
+| Part | Does | Knows nothing of |
+| - | - | - |
+| `domain/` | manifest, records, states, limits | Virtax, K3s |
+| `orchestrator/service.py` | templates, forks, resets, reconcile | the SDK, `kubectl` |
+| `provider/base.py` | the contract: networks, disks, machines, points | who implements it |
+| `provider/virtax_sdk.py` | the only file that imports `virtax` | labs |
+| `guest.py`, `k3s.py` | what a healthy cluster is, how to hold and break one | points, disks |
+| `store/journal.py` | SQLite journal, locks, idempotency keys | the provider |
+| `provider/fake.py` | in-memory provider and guest for unit tests; `real` is False | |
+
+## A fork
+```mermaid
+sequenceDiagram
+  participant S as service
+  participant J as journal
+  participant V as Virtax
+  participant K as K3s in the lab
+  S->>J: lab PROVISIONING, intent for each resource
+  S->>V: network, copy of each frozen disk
+  S->>V: one machine per point, no egress, DNS names server and agent
+  V-->>K: memory resumes with K3s held
+  S->>K: release
+  K->>K: supervisor starts K3s on the address eth0 has now
+  S->>K: API ready, exact nodes Ready on their new addresses, new pod reads the workload by name
+  S->>K: checksum equals the template's, isolation holds
+  S->>J: READY, with its nodes
+```
+
+## A reset
+Generation n+1 is provisioned and proved exactly like a fork, beside generation n. One transaction then makes it the active one, and
+generation n is removed. Any failure before the transaction removes n+1 and leaves n as it was.
+
+## States
+```mermaid
+stateDiagram-v2
+  [*] --> provisioning
+  provisioning --> verifying --> ready
+  provisioning --> failed
+  verifying --> failed
+  ready --> resetting --> ready
+  ready --> hibernated --> verifying
+  ready --> deleting --> deleted
+  failed --> resetting
+  failed --> provisioning
+  failed --> deleting
+```
+
+## After a crash
+Every operation that changes something takes one lock, held by the operating system, and first reconciles:
+
+| Found | Done |
+| - | - |
+| lab provisioning or verifying | failed; what it made is removed |
+| lab resetting | ready again on its old generation |
+| lab deleting | deleting is finished |
+| template building | failed; its source is removed |
+| template capturing | its points are removed, its source is released and prepared again |
+| any resource of this journal that no lab or template refers to | removed |
+
+Resources are found by their labels at the provider (`owner`, `journal`, `for`, `generation`, `op`), not by memory of what was done. So a
+machine that was made without an answer is found too, and one from another journal is never touched.

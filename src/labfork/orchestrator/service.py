@@ -275,10 +275,12 @@ class Service:
             guest.install()
             self._phase(op, "seeding the workload")
             guest.seed(t.fixture)
-            for machine in machines.values():  # from here on it is as offline as its forks
+            self._phase(op, "waiting for the cluster to be healthy")
+            guest.health(lambda m: self._mark(op, m))  # K3s still pulls its own images here
+            for machine in machines.values():
                 self.p.set_egress(machine.id, False)
-            self._phase(op, "proving the baseline")
-            health = guest.health(lambda m: self._mark(op, m))
+            self._phase(op, "proving the baseline, as offline as a fork will be")
+            health = guest.health()
         except Exception:
             op.result["diagnosis"] = guest.diagnose()
             raise
