@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 found=0
-pattern='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|vx_[A-Za-z0-9]{24,}|xox[bap]-[A-Za-z0-9-]{20,}|sk-[A-Za-z0-9_-]{30,}|K10[0-9a-f]{40,}::'
+pattern='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|vxk[A-Za-z0-9_-]{24,}|xox[bap]-[A-Za-z0-9-]{20,}|sk-[A-Za-z0-9_-]{30,}|K10[0-9a-f]{40,}::'
 [ -z "${1:-}" ] || pattern="$pattern|$1"
 if git grep -nIE -e "$pattern" -- . ':!scripts/secret_scan.sh'; then found=1; fi
 if git log --all -p --no-color -- . ':!scripts/secret_scan.sh' | grep -nE -e "^\+.*($pattern)"; then found=1; fi
