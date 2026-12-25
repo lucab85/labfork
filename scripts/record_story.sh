@@ -1,7 +1,7 @@
 #!/bin/bash
 # The story of docs/video-script.md, for a recording. Every line on screen is the real output of the command above it.
 # Needs a captured template. Labs "ana" and "ben" must not exist.
-# For a narrated video: D01..D09 are the lengths of the narration clips in seconds; each section then lasts at least that long,
+# For a narrated video: D01..D10 are the lengths of the narration clips in seconds; each section then lasts at least that long,
 # and LABFORK_STORY_MARKS gets the second at which each section started.
 cd "$(dirname "$0")/.." || exit 1
 PATH="$PWD/.venv/bin:$PATH"
@@ -73,7 +73,12 @@ labfork verify 2>/dev/null | python3 -c 'import json,sys
 d=json.load(sys.stdin)
 for n,l in d["labs"].items(): print(n, "verified:", l["verified"]); [print("   ", k+":", v) for k,v in l.get("isolation",{}).items()]
 print("left over:", d["unreferenced_resources"])'
-section 09 "${LABFORK_EVIDENCE_NOTE:-The evidence is in the repository}"
+if [ -n "${LABFORK_SCALE_FILE:-}" ]; then
+  section 09 "Ten labs side by side, measured on this host a moment before"
+  printf '%s$%s cat scale.txt\n' "$dim" "$off"
+  cat "$LABFORK_SCALE_FILE"
+fi
+section 10 "${LABFORK_EVIDENCE_NOTE:-The evidence is in the repository}"
 if [ -n "${LABFORK_EVIDENCE_SUMMARY:-}" ]; then
   printf '%s$%s grep -c PASS summary.txt; grep -c FAIL summary.txt; tail -n 1 summary.txt\n' "$dim" "$off"
   grep -c PASS "$LABFORK_EVIDENCE_SUMMARY"; grep -c FAIL "$LABFORK_EVIDENCE_SUMMARY"; tail -n 1 "$LABFORK_EVIDENCE_SUMMARY"; echo
