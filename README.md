@@ -60,29 +60,31 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
 prove only LabFork's own logic. The real run is `scripts/integration.sh`: 66 of 66 checks passed on Virtax 0.1.20, with steps made to
-fail and the process killed on purpose (`docs/evidence/integration-3`). It ran on an emulated host, so **its timings are not
+fail and the process killed on purpose (`docs/evidence/integration-4`). It ran on an emulated host, so **its timings are not
 benchmarks** of Virtax or of LabFork.
 
-The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run of it on that host.
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run on that host, made before the last speed-up.
 
 ## What it costs today
-Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg-fixed-address.csv)); seconds until proved healthy and isolated:
+Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg-fast-health.csv)); seconds until proved healthy and isolated:
 
 | | n | median | min | max |
 | - | - | - | - | - |
-| Build the same cluster from nothing | 3 | 230 | 195 | 231 |
-| Fork | 10 | 65 | 63 | 80 |
-| Reset (a fork beside the old lab, then the swap) | 10 | 73 | 71 | 77 |
+| Build the same cluster from nothing | 3 | 189 | 181 | 195 |
+| Fork | 10 | 34 | 32 | 52 |
+| Reset (a fork beside the old lab, then the swap) | 10 | 46 | 41 | 48 |
 
-That is one lab at a time. In the [recording](docs/evidence/story-arm64-tcg.cast), with a second lab running, one reset took 105 s.
+**There a fork takes less than a fifth of the time of a new build, and a reset about a quarter.** Of a fork's 34 s, the machines take 13 to run,
+K3s 13 more to answer from every node, and the new pod that proves the workload 8. Forks right after a new build are the slow ones: their
+machines start later. That is one lab at a time. A host with real KVM speed was not measured, so nothing is claimed about one.
 
-**There a fork takes less than a third of the time of a new build, and so does a reset.** Copying the disks takes under 0.2 s. Most of the
-rest is proving the lab: every node alive, a new pod on each agent, the workload's checksum, the isolation. A host with real KVM speed was
-not measured, so nothing is claimed about one.
+How it got there, medians on the same host:
 
-Before the nodes had a fixed address inside the lab ([ADR-003](docs/adr/003-fixed-inner-address.md)), K3s had to start again in every fork: a
-fork took 157 s and a reset 255 s, against 202 s for a new build ([raw data](docs/evidence/bench-arm64-tcg.csv)). The isolation checks
-also run in parallel since then, so not all of the gain comes from the address.
+| | Fork | Reset | Why |
+| - | - | - | - |
+| [First version](docs/evidence/bench-arm64-tcg.csv) | 157 | 255 | K3s started again in every fork |
+| [Fixed inner address](docs/evidence/bench-arm64-tcg-fixed-address.csv) ([ADR-003](docs/adr/003-fixed-inner-address.md)) | 65 | 73 | K3s goes on; isolation probes run in parallel |
+| [API asked directly](docs/evidence/bench-arm64-tcg-fast-health.csv) ([ADR-004](docs/adr/004-ask-the-api-directly.md)) | 34 | 46 | no `kubectl` started for each question; isolation probed while the pod starts |
 
 More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](docs/risks.md), [experiments](docs/experiments.md),
 [bugs met](BUGS.md), [dependencies and their licences](docs/dependencies.md).

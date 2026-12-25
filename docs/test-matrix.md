@@ -43,10 +43,10 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | FR14 | A hibernated lab wakes with the learner's work | yes | passed |
 | FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
 | B10 | A NetworkPolicy is enforced in a fork: reachable before it, refused with it | no | passed |
-| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg-fixed-address.csv`); fork 65 s, reset 73 s, cold build 230 s, medians on an emulated host |
+| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg-fast-health.csv`); fork 34 s, reset 46 s, cold build 189 s, medians on an emulated host |
 
-Real results are from `docs/evidence/integration-3` unless another file is named: one run of `scripts/integration.sh`, every check passed.
-`integration-2`, 63 of 63, was the same product before the fixed inner address (ADR-003). The run before that, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
+Real results are from `docs/evidence/integration-4` unless another file is named: one run of `scripts/integration.sh`, every check passed.
+`integration-3`, 66 of 66, was the version before ADR-004, run through GitHub Actions. `integration-2`, 63 of 63, was the same product before the fixed inner address (ADR-003). The first run, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
 forks that were made to fail had already used 1 and 2. The product was right and the script was corrected.
 
 Not tested: more than one worker host, more than two labs at once, x86-64 with K3s, hosts with real speed, hostile guests.

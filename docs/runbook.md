@@ -6,6 +6,7 @@
 | `refused: … MiB in use` | `labfork lab list`, then destroy, or raise `LABFORK_MAX_MEMORY_MIB` if the host has room. A reset needs room for one more lab |
 | a command was interrupted | Nothing, or `labfork cleanup`: the next command undoes it |
 | `reset failed, generation N stays` | The old lab is untouched. The report in `$LABFORK_STATE/reports` has the end of each node's K3s log |
+| forks of an old template never become healthy | It was captured before ADR-004: `labfork template create` and `capture` again |
 | `lab status` says not healthy | `why` names the first check that failed. `labfork lab exec NAME -- tail -50 /var/log/k3s.log` |
 | a lab is `deleting` and stays so | `labfork cleanup` tries again and names what will not go |
 | the state directory is lost | `labfork cleanup --strays` lists everything labelled `owner=labfork`; with `--yes` it removes it, whoever's it is |

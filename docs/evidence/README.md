@@ -3,11 +3,13 @@ Output of real runs, unedited. What failed stays here, named so.
 
 | Files | What | Host |
 | - | - | - |
+| `integration-4/` | `scripts/integration.sh`, 66 of 66, with the API asked directly (ADR-004); started by hand | emulated arm64 |
 | `integration-3/` | `scripts/integration.sh`, 66 of 66, with the fixed inner address (ADR-003). `summary.txt` first; `reports/` has one JSON per operation with its timings | emulated arm64 |
 | `integration-2/` | the same before the fixed address, 63 of 63. `summary.txt` first; `reports/` has one JSON per operation with its timings | emulated arm64 |
 | `integration-1/` | the run before it, 41 of 42 | emulated arm64 |
 | `demo-arm64-tcg-1.json` | `labfork demo`, passed | emulated arm64 |
-| `bench-arm64-tcg-fixed-address.*` | `labfork bench`: raw CSV and summary | emulated arm64: **not a benchmark of real hardware** |
+| `bench-arm64-tcg-fast-health.*` | `labfork bench` with ADR-004: raw CSV and summary | emulated arm64: **not a benchmark of real hardware** |
+| `bench-arm64-tcg-fixed-address.*` | the same before ADR-004 | emulated arm64: **not a benchmark of real hardware** |
 | `bench-arm64-tcg.*` | the same before the fixed address | emulated arm64: **not a benchmark of real hardware** |
 | `story-arm64-tcg.cast` | terminal recording of `scripts/record_story.sh`, full waits (`asciinema play`) | emulated arm64 |
 | `doctor-*.json` | `labfork doctor`; the name says host, start mode and result | several |

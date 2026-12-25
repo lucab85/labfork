@@ -23,7 +23,7 @@ isolation checks were made parallel in the same change, so not all of it is the 
 ## Consequences
 - Labs have equal addresses inside. They stay apart because each `lab0` runs in its lab's own Virtax network; the isolation checks go
   against the outer addresses, on which K3s listens too.
-- An address no longer shows that a node is alive after a fork. Health now asks that each node's lease was renewed since the check began.
+- An address no longer shows that a node is alive after a fork. Health asked that each node's lease was renewed since the check began; since ADR-004 it asks each kubelet.
 - WireGuard was the other candidate. Nobody else is on a lab's network, so its encryption would guard nothing, and its keys would be copied
   into every fork.
 - VXLAN takes 50 bytes of the MTU, and flannel's own VXLAN inside it another 50.
