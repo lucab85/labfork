@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0-only
+// SPDX-License-Identifier: MIT OR GPL-2.0-only
 /*
  * labfork_kvm_cmo: development-host workaround for nested KVM on Apple silicon.
  *
@@ -60,5 +60,5 @@ static void __exit cmo_exit(void)
 
 module_init(cmo_init);
 module_exit(cmo_exit);
-MODULE_LICENSE("GPL");
+MODULE_LICENSE("Dual MIT/GPL");
 MODULE_DESCRIPTION("Step over guest cache maintenance on read-only KVM slots");

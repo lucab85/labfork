@@ -89,4 +89,5 @@ More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](
 Everything here was made during the hackathon, with Claude Code: design, code, tests and documents. The owner set the
 requirements and decides what is published. Virtax, K3s, Alpine and BusyBox are other people's work, used unmodified.
 
-No licence has been chosen yet: until then all rights are reserved.
+## Licence
+[MIT](LICENSE). Virtax, K3s and the images keep their own licences.

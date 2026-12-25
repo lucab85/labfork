@@ -14,5 +14,5 @@ From the packages' own metadata, 25 December 2026. Versions are locked in `uv.lo
 | Alpine image | 3.25.1 | several, per package | pulled, not redistributed |
 | BusyBox image | 1.37 | GPL-2.0 | pulled, not redistributed |
 
-`hostfix/labfork_kvm_cmo.c` is a kernel module and declares `GPL`, as the kernel functions it uses require. LabFork itself has no licence yet: the
-owner chooses it before publishing.
+`hostfix/labfork_kvm_cmo.c` is a kernel module and declares `Dual MIT/GPL`: the kernel functions it uses
+require a licence compatible with the GPL. LabFork itself, that file included, is under the [MIT licence](../LICENSE).
