@@ -1,0 +1,20 @@
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 5,
+  "error": "",
+  "expires_in_minutes": 238.6,
+  "nodes": {
+    "server": {
+      "address": "10.64.0.3",
+      "machine": "running"
+    },
+    "agent": {
+      "address": "10.64.0.2",
+      "machine": "running"
+    }
+  },
+  "healthy": false,
+  "why": "agent reaches the workload: not within 20s (last: a new pod on agent cannot reach http://web.demo.svc.cluster.local by name)"
+}
