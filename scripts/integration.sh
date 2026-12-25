@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 arch=${1:?arm64 or x86-64}; out=${2:?folder}; mkdir -p "$out"; out=$(cd "$out" && pwd)
 LABFORK_STATE=$(mktemp -d); export LABFORK_STATE LABFORK_MAX_LABS=2
 lf() { uv run --quiet labfork "$@"; }
+# with LABFORK_KEEP_WARM=1 the template has a paused copy: a network, two disks and two machines (ADR-005)
+case ${LABFORK_KEEP_WARM:-0} in 1|true|yes|on) warm=5 ;; *) warm=0 ;; esac
 T=k3s-two-node; failed=0; : >"$out/summary.txt"
 note() { echo "$(date -u +%H:%M:%SZ) $*" | tee -a "$out/summary.txt"; }
 # ok NAME COMMAND…: must succeed.  no NAME CODE COMMAND…: must fail with that exit code.
@@ -24,14 +26,13 @@ no T06-second-capture-fails 1 env LABFORK_FAULT=fail:capture.agent uv run --quie
 no T06-nothing-published 2 lf lab fork early
 is T06-only-the-source-is-left "$(owned)" 5
 ok T03-capture lf template capture $T
-# two points, and the warm copy of the template: a network, two disks and two paused machines
-is T03-two-points-and-the-warm-copy "$(owned)" 7
-ok T03-warm-already lf template warm $T
+is T03-two-points "$(owned)" $((2 + warm))
+[ $warm = 0 ] || ok T03-warm-already lf template warm $T
 no T06-disk-copy-fails 1 env LABFORK_FAULT=fail:copy.agent-boot uv run --quiet labfork lab fork a
-is T06-no-orphans "$(owned)" 7
+is T06-no-orphans "$(owned)" $((2 + warm))
 no T08-crash-in-fork 137 env LABFORK_FAULT=crash:machines uv run --quiet labfork lab fork a
 ok T08-reconcile lf cleanup
-is T08-no-orphans "$(owned)" 7
+is T08-no-orphans "$(owned)" $((2 + warm))
 ok T04-fork-a lf lab fork a
 ok T04-fork-b lf lab fork b
 no T09-third-lab-refused 2 lf lab fork c
@@ -59,7 +60,7 @@ lf lab status b >"$out/T05-status-b.json" 2>/dev/null; is T05-b-healthy "$(field
 is T05-b-keeps-its-work "$(field "$out/T05-status-b.json" at_baseline)" False
 no T08-crash-after-swap 137 env LABFORK_FAULT=crash:reset.swapped uv run --quiet labfork lab reset a
 ok T08-reconcile-swap lf cleanup
-is T08-two-labs-and-the-template "$(owned)" 17
+is T08-two-labs-and-the-template "$(owned)" $((12 + warm))
 ok T05-second-reset-a-healthy lf lab status a
 ok T04-verify lf verify
 ok FR14-hibernate lf lab hibernate b
@@ -86,7 +87,7 @@ ok FR12-three-nodes-destroy lf lab destroy three
 ok FR12-three-nodes-delete lf template delete k3s-three-node
 ok T09-short-lab lf lab fork short --ttl 0.02
 ok T09-expired-removed lf cleanup
-is T09-only-the-template-left "$(owned)" 7
+is T09-only-the-template-left "$(owned)" $((2 + warm))
 ok T10-teardown lf cleanup --all --yes
 is T10-nothing-left "$(owned)" 0
 cp -r "$LABFORK_STATE/reports" "$out/reports"

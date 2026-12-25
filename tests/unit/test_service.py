@@ -16,10 +16,6 @@ from labfork.store.journal import Busy, Journal
 MANIFEST = Path(__file__).parents[2] / "templates/k3s-two-node.yaml"
 
 
-WARM_COPY = 5
-"""A network, two disks and two paused machines."""
-
-
 class Crash(BaseException):
     """Ends the operation without any handler running, as a power cut would."""
 
@@ -98,7 +94,7 @@ def test_t08_a_crash_while_capturing_is_undone_by_the_next_operation(w, fault, s
     fault("nowhere")
     w.restart()
     assert w.s.template_capture("k3s-two-node").state == TemplateState.READY
-    assert len(w.owned()) == 2 + WARM_COPY
+    assert len(w.owned()) == 2
 
 
 def test_a_changed_source_is_not_captured(w):
@@ -302,7 +298,7 @@ def test_t10_only_what_this_journal_owns_is_touched(ready, tmp_path):
     unlabelled = ready.p.create_network("other", {})
     ready.s.lab_fork("a", "k3s-two-node")
     removed, left = ready.s.teardown()
-    assert (removed, left) == (7 + WARM_COPY, []) and set(ready.p.resources) == {foreign, unlabelled}
+    assert (removed, left) == (7, []) and set(ready.p.resources) == {foreign, unlabelled}
     assert not ready.s.journal.labs() and not ready.s.journal.templates()
 
 
@@ -369,51 +365,58 @@ def test_t08_a_source_lost_during_a_capture_does_not_block_later_work(w, fault, 
     assert w.template().version == 2
 
 
+@pytest.fixture
+def ww(tmp_path):
+    return World(tmp_path / "warm", keep_warm=True)
+
+
 def warm(w, version=1):
     return {r.kind: w.p.computers[r.id].machine.phase if r.kind == "machine" else "" for r in w.p.inventory(
         {"for": f"template-k3s-two-node-v{version}", "generation": "2"})}
 
 
-def test_the_newest_template_is_kept_warm_and_only_that(w):
-    w.template()
-    assert warm(w) == {"network": "", "disk": "", "machine": "paused"}
-    w.template()
-    assert not warm(w, 1) and warm(w, 2)["machine"] == "paused"
-    assert w.s.verify()["passed"]
-    w.s.template_delete("k3s-two-node-v2")
-    assert not warm(w, 2)
+def test_the_newest_template_is_kept_warm_and_only_that(ww):
+    ww.template()
+    assert warm(ww) == {"network": "", "disk": "", "machine": "paused"}
+    ww.template()
+    assert not warm(ww, 1) and warm(ww, 2)["machine"] == "paused"
+    assert ww.s.verify()["passed"]
+    ww.s.template_delete("k3s-two-node-v2")
+    assert not warm(ww, 2)
 
 
-def test_a_template_that_cannot_be_kept_warm_still_works(w):
-    w.p.fail_on.add("pause")
-    assert w.template().state == TemplateState.READY
-    assert not warm(w) and w.s.lab_fork("a", "k3s-two-node").state == LabState.READY
-    w.p.fail_on.clear()
-    assert w.s.template_warm("k3s-two-node") and warm(w)["machine"] == "paused"
+def test_a_template_that_cannot_be_kept_warm_still_works(ww):
+    ww.p.fail_on.add("pause")
+    assert ww.template().state == TemplateState.READY
+    assert not warm(ww) and ww.s.lab_fork("a", "k3s-two-node").state == LabState.READY
+    ww.p.fail_on.clear()
+    assert ww.s.template_warm("k3s-two-node") and warm(ww)["machine"] == "paused"
 
 
-def test_half_a_warm_copy_is_removed_and_can_be_made_again(w):
-    w.template()
-    w.p.stop(next(r.id for r in w.p.inventory({"generation": "2"}) if r.kind == "machine"), 1)  # as after a restart of the host
-    w.s.reconcile()
-    assert not warm(w)
-    assert w.s.template_warm("k3s-two-node") and warm(w)
+def test_half_a_warm_copy_is_removed_and_can_be_made_again(ww):
+    ww.template()
+    ww.p.stop(next(r.id for r in ww.p.inventory({"generation": "2"}) if r.kind == "machine"), 1)  # as after a restart of the host
+    ww.s.reconcile()
+    assert not warm(ww)
+    assert ww.s.template_warm("k3s-two-node") and warm(ww)
 
 
-def test_a_crash_while_warming_leaves_a_ready_template_and_no_leftovers(w, fault):
-    w.s.template_create(MANIFEST, "arm64")
+def test_a_crash_while_warming_leaves_a_ready_template_and_no_leftovers(ww, fault):
+    ww.s.template_create(MANIFEST, "arm64")
     fault("warm.agent", crash=True)
     with pytest.raises(Crash):
-        w.s.template_capture("k3s-two-node")
+        ww.s.template_capture("k3s-two-node")
     fault("nowhere")
-    w.restart()
-    w.s.reconcile()
-    assert len(w.owned()) == 2 and w.s.lab_fork("a", "k3s-two-node").state == LabState.READY
+    ww.restart()
+    ww.s.reconcile()
+    assert len(ww.owned()) == 2 and ww.s.lab_fork("a", "k3s-two-node").state == LabState.READY
 
 
-def test_keeping_warm_can_be_turned_off(tmp_path):
-    w = World(tmp_path, keep_warm=False)
+def test_a_template_is_kept_warm_only_when_asked(w, ww):
     w.template()
     assert len(w.owned()) == 2
     with pytest.raises(Refused):
         w.s.template_warm("k3s-two-node")
+    ww.template()
+    ww.s.lab_fork("a", "k3s-two-node")
+    assert ww.s.teardown() == (2 + 5 + 5, [])  # the points; a network, two disks and two paused machines; the lab

@@ -12,7 +12,7 @@ def quiet(_):
 def test_the_demo_proves_itself_but_a_fake_never_passes(ready):  # noqa: F811
     report = demo(ready.s, "k3s-two-node", say=quiet)
     assert report["verdict"].startswith("passed (fake") and report["broken"]["healthy"] is False
-    assert {r.kind for r in ready.p.resources.values() if r.labels["generation"] != "2"} == {"point"}  # 2: the warm copy
+    assert {r.kind for r in ready.p.resources.values()} == {"point"}
 
 
 def test_the_demo_fails_when_reset_does_not_restore(ready, monkeypatch):  # noqa: F811
