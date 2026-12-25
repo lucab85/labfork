@@ -62,24 +62,33 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
 prove only LabFork's own logic. The real run is `scripts/integration.sh`, with steps made to fail and the process killed on
 purpose. Every check passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/evidence/integration-5`, 67 of 67), and a
-cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86`, 67 of 67). **Neither is bare metal**, so
-no timing here is a benchmark of Virtax.
+cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/early-probes`, 66 of 66 with the default
+settings; `direct-peers`, 67 of 67 with the paused copy). **Neither is bare metal**, so no timing here is a benchmark of Virtax.
 
-The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run on the emulated host, made before the last speed-ups.
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) (2 min 15 s, narrated, with
+subtitles) is a real run of `scripts/record_story.sh` on that cloud machine, with this version. The
+[first video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) showed the 65 s version on the emulated host.
 
 ## What it costs today
 Ten rounds on a boxd cloud machine (8 vCPU, x86-64, nested KVM, Virtax 0.1.21), none failed
-([raw data](docs/evidence/boxd-x86/direct-peers/bench.csv)); seconds until proved healthy and isolated:
+([raw data](docs/evidence/boxd-x86/early-probes/bench.csv)); seconds until proved healthy and isolated:
 
 | | n | median | min | max |
 | - | - | - | - | - |
-| Build the same cluster from nothing | 3 | 38.1 | 37.2 | 51.4 |
-| Fork | 10 | 4.3 | 4.2 | 4.4 |
-| Reset (a fork beside the old lab, then the swap) | 10 | 5.0 | 4.9 | 5.1 |
+| Build the same cluster from nothing | 1 | 36.7 | 36.7 | 36.7 |
+| Fork | 10 | 3.5 | 3.5 | 3.5 |
+| Reset (a fork beside the old lab, then the swap) | 10 | 4.1 | 4.0 | 4.2 |
 
-**There a fork takes a ninth of the time of a new build.** Of a fork's 4.3 s, the machines run after 0.2, K3s answers from every node
-after 1.3, and the new pod has proved the workload after 2.7. The rest is the isolation test: a denied path is a connection that gets no
-answer within 3 s. That is one lab at a time, on nested virtualization. Bare metal was not measured, so nothing is claimed about it.
+**There a fork takes a tenth of the time of a new build.** Of a fork's 3.5 s, the machines run after 0.3, K3s answers from every node
+after 1.1, and the new pod has proved the workload after 2.4. The isolation test runs beside all that, from the moment the nodes are
+released: a denied path is a connection that gets no answer within 3 s, so about 3.5 s is the floor. Bare metal was not measured, so
+nothing is claimed about it.
+
+**Ten labs side by side** (20 nodes, forked one after the other on the same machine,
+[raw data](docs/evidence/boxd-x86/early-probes/ten-labs/scale.txt)): each fork took 3.9 to 4.2 s by the wall clock, a reset with ten labs
+running 5.3 s, and the host's available memory fell by about 2 GiB for all ten, because machines made from one point share its memory.
+All ten passed `labfork verify`, with 24 isolation probes each. The first try found a defect: from the third lab on, a fork took 6.9 s,
+because the probes shared 8 threads ([before the fix](docs/evidence/boxd-x86/early-probes/ten-labs/before-the-fix.txt)).
 
 How it got there, medians of ten:
 
@@ -90,6 +99,7 @@ How it got there, medians of ten:
 | [API asked directly](docs/evidence/bench-arm64-tcg-fast-health.csv) ([ADR-004](docs/adr/004-ask-the-api-directly.md)) | emulated | 34 | 46 | no `kubectl` started for each question |
 | [The same on a faster host](docs/evidence/boxd-x86/dns/bench-cold.csv) | nested KVM | 7.1 | 4.8 | each took 4 s or 7 s, nothing between |
 | [Nodes told where their peers are](docs/evidence/boxd-x86/direct-peers/bench.csv) ([ADR-005](docs/adr/005-tell-the-nodes-where-their-peers-are.md)) | nested KVM | 4.3 | 5.0 | no DNS lookup right after a restore |
+| [Isolation probed from the release on](docs/evidence/boxd-x86/early-probes/bench.csv) | nested KVM | 3.5 | 4.1 | the 3 s of a denial run beside the health checks |
 
 The emulated host (arm64 by QEMU TCG on a Mac) is many times slower than any real one: compare rows only within a host.
 

@@ -1,0 +1,56 @@
+{
+  "labs": {
+    "three": {
+      "lab": "three",
+      "template": "k3s-three-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.9,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.2",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.4",
+          "machine": "running"
+        },
+        "agent2": {
+          "address": "10.64.0.3",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001",
+          "agent2": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied",
+        "cloud metadata from agent2": "denied",
+        "the internet from agent2": "denied"
+      },
+      "verified": true
+    }
+  },
+  "unreferenced_resources": [],
+  "passed": true
+}

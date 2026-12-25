@@ -1,0 +1,12 @@
+fork 1 exit 0 3.91 s, host MiB available 27626
+fork 2 exit 0 3.94 s, host MiB available 27408
+fork 3 exit 0 6.87 s, host MiB available 27195
+fork 4 exit 2 0.78 s, host MiB available 27159
+fork 5 exit 2 0.81 s, host MiB available 27117
+fork 6 exit 2 0.82 s, host MiB available 27117
+fork 7 exit 2 0.79 s, host MiB available 27099
+fork 8 exit 2 0.84 s, host MiB available 27094
+fork 9 exit 2 0.78 s, host MiB available 27091
+fork 10 exit 2 0.80 s, host MiB available 27087
+reset s5 with 10 labs: exit 2 0.82 s
+verify 10 labs: exit 0 22.03 s

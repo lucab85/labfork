@@ -1,0 +1,20 @@
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 6,
+  "error": "",
+  "expires_in_minutes": 237.6,
+  "nodes": {
+    "server": {
+      "address": "10.64.0.4",
+      "machine": "running"
+    },
+    "agent": {
+      "address": "10.64.0.5",
+      "machine": "running"
+    }
+  },
+  "healthy": false,
+  "why": "agent reaches the workload: not within 20s (last: pod check-24db09 on agent answers: not within 60s (last: guest command exited 1: wget: server returned error: HTTP/1.1 400 Bad Request\n))"
+}

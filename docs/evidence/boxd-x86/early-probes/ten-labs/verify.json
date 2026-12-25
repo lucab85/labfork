@@ -1,0 +1,616 @@
+{
+  "labs": {
+    "s1": {
+      "lab": "s1",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 3,
+      "error": "",
+      "expires_in_minutes": 239.2,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.2",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.3",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s10": {
+      "lab": "s10",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.8,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.20",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.21",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s2": {
+      "lab": "s2",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 3,
+      "error": "",
+      "expires_in_minutes": 239.3,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.4",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.5",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s3": {
+      "lab": "s3",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 2,
+      "error": "",
+      "expires_in_minutes": 239.3,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.6",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.7",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s4": {
+      "lab": "s4",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.4,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.8",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.9",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s5": {
+      "lab": "s5",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 2,
+      "error": "",
+      "expires_in_minutes": 239.4,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.22",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.23",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s6": {
+      "lab": "s6",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.5,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.12",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.13",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s7": {
+      "lab": "s7",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.5,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.14",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.15",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s8": {
+      "lab": "s8",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.6,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.16",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.17",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s9's API": "denied",
+        "from lab s9, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "s9": {
+      "lab": "s9",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.6,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.18",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.19",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab s1's API": "denied",
+        "from lab s1, this API": "denied",
+        "lab s10's API": "denied",
+        "from lab s10, this API": "denied",
+        "lab s2's API": "denied",
+        "from lab s2, this API": "denied",
+        "lab s3's API": "denied",
+        "from lab s3, this API": "denied",
+        "lab s4's API": "denied",
+        "from lab s4, this API": "denied",
+        "lab s5's API": "denied",
+        "from lab s5, this API": "denied",
+        "lab s6's API": "denied",
+        "from lab s6, this API": "denied",
+        "lab s7's API": "denied",
+        "from lab s7, this API": "denied",
+        "lab s8's API": "denied",
+        "from lab s8, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    }
+  },
+  "unreferenced_resources": [],
+  "passed": true
+}
