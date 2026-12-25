@@ -1,0 +1,4 @@
+template capture k3s-two-node: proving the baseline
+template capture k3s-two-node: holding K3s on every node
+template capture k3s-two-node: capturing
+failed: injected fault at capture.agent

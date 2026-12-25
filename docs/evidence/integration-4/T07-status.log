@@ -1,0 +1,20 @@
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 3,
+  "error": "reset failed, generation 3 stays: injected fault at reset.verified",
+  "expires_in_minutes": 236.2,
+  "nodes": {
+    "server": {
+      "address": "10.64.0.3",
+      "machine": "running"
+    },
+    "agent": {
+      "address": "10.64.0.2",
+      "machine": "running"
+    }
+  },
+  "healthy": false,
+  "why": "the workload's deployment is gone"
+}
