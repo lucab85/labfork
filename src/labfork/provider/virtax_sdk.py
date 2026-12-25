@@ -133,6 +133,13 @@ class VirtaxProvider:
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.client.machine.egress(machine, NET, allowed)
 
+    def pause(self, machine: str, deadline: float) -> None:
+        self.client.machine.pause(machine)
+        self._until(
+            lambda: True if self.client.machine.get(machine).phase == "paused" else None,
+            deadline, f"machine {machine} to pause",
+        )
+
     def hibernate(self, machine: str, deadline: float) -> None:
         self.client.machine.hibernate(machine)
         self._until(

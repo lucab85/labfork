@@ -62,7 +62,9 @@ while true; do
       frozen=; say "going on"; kill -CONT "$pid" 2>/dev/null || true
     else
       if [ "$ROLE" = server ]; then
-        set -- server --tls-san server --write-kubeconfig-mode 600 --disable traefik,servicelb,metrics-server --disable-helm-controller
+        # without traefik its CRDs are of no use, and K3s would try to install them again and again, in every fork
+        mkdir -p /var/lib/rancher/k3s/server/manifests; touch /var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml.skip
+        set -- server --tls-san server --write-kubeconfig-mode 600 --disable traefik,servicelb,metrics-server,local-storage --disable-helm-controller
       else
         set -- agent --server "https://$SERVER:6443"
       fi

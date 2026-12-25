@@ -30,8 +30,8 @@ from ..provider.base import Labels, Machine, Provider, ProviderError, ProviderUn
 from ..store.journal import Journal, now
 
 T = TypeVar("T")
-SOURCE, POINTS = 0, 1
-"""A template's two generations of resources: its source machines, and its points."""
+SOURCE, POINTS, WARM = 0, 1, 2
+"""A template's generations of resources: its source machines, its points, and the paused machines that keep it in memory."""
 NAME = re.compile(r"[a-z]([a-z0-9-]{0,18}[a-z0-9])?")
 OUTSIDE = (("cloud metadata", "169.254.169.254", 80), ("the internet", "1.1.1.1", 443))
 
@@ -162,6 +162,7 @@ class Service:
         for t in self.journal.templates():
             wanted |= {(f"template-{t.id}", str(SOURCE))} if t.source else set()
             wanted |= {(f"template-{t.id}", str(POINTS))} if t.points else set()
+            wanted |= {(f"template-{t.id}", str(WARM))} if self._is_warm(t) else set()  # half a warm copy is of no use
         return wanted
 
     def _reconcile(self) -> list[str]:
@@ -331,7 +332,66 @@ class Service:
                 else:
                     self._phase(op, "removing the source machines")
                     op.result["left_behind"] = self._drop(f"template-{t.id}", SOURCE)
+                if self.policy.keep_warm:
+                    for older in self.journal.templates():
+                        if older.name == t.name and older.id != t.id:
+                            self._drop(f"template-{older.id}", WARM)
+                    self._warm(op, t)
         return t
+
+    # -- warm: a start from a point is quick only while some machine made from it exists (ADR-005) ----
+
+    def _newest(self, t: Template) -> bool:
+        return not any(o.name == t.name and o.version > t.version and o.state == TemplateState.READY for o in self.journal.templates())
+
+    def _is_warm(self, t: Template) -> bool:
+        if not self.policy.keep_warm or t.state != TemplateState.READY or not self._newest(t):
+            return False
+        phases = self.p.phases(self._labels(f"template-{t.id}", WARM))
+        return len(phases) == len(t.points) and set(phases.values()) == {"paused"}
+
+    def _warm(self, op: Operation, t: Template) -> None:
+        """Start a machine from every point and pause it at once. It serves nobody: K3s is still frozen in it, as it was captured.
+
+        A template that could not be kept warm works as well, only slower, so this never fails the operation.
+        """
+        self._phase(op, "keeping the template in memory")
+        owner = f"template-{t.id}"
+        try:
+            self._drop(owner, WARM)
+            if (free := self.p.free_memory_mib()) < (need := self._manifest(t).memory_mib):
+                raise LimitReached(f"the host has {free} MiB free and {need} are needed")
+            net = self._make(op, owner, WARM, "network", "net", self.p.create_network)
+
+            def one(node: str) -> None:
+                point, disks = t.points[node], {}
+                for device, frozen in point.disks.items():
+                    disks[device] = self._make(op, owner, WARM, "disk", f"{node}-{device}", lambda name, labels, frozen=frozen: (
+                        self.p.copy_disk(frozen, name, labels, 90 * self.slow)))
+                machine = self._make(op, owner, WARM, "machine", node, lambda name, labels: self.p.start_from_point(
+                    name, point.point, disks, net, False, labels, 90 * self.slow, dns=(node,)), lambda m: m.id)
+                faults.at(f"warm.{node}")
+                self.p.pause(machine.id, 60 * self.slow)
+
+            self._each(t.points, one)
+            op.result["warm"] = True
+        except Exception as error:
+            op.result["warm"] = f"no: {error}"
+            self.say(f"template {t.id} is not kept in memory, forks will start slower: {error}")
+            self._drop(owner, WARM)
+
+    def template_warm(self, id: str) -> bool:
+        """Load a template again, as after a restart of the host. Answers whether it is warm now."""
+        if not self.policy.keep_warm:
+            raise Refused("LABFORK_KEEP_WARM is off")
+        with self._exclusive():
+            t = self._template(id)
+            if not self._newest(t):
+                raise Refused(f"only the newest version of {t.name} is kept warm")
+            if not self._is_warm(t):
+                with self._operation("template warm", t.id) as op:
+                    self._warm(op, t)
+            return self._is_warm(t)
 
     def _capture(self, op: Operation, t: Template, guest: Guest) -> dict[str, NodePoint]:
         """One point per node while K3s is frozen on all of them. Not a distributed atomic snapshot: nothing writes meanwhile."""
@@ -358,7 +418,7 @@ class Service:
             raise Refused(f"template {t.id} is used by {', '.join(users)}: a reset needs its points")
         with self._operation("template delete", t.id) as op:
             self.journal.save_template(replace(t, state=TemplateState.DELETED, source={}, points={}))
-            left = self._drop(f"template-{t.id}", SOURCE) + self._drop(f"template-{t.id}", POINTS)
+            left = [line for generation in (WARM, SOURCE, POINTS) for line in self._drop(f"template-{t.id}", generation)]
             op.result["left_behind"] = left
             if left:
                 raise ProviderError(f"still there: {'; '.join(left)}")
@@ -681,8 +741,9 @@ class Service:
             except Exception as error:
                 entry["isolation_error"] = str(error)
             labs[lab.id] = entry | {"verified": bool(entry["healthy"]) and "isolation_error" not in entry}
+        wanted = self._wanted()
         unwanted = [f"{r.kind} {r.name}" for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})
-                    if (r.labels["for"], r.labels["generation"]) not in self._wanted()]
+                    if (r.labels["for"], r.labels["generation"]) not in wanted]
         return {"labs": labs, "unreferenced_resources": unwanted,
                 "passed": not unwanted and all(entry["verified"] is not False for entry in labs.values())}
 

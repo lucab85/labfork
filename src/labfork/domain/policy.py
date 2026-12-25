@@ -22,9 +22,12 @@ class Policy(Strict):
     slow: float = Field(default=1, ge=1, le=20)
     """Stretches every deadline, for emulated or starved hosts."""
     keep_versions: int = Field(default=2, ge=1)
+    keep_warm: bool = True
+    """Keep the newest version of each template loaded in the host's memory (ADR-005)."""
 
     @classmethod
     def from_env(cls) -> Policy:
         names = {"max_labs": "LABFORK_MAX_LABS", "max_total_memory_mib": "LABFORK_MAX_MEMORY_MIB",
-                 "ttl_minutes": "LABFORK_TTL_MINUTES", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS"}
+                 "ttl_minutes": "LABFORK_TTL_MINUTES", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS",
+                 "keep_warm": "LABFORK_KEEP_WARM"}
         return cls.model_validate({field: os.environ[env] for field, env in names.items() if env in os.environ})

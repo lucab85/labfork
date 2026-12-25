@@ -53,6 +53,7 @@ def parser() -> argparse.ArgumentParser:
     capture.add_argument("template")
     capture.add_argument("--keep-source", action="store_true", help="leave the source machines running (they keep their memory)")
     add(template, "list", "list the templates")
+    add(template, "warm", "load a template into the host's memory again, as after a restart of the host").add_argument("template")
     add(template, "delete", "remove a template that no lab uses").add_argument("template")
     add(template, "prune", "remove failed and old versions that no lab uses", dry=True)
 
@@ -180,6 +181,8 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
             show([template_line(t) for t in s.journal.templates()])
         case "template", "delete":
             s.template_delete(args.template)
+        case "template", "warm":
+            show({"template": args.template, "warm": s.template_warm(args.template)})
         case "template", "prune":
             show(s.template_prune(args.dry_run))
         case "lab", "fork":

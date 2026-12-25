@@ -111,6 +111,11 @@ class FakeProvider:
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.computers[machine].egress = allowed
 
+    def pause(self, machine: str, deadline: float) -> None:
+        if "pause" in self.fail_on:
+            raise ProviderError("injected: pause")
+        self._phase(machine, "paused")
+
     def hibernate(self, machine: str, deadline: float) -> None:
         self._phase(machine, "hibernated")
 
