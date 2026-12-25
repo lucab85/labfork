@@ -19,15 +19,16 @@ def changed(change):
 @pytest.mark.parametrize("path", sorted((Path(__file__).parents[2] / "templates").glob("*.yaml")), ids=lambda p: p.stem)
 def test_the_shipped_templates_are_valid_and_within_budget(path):
     manifest = load(path)
-    manifest.check_budget(Budget())
+    # larger topologies say in their file what budget the operator must give them
+    manifest.check_budget(Budget(max_nodes=5, max_cpus=10, max_memory_mib=8192) if len(manifest.nodes) > 3 else Budget())
     assert manifest.name == path.stem and fixture(path, manifest)
 
 
 @pytest.mark.parametrize("change, says", [
     (lambda m: m.update(image="docker.io/library/alpine:3.25"), "pattern"),
-    (lambda m: m["nodes"][1].update(role="server"), "exactly one server"),
+    (lambda m: m["nodes"][1].update(role="server"), "three or five"),
     (lambda m: m["nodes"][1].update(name="server"), "names must be unique"),
-    (lambda m: m["nodes"][0].update(name="main"), "must be named"),
+    (lambda m: m["nodes"][0].update(name="main"), "first node must be a server"),
     (lambda m: m["readiness"].update(expected_nodes=3), "must equal"),
     (lambda m: m.update(nodes=m["nodes"][:1]), "at least 2"),
     (lambda m: m["k3s"].update(version="latest"), "pattern"),

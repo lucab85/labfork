@@ -150,6 +150,7 @@ class FakeGuest:
     """A cluster that is nothing but the contents of its nodes' disks."""
 
     boot = ("fake",)
+    kubectl_command = "kubectl"
 
     def __init__(self, provider: FakeProvider, manifest: Manifest, architecture: str, machines: Machines, slow: float) -> None:
         self.p, self.manifest, self.machines = provider, manifest, machines
@@ -203,6 +204,12 @@ class FakeGuest:
         here = self.p.computers[self.machines[node].id]
         there = next((c for c in self.p.computers.values() if c.machine.address == host), None)
         return there.network == here.network if there else here.egress
+
+    def addons(self) -> dict[str, list[str]]:
+        return {a.name: [c.name for c in a.ready] for a in self.manifest.addons}
+
+    def put(self, node: str, path: str, data: bytes, mode: int = 0o600) -> None:
+        self.p.write_file(self.machines[node].id, path, data, mode)
 
     def reach_many(self, node: str, targets: list[tuple[str, int]]) -> list[bool]:
         return [self.reach(node, host, port) for host, port in targets]

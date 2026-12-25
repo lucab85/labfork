@@ -1,0 +1,94 @@
+"""Exercises: a fault or a task put into a lab, and a validator that says whether it is solved.
+
+An exercise is a folder with exercise.yaml and the files it names. The folders live outside this repository if the
+operator wants: LABFORK_EXERCISES names their parent (default ./exercises).
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import Field
+
+from . import checks
+from .domain.manifest import Check, Name, Strict
+from .guest import Guest
+
+HOME = "/opt/labfork/exercises"
+
+
+class Exercise(Strict):
+    name: Name
+    title: str = Field(min_length=3)
+    source: str = ""
+    """Where it comes from: course and lesson."""
+    needs: tuple[str, ...] = ()
+    """Add-ons the template must have."""
+    task: str = Field(min_length=10)
+    """What the learner reads."""
+    files: tuple[str, ...] = ()
+    texts: dict[str, str] = {}
+    start: str
+    """Shell on the server, in the folder with the files: puts the lab into the state the task begins with."""
+    starts_with: tuple[Check, ...] = ()
+    """States that hold right after the start: the fault is really there."""
+    solved: tuple[Check, ...] = Field(min_length=1)
+    """The validator: expected states of a solved exercise."""
+    solution: str = ""
+    """Shell on the server that solves it. Used to test the validator, and as the answer key."""
+
+
+def home() -> Path:
+    return Path(os.environ.get("LABFORK_EXERCISES", "exercises")).expanduser()
+
+
+def load(folder: Path) -> Exercise:
+    if not (folder / "exercise.yaml").is_file():
+        raise ValueError(f"no exercise {folder.name!r}: {folder}/exercise.yaml is not there")
+    raw = yaml.safe_load((folder / "exercise.yaml").read_text())
+    names = raw.get("files", [])
+    if any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
+        raise ValueError(f"exercise {folder.name}: files must be in its folder")
+    return Exercise.model_validate(raw | {"name": folder.name, "texts": {n: (folder / n).read_text() for n in names}})
+
+
+def every(parent: Path | None = None) -> list[Exercise]:
+    parent = parent or home()
+    return [load(f) for f in sorted(parent.iterdir()) if (f / "exercise.yaml").is_file()] if parent.is_dir() else []
+
+
+def find(name: str) -> Exercise:
+    return load(home() / name)
+
+
+def _folder(e: Exercise) -> str:
+    return f"{HOME}/{e.name}"
+
+
+def start(guest: Guest, e: Exercise) -> list[checks.Verdict]:
+    """Put the files on the server and run the start script. Answers the states it must begin with."""
+    guest.exec("server", ["mkdir", "-p", _folder(e)], 15).ok()
+    for name in e.files:
+        guest.put("server", f"{_folder(e)}/{Path(name).name}", e.texts[name].encode())
+    _run(guest, e, "start.sh", e.start)
+    return checks.evaluate_all(e.starts_with, guest.exec, guest.kubectl_command)
+
+
+def check(guest: Guest, e: Exercise, patience: bool = True) -> dict[str, Any]:
+    verdicts = checks.evaluate_all(e.solved, guest.exec, guest.kubectl_command, patience)
+    return {"exercise": e.name, "solved": all(v.ok for v in verdicts), "checks": [v.line() for v in verdicts]}
+
+
+def solve(guest: Guest, e: Exercise) -> None:
+    if not e.solution:
+        raise ValueError(f"exercise {e.name} has no solution script")
+    _run(guest, e, "solution.sh", e.solution)
+
+
+def _run(guest: Guest, e: Exercise, name: str, script: str) -> None:
+    guest.put("server", f"{_folder(e)}/{name}", ("set -eu\n" + script).encode(), 0o755)
+    guest.exec("server", ["sh", "-c", f"cd {shlex.quote(_folder(e))} && sh ./{name}"], 300).ok()

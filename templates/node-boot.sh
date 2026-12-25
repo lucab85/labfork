@@ -8,7 +8,7 @@
 # It never ends: if it did, the machine would stop and take K3s's log with it.
 # While /run/labfork/hold exists K3s is frozen, which is how a capture is quiesced: with its server frozen, nothing writes.
 set -eu
-. /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") K3S_TOKEN
+. /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") K3S_TOKEN SERVERS
 export K3S_TOKEN
 mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup
 mkdir -p /run/labfork
@@ -71,6 +71,10 @@ while true; do
         # without traefik its CRDs are of no use, and K3s would try to install them again and again, in every fork
         mkdir -p /var/lib/rancher/k3s/server/manifests; touch /var/lib/rancher/k3s/server/manifests/gateway-api-crd.yaml.skip
         set -- server --tls-san server --write-kubeconfig-mode 600 --disable traefik,servicelb,metrics-server,local-storage --disable-helm-controller
+        # three or five servers keep their state in etcd, one member each: the first starts it, the others join the first
+        if [ "${SERVERS:-1}" -gt 1 ]; then
+          if [ "$NAME" = server ]; then set -- "$@" --cluster-init; else set -- "$@" --server "https://$SERVER:6443"; fi
+        fi
       else
         set -- agent --server "https://$SERVER:6443"
       fi

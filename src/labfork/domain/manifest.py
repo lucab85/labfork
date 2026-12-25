@@ -61,6 +61,67 @@ class Workload(Strict):
         return self
 
 
+class Check(Strict):
+    """One expected state: a question to the cluster and the answer that counts as right.
+
+    Used for an add-on's readiness and for an exercise's validator. Exactly one of `kubectl` and `sh`, and one of the answers.
+    """
+
+    name: str = Field(min_length=3, max_length=120)
+    kubectl: str = ""
+    """Arguments of kubectl, run on the server: `get deployment web -n demo -o jsonpath={.status.availableReplicas}`."""
+    sh: str = ""
+    """A shell script on `node`. Its output is the answer; a failing script is a wrong answer."""
+    node: Name = "server"
+    equals: str | None = None
+    matches: str | None = None
+    """A regular expression that must be found in the answer."""
+    at_least: float | None = None
+    within_seconds: int = Field(default=60, ge=1, le=1800)
+    """The state may take this long to come about."""
+
+    @model_validator(mode="after")
+    def one_question_one_answer(self) -> Check:
+        if bool(self.kubectl) == bool(self.sh):
+            raise ValueError(f"check {self.name!r}: give kubectl or sh, one of them")
+        if sum(x is not None for x in (self.equals, self.matches, self.at_least)) != 1:
+            raise ValueError(f"check {self.name!r}: give equals, matches or at_least, one of them")
+        if self.matches is not None:
+            re.compile(self.matches)
+        return self
+
+
+class Source(Strict):
+    """A file from the internet, taken while the template is built and refused if it is not the one that was reviewed."""
+
+    url: Annotated[str, StringConstraints(pattern=r"^https://[A-Za-z0-9._~:/?#@!$&()*+,;=%-]+$")]
+    sha256: Sha256
+
+
+class Addon(Strict):
+    """Something installed on the cluster before it is captured: every fork then has it running.
+
+    In a template file an add-on is a name; `load` reads templates/addons/NAME/addon.yaml and the files beside it.
+    """
+
+    name: Name
+    about: str = ""
+    sources: tuple[Source, ...] = ()
+    """Kubernetes YAML to apply, from the internet."""
+    files: tuple[str, ...] = ()
+    """Kubernetes YAML to apply after the sources, from files beside addon.yaml."""
+    texts: dict[str, str] = {}
+    """What those files hold. `load` fills it in, so that a stored template needs no file."""
+    namespace: str = ""
+    """Given to kubectl apply for the sources and files, and created first."""
+    images: tuple[str, ...] = ()
+    """Pulled on every node while the template has egress, for pods that start later: a lab has no egress."""
+    setup: str = ""
+    """A shell script on the server after the apply, with egress: to pull a model, for example."""
+    ready: tuple[Check, ...] = Field(min_length=1)
+    """Expected states. A template is built, and a fork is handed over, only when all hold."""
+
+
 class Readiness(Strict):
     expected_nodes: int = Field(ge=2)
     timeout_seconds: int = Field(default=300, ge=10, le=1800)
@@ -72,6 +133,7 @@ class Manifest(Strict):
     image: Pinned
     k3s: K3s
     bootstrap: Bootstrap = Bootstrap()
+    addons: tuple[Addon, ...] = ()
     workload: Workload
     lab_egress: Literal["none"] = "none"
     """What a lab may send out. Only the bootstrap of a template gets egress."""
@@ -81,10 +143,14 @@ class Manifest(Strict):
     @model_validator(mode="after")
     def consistent(self) -> Manifest:
         servers = [n for n in self.nodes if n.role == "server"]
-        if len(servers) != 1:
-            raise ValueError(f"exactly one server node is supported, not {len(servers)}")
-        if servers[0].name != "server":
-            raise ValueError('the server node must be named "server": agents join it by that DNS name')
+        if len(servers) not in (1, 3, 5):
+            raise ValueError(f"one server, or three or five for a control plane that keeps its quorum, not {len(servers)}")
+        if self.nodes[0].name != "server" or self.nodes[0].role != "server":
+            raise ValueError('the first node must be a server named "server": the others join it')
+        if not self.agents:
+            raise ValueError("at least one agent node is needed: the workload that proves a lab runs on it")
+        if len({a.name for a in self.addons}) != len(self.addons):
+            raise ValueError("an add-on is named twice")
         if len({n.name for n in self.nodes}) != len(self.nodes):
             raise ValueError("node names must be unique")
         if self.readiness.expected_nodes != len(self.nodes):
@@ -94,6 +160,10 @@ class Manifest(Strict):
     @property
     def agents(self) -> tuple[str, ...]:
         return tuple(n.name for n in self.nodes if n.role == "agent")
+
+    @property
+    def servers(self) -> tuple[str, ...]:
+        return tuple(n.name for n in self.nodes if n.role == "server")
 
     @property
     def memory_mib(self) -> int:
@@ -115,7 +185,21 @@ class OverBudget(ValueError):
 
 
 def load(path: Path) -> Manifest:
-    return Manifest.model_validate(yaml.safe_load(path.read_text()))
+    raw = yaml.safe_load(path.read_text())
+    if isinstance(raw, dict) and isinstance(raw.get("addons"), list):
+        raw["addons"] = [load_addon(path.parent / "addons" / a) if isinstance(a, str) else a for a in raw["addons"]]
+    return Manifest.model_validate(raw)
+
+
+def load_addon(folder: Path) -> dict[str, object]:
+    """An add-on's definition with its files read in. `folder` is templates/addons/NAME."""
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", folder.name) or not (folder / "addon.yaml").is_file():
+        raise ValueError(f"no add-on {folder.name!r}: {folder}/addon.yaml is not there")
+    raw = yaml.safe_load((folder / "addon.yaml").read_text())
+    names = raw.get("files", [])
+    if any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
+        raise ValueError(f"add-on {folder.name}: files must be beside addon.yaml")
+    return raw | {"name": folder.name, "texts": {n: (folder / n).read_text() for n in names}}
 
 
 def fixture(path: Path, manifest: Manifest) -> str:

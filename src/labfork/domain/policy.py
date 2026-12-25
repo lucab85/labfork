@@ -43,4 +43,7 @@ class Policy(Strict):
         names = {"max_labs": "LABFORK_MAX_LABS", "max_total_memory_mib": "LABFORK_MAX_MEMORY_MIB",
                  "ttl_minutes": "LABFORK_TTL_MINUTES", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS",
                  "keep_warm": "LABFORK_KEEP_WARM", "fork_width": "LABFORK_FORK_WIDTH"}
-        return cls.model_validate({field: os.environ[env] for field, env in names.items() if env in os.environ})
+        budget = {"max_nodes": "LABFORK_BUDGET_NODES", "max_cpus": "LABFORK_BUDGET_CPUS", "max_memory_mib": "LABFORK_BUDGET_MEMORY_MIB"}
+        asked = {field: os.environ[env] for field, env in budget.items() if env in os.environ}
+        return cls.model_validate({field: os.environ[env] for field, env in names.items() if env in os.environ}
+                                  | ({"budget": asked} if asked else {}))

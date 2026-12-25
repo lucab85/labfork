@@ -63,6 +63,19 @@ def parser() -> argparse.ArgumentParser:
     fork.add_argument("--template", default="k3s-two-node", help="a name (its newest ready version) or name-vN")
     fork.add_argument("--ttl", type=float, metavar="MINUTES", help="destroyed by `labfork cleanup` after this time")
     add(lab, "list", "list the labs")
+    ex = commands.add_parser("exercise", help="put an exercise into a lab and check whether it is solved (LABFORK_EXERCISES)") \
+        .add_subparsers(dest="action", required=True)
+    add(ex, "list", "the exercises there are")
+    add(ex, "show", "an exercise's task").add_argument("exercise")
+    for name, about in (("start", "put the exercise into the lab"), ("check", "is it solved? exit 0 if it is"),
+                        ("solve", "run the exercise's own solution, to test the validator")):
+        one = add(ex, name, about)
+        one.add_argument("name", metavar="LAB")
+        one.add_argument("exercise")
+    test = add(ex, "test", "prove an exercise in a new lab: not solved after the start, solved after the solution, gone after a reset")
+    test.add_argument("exercise", nargs="+")
+    test.add_argument("--template", default="k3s-two-node")
+    test.add_argument("--report", type=Path)
     add(lab, "status", "ask the lab's machines how they are now").add_argument("name")
     run = add(lab, "exec", "run a command on a node: labfork lab exec NAME -- k3s kubectl get nodes")
     run.add_argument("name")
@@ -130,6 +143,14 @@ def main(argv: list[str] | None = None) -> int:
             manifest.check_budget(Policy.from_env().budget)
             print(f"{manifest.name}: valid, {len(manifest.nodes)} nodes, within budget")
             return 0
+        if args.command == "exercise" and args.action in ("list", "show"):
+            from . import exercises
+
+            if args.action == "list":
+                show([{"exercise": e.name, "title": e.title, "source": e.source, "needs": list(e.needs)} for e in exercises.every()])
+            else:
+                print(exercises.find(args.exercise).task.rstrip())
+            return 0
         if args.command == "dashboard":
             from .dashboard import serve
 
@@ -194,6 +215,27 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
                 return 0 if all(str(lab.state) == "ready" for lab in all_made) else 1
             made = s.lab_fork(args.name[0], args.template, args.ttl, args.key, args.dry_run)
             show(made if args.dry_run else lab_line(made))
+        case "exercise", "start" | "check" | "solve":
+            from . import exercises
+
+            exercise, guest = exercises.find(args.exercise), s.guest(args.name)
+            if args.action == "start":
+                begins = exercises.start(guest, exercise)
+                started = all(v.ok for v in begins)
+                show({"exercise": exercise.name, "lab": args.name, "started": started, "starts_with": [v.line() for v in begins]})
+                return 0 if started else 1
+            if args.action == "solve":
+                exercises.solve(guest, exercise)
+            answer = exercises.check(guest, exercise, patience=args.action == "solve")
+            show(answer | {"lab": args.name})
+            return 0 if answer["solved"] else 1
+        case "exercise", "test":
+            from .exercises_test import prove
+
+            results = [prove(s, name, args.template) for name in args.exercise]
+            write(args.report, {"report": "exercise test", "template": args.template, "exercises": results})
+            show([{k: r[k] for k in ("exercise", "passed", "seconds", "failed_at") if k in r} for r in results])
+            return 0 if all(r["passed"] for r in results) else 1
         case "lab", "list":
             show([lab_line(lab) for lab in s.journal.labs()])
         case "lab", "status":

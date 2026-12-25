@@ -1,0 +1,26 @@
+about: Argo CD v3.6.4, the version of the course "GitOps with Helm, Kustomize and Argo CD". Core install, no ingress.
+namespace: argocd
+sources:
+  - url: https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+    sha256: e26d1a14dac27b38af2929a6936954da00f00d4b9721acae37d2fd1c59b2f88d
+ready:
+  - name: argocd-server is available
+    kubectl: get deployment argocd-server -n argocd -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: argocd-repo-server is available
+    kubectl: get deployment argocd-repo-server -n argocd -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: argocd-application-controller is ready
+    kubectl: get statefulset argocd-application-controller -n argocd -o jsonpath={.status.readyReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: argocd-redis is available
+    kubectl: get deployment argocd-redis -n argocd -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: the Application kind is served
+    kubectl: get crd applications.argoproj.io -o jsonpath={.status.conditions[?(@.type=="Established")].status}
+    equals: "True"
+    within_seconds: 120

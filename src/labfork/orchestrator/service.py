@@ -294,6 +294,10 @@ class Service:
             guest.seed(t.fixture)
             self._phase(op, "waiting for the cluster to be healthy")
             guest.health(lambda m: self._mark(op, m))  # K3s still pulls its own images here
+            if manifest.addons:
+                self._phase(op, "installing add-ons: " + ", ".join(a.name for a in manifest.addons))
+                op.result["addons"] = guest.addons()
+                self._mark(op, "addons_ready")
             for machine in machines.values():
                 self.p.set_egress(machine.id, False)
             self._phase(op, "proving the baseline, as offline as a fork will be")

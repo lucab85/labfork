@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, TypeVar
 from urllib.parse import quote
 
+from . import checks
 from .domain.manifest import Manifest
 from .domain.policy import registry_mirror
 from .guest import Health, Machines, Mark, Unhealthy
@@ -31,6 +32,7 @@ RECORD = "record-0001"
 
 class K3sGuest:
     # a template's first boot waits here until K3s is installed
+    kubectl_command = "k3s kubectl"
     boot = ("sh", "-c", "while [ ! -x /opt/labfork/boot.sh ]; do sleep 0.2; done; exec /opt/labfork/boot.sh")
 
     def __init__(self, provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> None:
@@ -38,13 +40,16 @@ class K3sGuest:
 
     @property
     def inner(self) -> dict[str, str]:
-        """The server has 1, the agents follow in the manifest's order."""
-        return {n: f"{INNER}{i}" for i, n in enumerate(("server", *self.manifest.agents), 1)}
+        """The first server has 1, the other nodes follow in the manifest's order."""
+        return {n.name: f"{INNER}{i}" for i, n in enumerate(self.manifest.nodes, 1)}
 
     # -- running things -------------------------------------------------------
 
     def exec(self, node: str, command: list[str], deadline: float) -> ExecResult:
         return self.p.exec(self.machines[node].id, command, deadline * self.slow)
+
+    def put(self, node: str, path: str, data: bytes, mode: int = 0o600) -> None:
+        self.p.write_file(self.machines[node].id, path, data, mode)
 
     def sh(self, node: str, script: str, deadline: float = 60) -> str:
         return self.exec(node, ["sh", "-c", script], deadline).ok().strip()
@@ -96,7 +101,7 @@ class K3sGuest:
             peers = " ".join(f"{n}={a}" for n, a in self.inner.items() if n != node)
             self.p.write_file(machine, "/etc/labfork/node.env", (
                 f"NAME={node}\nROLE={roles[node]}\nADDRESS={self.inner[node]}\nSERVER={self.inner['server']}\n"
-                f'PEERS="{peers}"\nK3S_TOKEN={token}\n').encode())
+                f'PEERS="{peers}"\nK3S_TOKEN={token}\nSERVERS={len(self.manifest.servers)}\n').encode())
             self.p.write_file(machine, "/opt/labfork/boot.sh", BOOT_SCRIPT.read_bytes(), 0o755)
 
         self.each(one)
@@ -118,12 +123,49 @@ class K3sGuest:
             "get deployment coredns -n kube-system -o name >/dev/null && "
             "k3s kubectl wait --for=condition=Available deployment --all -n kube-system --timeout=10s"))
 
+    def addons(self) -> dict[str, list[str]]:
+        """Install every add-on of the manifest and wait for its expected states. Needs egress."""
+        done: dict[str, list[str]] = {}
+        for addon in self.manifest.addons:
+            folder, server = f"/opt/labfork/addons/{addon.name}", self.machines["server"].id
+            self.sh("server", f"mkdir -p {folder}")
+            files = []
+            for i, source in enumerate(addon.sources):
+                files.append(f"{folder}/{i:02}-source.yaml")
+                self.sh("server", f"wget -q -O {files[-1]} {shlex.quote(source.url)} && "
+                                  f"echo '{source.sha256}  {files[-1]}' | sha256sum -c - >/dev/null", 300)
+            for name in addon.files:
+                files.append(f"{folder}/{Path(name).name}")
+                self.p.write_file(server, files[-1], addon.texts[name].encode())
+            for image in addon.images:
+                self.each(lambda node, image=image: self.eventually(f"{node} has {image}", 600, lambda node=node, image=image: self.sh(
+                    node, f"k3s crictl pull {shlex.quote(image)} >/dev/null && echo ok", 580), 5))
+            space = f"-n {shlex.quote(addon.namespace)} " if addon.namespace else ""
+            if addon.namespace:
+                self.kubectl(f"create namespace {shlex.quote(addon.namespace)} --dry-run=client -o yaml | k3s kubectl apply -f -")
+            for file in files:  # a definition and its first object can be in one file: the object is refused until the definition is known
+                self.eventually(f"{Path(file).name} of {addon.name} is applied", 180, lambda file=file, space=space: self.kubectl(
+                    f"apply --server-side --force-conflicts {space}-f {file} >/dev/null && echo ok", 120), 5)
+            if addon.setup:
+                self.p.write_file(server, f"{folder}/setup.sh", addon.setup.encode(), 0o755)
+                self.sh("server", f"sh -eu {folder}/setup.sh", 1800)
+            done[addon.name] = self._expected(addon.name, addon.ready)
+        return done
+
+    def _expected(self, what: str, wanted: tuple[Any, ...]) -> list[str]:
+        """Every expected state holds, or the cluster is not healthy. Answers the names of the states."""
+        verdicts = checks.evaluate_all(wanted, self.exec, self.kubectl_command, slow=self.slow)
+        if wrong := [f"{v.name}: got {v.got!r}, wanted {v.wanted}" for v in verdicts if not v.ok]:
+            raise Unhealthy(f"{what}: " + "; ".join(wrong))
+        return [v.name for v in verdicts]
+
     # -- capture --------------------------------------------------------------
 
     def hold(self) -> None:
         """Freeze K3s on every node and flush: with its server frozen, nothing writes. The server goes last."""
         self.eventually("the check pods are gone", 60, self._no_checks)
-        for node in sorted(self.machines, key=lambda n: n == "server"):
+        servers = self.manifest.servers  # agents first, then the servers, the first server last
+        for node in sorted(self.machines, key=lambda n: (n in servers, n == "server")):
             self.sh(node, "rm -f /run/labfork/held; touch /run/labfork/hold")
             self.eventually(f"{node} is held", 40, lambda n=node: self.sh(n, "test -f /run/labfork/held && echo ok"))
 
@@ -239,6 +281,9 @@ class K3sGuest:
             answers = dict(zip(agents, pool.map(lambda node: self.eventually(
                 f"{node} reaches the workload", most, lambda: self._ask(node), 1), agents), strict=True))
         mark("workload_ready")
+        if self.manifest.addons:
+            workload["addons"] = {a.name: self._expected(a.name, a.ready) for a in self.manifest.addons}
+            mark("addons_ready")
         return Health(nodes, workload | {"answers": answers})
 
     # -- what learners and the demo do to a lab --------------------------------
