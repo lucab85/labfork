@@ -3,6 +3,8 @@ Output of real runs, unedited. What failed stays here, named so.
 
 | Files | What | Host |
 | - | - | - |
+| `boxd-x86/` | `direct-peers/`: `scripts/integration.sh`, 67 of 67, and `labfork bench` with ADR-005. `dns/`: the benchmark before it, with the paused copy (`bench-warm`) and without (`bench-cold`). `doctor.json`. `docker-hub-429.log`: why the last run stopped | boxd cloud machine, x86-64, nested KVM: **not a benchmark of bare metal** |
+| `integration-5/` | `scripts/integration.sh`, 67 of 67, with the template kept in memory (ADR-006) | emulated arm64 |
 | `integration-4/` | `scripts/integration.sh`, 66 of 66, with the API asked directly (ADR-004); started by hand | emulated arm64 |
 | `integration-3/` | `scripts/integration.sh`, 66 of 66, with the fixed inner address (ADR-003). `summary.txt` first; `reports/` has one JSON per operation with its timings | emulated arm64 |
 | `integration-2/` | the same before the fixed address, 63 of 63. `summary.txt` first; `reports/` has one JSON per operation with its timings | emulated arm64 |

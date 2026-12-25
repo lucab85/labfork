@@ -1,0 +1,14 @@
+lab fork b: copying disks
+lab fork b: starting machines
+lab fork b: waiting for the cluster to be healthy
+lab fork b: checking isolation
+{
+  "lab": "b",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 1,
+  "nodes": {
+    "server": "10.64.0.6",
+    "agent": "10.64.0.7"
+  }
+}

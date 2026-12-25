@@ -1,0 +1,17 @@
+template capture k3s-three-node: proving the baseline
+template capture k3s-three-node: holding K3s on every node
+template capture k3s-three-node: capturing
+template capture k3s-three-node: removing the source machines
+template capture k3s-three-node: keeping the template in memory
+{
+  "template": "k3s-three-node-v1",
+  "state": "ready",
+  "architecture": "x86-64",
+  "k3s": "v1.37.4+k3s1",
+  "points": [
+    "server",
+    "agent",
+    "agent2"
+  ],
+  "baseline": "2b90d7d4c3ef"
+}

@@ -1,0 +1,5 @@
+template create k3s-two-node: creating machines
+template create k3s-two-node: installing K3s
+template create k3s-two-node: seeding the workload
+failed: agent has the workload's image: not within 180s (last: guest command exited 1: ctr: failed to resolve image: unexpected status from HEAD request to https://registry-1.docker.io/v2/library/busybox/manifests/sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028: 429 Too Many Requests
+)

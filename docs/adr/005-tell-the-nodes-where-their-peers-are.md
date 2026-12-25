@@ -16,7 +16,8 @@ after a restore the first answer is often empty. The agent then waited and asked
 - The file is deleted when a node is held for a capture, so a point never carries addresses.
 
 ## Consequences
-- Medians of ten on that host: fork 7.0 s to 4.3 s (4.2 to 4.4), reset 7.8 s to 5.0 s. 67 of 67 integration checks passed (`evidence/integration-6-boxd`).
+- Medians of ten on that host: fork 7.0 s to 4.3 s (4.2 to 4.4), reset 7.8 s to 5.0 s. 67 of 67 integration checks passed
+  (`evidence/boxd-x86/direct-peers`). That run kept the template in memory (ADR-006), which was the default until the next commit.
 - Of a fork's 4.3 s, K3s answers from every node after 1.3 s and the new pod proves the workload after 2.7 s. The rest is waiting for
   the isolation probes: a denied path is a connection that gets no answer within 3 s.
 - Templates captured before this change still work: their supervisor asks DNS, as before.

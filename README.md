@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 ## Run the demo
-Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.20 cluster on a KVM host, and about 9 GiB of free worker memory
+Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.20 or 0.1.21 cluster on a KVM host, and about 9 GiB of free worker memory
 (two labs of 3 GiB, and a third beside them during the reset).
 
 ```bash
@@ -45,7 +45,8 @@ uv run labfork dashboard                                     # read-only, on 127
 uv run labfork lab destroy ana
 ```
 Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MIB` (9216), `LABFORK_TTL_MINUTES` (240),
-`LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_STATE` (`~/.local/state/labfork`).
+`LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_KEEP_WARM` (off; for hosts with slow storage,
+[ADR-006](docs/adr/006-keep-the-template-in-memory.md)), `LABFORK_STATE` (`~/.local/state/labfork`).
 
 ## What is and is not promised
 - **Consistency:** K3s is frozen on every node and disks are flushed, then each node is captured. This is a coordinated capture of a
@@ -59,32 +60,38 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
-prove only LabFork's own logic. The real run is `scripts/integration.sh`: 66 of 66 checks passed on Virtax 0.1.20, with steps made to
-fail and the process killed on purpose (`docs/evidence/integration-4`). It ran on an emulated host, so **its timings are not
-benchmarks** of Virtax or of LabFork.
+prove only LabFork's own logic. The real run is `scripts/integration.sh`, with steps made to fail and the process killed on
+purpose. Every check passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/evidence/integration-5`, 67 of 67), and a
+cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86`, 67 of 67). **Neither is bare metal**, so
+no timing here is a benchmark of Virtax.
 
-The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run on that host, made before the last speed-up.
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) shows a real run on the emulated host, made before the last speed-ups.
 
 ## What it costs today
-Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg-fast-health.csv)); seconds until proved healthy and isolated:
+Ten rounds on a boxd cloud machine (8 vCPU, x86-64, nested KVM, Virtax 0.1.21), none failed
+([raw data](docs/evidence/boxd-x86/direct-peers/bench.csv)); seconds until proved healthy and isolated:
 
 | | n | median | min | max |
 | - | - | - | - | - |
-| Build the same cluster from nothing | 3 | 189 | 181 | 195 |
-| Fork | 10 | 34 | 32 | 52 |
-| Reset (a fork beside the old lab, then the swap) | 10 | 46 | 41 | 48 |
+| Build the same cluster from nothing | 3 | 38.1 | 37.2 | 51.4 |
+| Fork | 10 | 4.3 | 4.2 | 4.4 |
+| Reset (a fork beside the old lab, then the swap) | 10 | 5.0 | 4.9 | 5.1 |
 
-**There a fork takes less than a fifth of the time of a new build, and a reset about a quarter.** Of a fork's 34 s, the machines take 13 to run,
-K3s 13 more to answer from every node, and the new pod that proves the workload 8. Forks right after a new build are the slow ones: their
-machines start later. That is one lab at a time. A host with real KVM speed was not measured, so nothing is claimed about one.
+**There a fork takes a ninth of the time of a new build.** Of a fork's 4.3 s, the machines run after 0.2, K3s answers from every node
+after 1.3, and the new pod has proved the workload after 2.7. The rest is the isolation test: a denied path is a connection that gets no
+answer within 3 s. That is one lab at a time, on nested virtualization. Bare metal was not measured, so nothing is claimed about it.
 
-How it got there, medians on the same host:
+How it got there, medians of ten:
 
-| | Fork | Reset | Why |
-| - | - | - | - |
-| [First version](docs/evidence/bench-arm64-tcg.csv) | 157 | 255 | K3s started again in every fork |
-| [Fixed inner address](docs/evidence/bench-arm64-tcg-fixed-address.csv) ([ADR-003](docs/adr/003-fixed-inner-address.md)) | 65 | 73 | K3s goes on; isolation probes run in parallel |
-| [API asked directly](docs/evidence/bench-arm64-tcg-fast-health.csv) ([ADR-004](docs/adr/004-ask-the-api-directly.md)) | 34 | 46 | no `kubectl` started for each question; isolation probed while the pod starts |
+| | Host | Fork | Reset | Why |
+| - | - | - | - | - |
+| [First version](docs/evidence/bench-arm64-tcg.csv) | emulated | 157 | 255 | K3s started again in every fork |
+| [Fixed inner address](docs/evidence/bench-arm64-tcg-fixed-address.csv) ([ADR-003](docs/adr/003-fixed-inner-address.md)) | emulated | 65 | 73 | K3s goes on; isolation probes run in parallel |
+| [API asked directly](docs/evidence/bench-arm64-tcg-fast-health.csv) ([ADR-004](docs/adr/004-ask-the-api-directly.md)) | emulated | 34 | 46 | no `kubectl` started for each question |
+| [The same on a faster host](docs/evidence/boxd-x86/dns/bench-cold.csv) | nested KVM | 7.1 | 4.8 | each took 4 s or 7 s, nothing between |
+| [Nodes told where their peers are](docs/evidence/boxd-x86/direct-peers/bench.csv) ([ADR-005](docs/adr/005-tell-the-nodes-where-their-peers-are.md)) | nested KVM | 4.3 | 5.0 | no DNS lookup right after a restore |
+
+The emulated host (arm64 by QEMU TCG on a Mac) is many times slower than any real one: compare rows only within a host.
 
 More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](docs/risks.md), [experiments](docs/experiments.md),
 [bugs met](BUGS.md), [dependencies and their licences](docs/dependencies.md).

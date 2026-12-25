@@ -1,6 +1,6 @@
 # Requirements, tests and evidence
 "Real" means run on a Virtax cluster. "Fake" means unit tests on an in-memory provider: they prove LabFork's own logic, never Virtax.
-The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork bench` on an **emulated arm64 host**: results count, timings do not.
+The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork bench` on an **emulated arm64 host** and on a **cloud machine with nested KVM** (x86-64): results count, timings are not those of bare metal.
 
 ## Requirements
 | ID | Requirement | State | Tests |
@@ -43,10 +43,13 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | FR14 | A hibernated lab wakes with the learner's work | yes | passed |
 | FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
 | B10 | A NetworkPolicy is enforced in a fork: reachable before it, refused with it | no | passed |
-| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg-fast-health.csv`); fork 34 s, reset 46 s, cold build 189 s, medians on an emulated host |
+| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`boxd-x86/direct-peers/bench.csv`); fork 4.3 s, reset 5.0 s, cold build 38 s, medians on nested KVM. On the emulated host: 34 s, 46 s, 189 s |
 
-Real results are from `docs/evidence/integration-4` unless another file is named: one run of `scripts/integration.sh`, every check passed.
+Real results are from `docs/evidence/boxd-x86/direct-peers/integration` (x86-64, Virtax 0.1.21) and `docs/evidence/integration-5` (arm64,
+Virtax 0.1.20) unless another file is named: one run of `scripts/integration.sh` each, 67 of 67. Both kept the template in memory
+(ADR-006), which adds one check; without it there are 66. `integration-4`, 66 of 66, was the version before ADR-005 and ADR-006.
 `integration-3`, 66 of 66, was the version before ADR-004, run through GitHub Actions. `integration-2`, 63 of 63, was the same product before the fixed inner address (ADR-003). The first run, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
 forks that were made to fail had already used 1 and 2. The product was right and the script was corrected.
 
-Not tested: more than one worker host, more than two labs at once, x86-64 with K3s, hosts with real speed, hostile guests.
+Not tested: more than one worker host, more than two labs at once, bare metal, hostile guests. The last commit, which turns the
+paused copy off by default, ran on fakes only (E24).

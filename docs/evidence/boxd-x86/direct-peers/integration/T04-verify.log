@@ -1,0 +1,96 @@
+{
+  "labs": {
+    "a": {
+      "lab": "a",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 5,
+      "error": "",
+      "expires_in_minutes": 239.0,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.4",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.5",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab b's API": "denied",
+        "from lab b, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "b": {
+      "lab": "b",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.0,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.6",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.7",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": false,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "work of b",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab a's API": "denied",
+        "from lab a, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    }
+  },
+  "unreferenced_resources": [],
+  "passed": true
+}

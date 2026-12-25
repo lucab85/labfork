@@ -1,0 +1,19 @@
+{
+  "id": "ea3fdab1462c",
+  "kind": "lab break",
+  "target": "a",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T18:25:16.538+00:00",
+  "finished_at": "2026-12-25T18:25:16.546+00:00",
+  "error": "",
+  "timings": {
+    "finished": 0.007
+  },
+  "result": {
+    "scenario": "data"
+  },
+  "real_provider": true,
+  "slow": 1
+}

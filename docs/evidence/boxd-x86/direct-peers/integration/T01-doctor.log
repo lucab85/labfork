@@ -1,0 +1,17 @@
+passed      0.008s  control API answers
+passed      0.002s  create network
+passed      0.001s  create second network
+passed      3.256s  disk from pinned image
+passed      1.837s  create machine
+passed      0.013s  exec: write memory token and disk sentinel
+passed      0.002s  capture point
+passed      0.205s  point is ready
+passed      0.063s  source changes after the capture
+passed      0.212s  fork into the same network
+passed      0.213s  fork into another network
+passed      0.091s  forks carry the state of the capture (memory start)
+passed      0.000s  each machine has its own address
+passed      3.037s  networks isolate, against a positive control
+passed      4.071s  egress is denied by default
+passed      0.646s  cleanup leaves nothing
+verdict: go

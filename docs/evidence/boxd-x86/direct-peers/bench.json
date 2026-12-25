@@ -1,0 +1,124 @@
+{
+  "report": "bench",
+  "environment": "boxd cloud machine (nested KVM), AMD EPYC, 8 vCPU, 32 GiB, Virtax 0.1.21 single node, SDK 0.1.20; nested, so NOT a benchmark of bare metal. One lab at a time; peers told directly; LABFORK_KEEP_WARM=0",
+  "real_provider": true,
+  "provider": "sdk 0.1.20, cluster build 8c7846ee18fee6db",
+  "slow": 1,
+  "template": "k3s-two-node",
+  "iterations": 10,
+  "raw": "bench.csv",
+  "operations": {
+    "cold build": {
+      "n": 3,
+      "failed": 0,
+      "machines_running": {
+        "median": 3.188,
+        "min": 3.073,
+        "max": 3.489,
+        "p95": 3.489
+      },
+      "kubernetes_ready": {
+        "median": 32.763,
+        "min": 32.499,
+        "max": 33.703,
+        "p95": 33.703
+      },
+      "workload_ready": {
+        "median": 37.306,
+        "min": 36.395,
+        "max": 50.589,
+        "p95": 50.589
+      },
+      "total": {
+        "median": 38.111,
+        "min": 37.172,
+        "max": 51.41,
+        "p95": 51.41
+      }
+    },
+    "fork": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.013,
+        "min": 0.008,
+        "max": 0.016,
+        "p95": 0.016
+      },
+      "machines_running": {
+        "median": 0.229,
+        "min": 0.22,
+        "max": 0.326,
+        "p95": 0.326
+      },
+      "kubernetes_ready": {
+        "median": 1.284,
+        "min": 1.162,
+        "max": 1.366,
+        "p95": 1.366
+      },
+      "workload_ready": {
+        "median": 2.693,
+        "min": 2.596,
+        "max": 2.771,
+        "p95": 2.771
+      },
+      "total": {
+        "median": 4.348,
+        "min": 4.235,
+        "max": 4.416,
+        "p95": 4.416
+      }
+    },
+    "reset": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.013,
+        "min": 0.01,
+        "max": 0.015,
+        "p95": 0.015
+      },
+      "machines_running": {
+        "median": 0.228,
+        "min": 0.221,
+        "max": 0.234,
+        "p95": 0.234
+      },
+      "kubernetes_ready": {
+        "median": 1.298,
+        "min": 1.205,
+        "max": 1.379,
+        "p95": 1.379
+      },
+      "workload_ready": {
+        "median": 2.896,
+        "min": 2.651,
+        "max": 3.071,
+        "p95": 3.071
+      },
+      "swapped": {
+        "median": 4.365,
+        "min": 4.271,
+        "max": 4.448,
+        "p95": 4.448
+      },
+      "total": {
+        "median": 4.998,
+        "min": 4.9,
+        "max": 5.095,
+        "p95": 5.095
+      }
+    },
+    "destroy": {
+      "n": 10,
+      "failed": 0,
+      "total": {
+        "median": 0.692,
+        "min": 0.636,
+        "max": 0.854,
+        "p95": 0.854
+      }
+    }
+  }
+}

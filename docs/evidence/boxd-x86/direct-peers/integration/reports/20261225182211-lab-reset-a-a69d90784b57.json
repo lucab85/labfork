@@ -1,0 +1,41 @@
+{
+  "id": "a69d90784b57",
+  "kind": "lab reset",
+  "target": "a",
+  "phase": "failed",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T18:22:11.502+00:00",
+  "finished_at": "2026-12-25T18:22:17.102+00:00",
+  "error": "InjectedFault: injected fault at reset.verified",
+  "timings": {
+    "disks_copied": 0.012,
+    "machines_running": 0.332,
+    "kubernetes_ready": 1.872,
+    "workload_ready": 3.002,
+    "isolation_checked": 4.95,
+    "finished": 5.6
+  },
+  "result": {
+    "template": "k3s-two-node-v1",
+    "generation": 4,
+    "nodes": {
+      "agent": "172.31.255.2",
+      "server": "172.31.255.1"
+    },
+    "checksum": "23dee94f92c7ce1ad3c10579b8d3c2b44e18934754004f2fa7ae8abed0c3ca86",
+    "isolation": {
+      "its own API": "reached",
+      "lab b's API": "denied",
+      "from lab b, this API": "denied",
+      "the provider's control API": "denied",
+      "cloud metadata from server": "denied",
+      "the internet from server": "denied",
+      "cloud metadata from agent": "denied",
+      "the internet from agent": "denied"
+    },
+    "left_behind": []
+  },
+  "real_provider": true,
+  "slow": 1
+}

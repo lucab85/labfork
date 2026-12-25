@@ -1,0 +1,96 @@
+{
+  "report": "bench",
+  "environment": "boxd cloud machine (nested KVM), AMD EPYC, 8 vCPU, 32 GiB, Virtax 0.1.21 single node, SDK 0.1.20; nested, so NOT a benchmark of bare metal. One lab at a time; LABFORK_KEEP_WARM=0",
+  "real_provider": true,
+  "provider": "sdk 0.1.20, cluster build 8c7846ee18fee6db",
+  "slow": 1,
+  "template": "k3s-two-node",
+  "iterations": 10,
+  "raw": "bench-cold.csv",
+  "operations": {
+    "fork": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.013,
+        "min": 0.009,
+        "max": 0.018,
+        "p95": 0.018
+      },
+      "machines_running": {
+        "median": 0.231,
+        "min": 0.225,
+        "max": 0.338,
+        "p95": 0.338
+      },
+      "kubernetes_ready": {
+        "median": 4.083,
+        "min": 1.132,
+        "max": 4.131,
+        "p95": 4.131
+      },
+      "workload_ready": {
+        "median": 6.026,
+        "min": 2.548,
+        "max": 6.189,
+        "p95": 6.189
+      },
+      "total": {
+        "median": 7.137,
+        "min": 4.187,
+        "max": 7.186,
+        "p95": 7.186
+      }
+    },
+    "reset": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.014,
+        "min": 0.01,
+        "max": 0.026,
+        "p95": 0.026
+      },
+      "machines_running": {
+        "median": 0.228,
+        "min": 0.221,
+        "max": 0.249,
+        "p95": 0.249
+      },
+      "kubernetes_ready": {
+        "median": 1.122,
+        "min": 1.016,
+        "max": 4.123,
+        "p95": 4.123
+      },
+      "workload_ready": {
+        "median": 3.006,
+        "min": 2.901,
+        "max": 6.236,
+        "p95": 6.236
+      },
+      "swapped": {
+        "median": 4.172,
+        "min": 4.082,
+        "max": 7.176,
+        "p95": 7.176
+      },
+      "total": {
+        "median": 4.787,
+        "min": 4.684,
+        "max": 7.821,
+        "p95": 7.821
+      }
+    },
+    "destroy": {
+      "n": 10,
+      "failed": 0,
+      "total": {
+        "median": 0.742,
+        "min": 0.64,
+        "max": 0.844,
+        "p95": 0.844
+      }
+    }
+  }
+}

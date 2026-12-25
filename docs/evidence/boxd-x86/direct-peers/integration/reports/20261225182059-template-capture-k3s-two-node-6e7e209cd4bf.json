@@ -1,0 +1,24 @@
+{
+  "id": "6e7e209cd4bf",
+  "kind": "template capture",
+  "target": "k3s-two-node",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T18:20:59.312+00:00",
+  "finished_at": "2026-12-25T18:21:28.123+00:00",
+  "error": "",
+  "timings": {
+    "held": 1.815,
+    "points_ready": 27.637,
+    "published": 27.637,
+    "finished": 28.81
+  },
+  "result": {
+    "template": "k3s-two-node-v1",
+    "left_behind": [],
+    "warm": true
+  },
+  "real_provider": true,
+  "slow": 1
+}
