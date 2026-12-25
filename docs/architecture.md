@@ -36,15 +36,19 @@ generation n is removed. Any failure before the transaction removes n+1 and leav
 ```mermaid
 stateDiagram-v2
   [*] --> provisioning
-  provisioning --> verifying --> ready
+  provisioning --> verifying
+  verifying --> ready
   provisioning --> failed
   verifying --> failed
-  ready --> resetting --> ready
-  ready --> hibernated --> verifying
-  ready --> deleting --> deleted
+  ready --> resetting
+  resetting --> ready
+  ready --> hibernated
+  hibernated --> verifying
+  ready --> deleting
   failed --> resetting
   failed --> provisioning
   failed --> deleting
+  deleting --> deleted
 ```
 
 ## After a crash

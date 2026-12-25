@@ -35,8 +35,9 @@ no T09-third-lab-refused 2 lf lab fork c
 ok T04-b-changes lf lab exec b -- k3s kubectl patch configmap state -n demo --type merge -p '{"data":{"index.html":"work of b"}}'
 ok T05-break lf lab break a
 no T05-seen-broken 1 lf lab status a
+before=$(field "$out/T05-seen-broken.log" generation)  # not 1: the forks that failed above took numbers too
 no T07-reset-fails 1 env LABFORK_FAULT=fail:reset.verified uv run --quiet labfork lab reset a
-is T07-old-generation-stays "$(lf lab status a >"$out/T07-status.log" 2>/dev/null; field "$out/T07-status.log" generation)" 1
+is T07-old-generation-stays "$(lf lab status a >"$out/T07-status.log" 2>/dev/null; field "$out/T07-status.log" generation)" "$before"
 ok T05-reset lf lab reset a
 lf lab status a >"$out/T05-status-a.json" 2>/dev/null; is T05-a-at-baseline "$(field "$out/T05-status-a.json" at_baseline)" True
 lf lab status b >"$out/T05-status-b.json" 2>/dev/null; is T05-b-healthy "$(field "$out/T05-status-b.json" healthy)" True
