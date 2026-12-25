@@ -1,0 +1,21 @@
+labs asked 30, ready 20, failed 10
+  failed: c8 Exhausted: no worker has room for the machine
+  failed: c11 Exhausted: no worker has room for the machine
+  failed: c13 Exhausted: no worker has room for the machine
+  failed: c15 Exhausted: no worker has room for the machine
+  failed: c19 Exhausted: no worker has room for the machine
+  failed: c21 Exhausted: no worker has room for the machine
+  failed: c23 Exhausted: no worker has room for the machine
+  failed: c24 Exhausted: no worker has room for the machine
+  failed: c25 Exhausted: no worker has room for the machine
+  failed: c30 Exhausted: no worker has room for the machine
+wall clock for all 30: 109.1 s, exit 1; host MiB available 29874 -> 20843; load 51.99 33.66 16.10
+  disks_copied       n 30  median   0.22  max   0.35
+  machines_running   n 20  median   2.48  max   3.33
+  kubernetes_ready   n 20  median  77.25  max  91.29
+  workload_ready     n 20  median 102.43  max 108.50
+  isolation_checked  n 20  median 102.43  max 108.50
+  finished           n 30  median  94.50  max 108.50
+verify: exit 0 in 33.3 s
+  verified 20 of 20 ; probes per lab 44 ; left over []
+destroy all: 36.3 s

@@ -1,0 +1,5 @@
+lab reset a: copying disks
+lab reset a: starting machines
+lab reset a: waiting for the cluster to be healthy
+lab reset a: checking isolation
+failed: injected fault at reset.verified

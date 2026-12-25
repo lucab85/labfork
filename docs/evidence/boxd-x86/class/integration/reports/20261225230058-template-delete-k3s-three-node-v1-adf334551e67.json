@@ -1,0 +1,19 @@
+{
+  "id": "adf334551e67",
+  "kind": "template delete",
+  "target": "k3s-three-node-v1",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T23:00:58.563+00:00",
+  "finished_at": "2026-12-25T23:00:58.589+00:00",
+  "error": "",
+  "timings": {
+    "finished": 0.026
+  },
+  "result": {
+    "left_behind": []
+  },
+  "real_provider": true,
+  "slow": 1
+}

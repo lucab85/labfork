@@ -1,0 +1,44 @@
+lab fork c1: copying disks
+lab fork c2: copying disks
+lab fork c3: copying disks
+lab fork c1: starting machines
+lab fork c3: starting machines
+lab fork c2: starting machines
+lab fork c1: waiting for the cluster to be healthy
+lab fork c2: waiting for the cluster to be healthy
+lab fork c3: waiting for the cluster to be healthy
+lab fork c1: checking isolation
+lab fork c3: checking isolation
+lab fork c2: checking isolation
+[
+  {
+    "lab": "c1",
+    "template": "k3s-two-node-v1",
+    "state": "ready",
+    "generation": 1,
+    "nodes": {
+      "server": "10.64.0.4",
+      "agent": "10.64.0.6"
+    }
+  },
+  {
+    "lab": "c2",
+    "template": "k3s-two-node-v1",
+    "state": "ready",
+    "generation": 1,
+    "nodes": {
+      "server": "10.64.0.8",
+      "agent": "10.64.0.7"
+    }
+  },
+  {
+    "lab": "c3",
+    "template": "k3s-two-node-v1",
+    "state": "ready",
+    "generation": 1,
+    "nodes": {
+      "server": "10.64.0.5",
+      "agent": "10.64.0.9"
+    }
+  }
+]

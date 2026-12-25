@@ -1,0 +1,11 @@
+labs asked 10, ready 10, failed 0
+wall clock for all 10: 22.5 s, exit 0; host MiB available 30084 -> 26321; load 13.85 5.04 3.02
+  disks_copied       n 10  median   0.08  max   0.08
+  machines_running   n 10  median   1.24  max   1.95
+  kubernetes_ready   n 10  median  12.40  max  12.92
+  workload_ready     n 10  median  17.57  max  21.94
+  isolation_checked  n 10  median  17.57  max  21.94
+  finished           n 10  median  17.57  max  21.94
+verify: exit 0 in 28.3 s
+  verified 10 of 10 ; probes per lab 24 ; left over []
+destroy all: 14.1 s

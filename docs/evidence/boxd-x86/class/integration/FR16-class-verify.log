@@ -1,0 +1,202 @@
+{
+  "labs": {
+    "a": {
+      "lab": "a",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 5,
+      "error": "",
+      "expires_in_minutes": 238.2,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.2",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.3",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab c1's API": "denied",
+        "from lab c1, this API": "denied",
+        "lab c2's API": "denied",
+        "from lab c2, this API": "denied",
+        "lab c3's API": "denied",
+        "from lab c3, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "c1": {
+      "lab": "c1",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.7,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.4",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.6",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab a's API": "denied",
+        "from lab a, this API": "denied",
+        "lab c2's API": "denied",
+        "from lab c2, this API": "denied",
+        "lab c3's API": "denied",
+        "from lab c3, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "c2": {
+      "lab": "c2",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.7,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.8",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.7",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab a's API": "denied",
+        "from lab a, this API": "denied",
+        "lab c1's API": "denied",
+        "from lab c1, this API": "denied",
+        "lab c3's API": "denied",
+        "from lab c3, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    },
+    "c3": {
+      "lab": "c3",
+      "template": "k3s-two-node-v1",
+      "state": "ready",
+      "generation": 1,
+      "error": "",
+      "expires_in_minutes": 239.7,
+      "nodes": {
+        "server": {
+          "address": "10.64.0.5",
+          "machine": "running"
+        },
+        "agent": {
+          "address": "10.64.0.9",
+          "machine": "running"
+        }
+      },
+      "healthy": true,
+      "at_baseline": true,
+      "observed": {
+        "deployments": {
+          "web": {
+            "replicas": 1,
+            "images": [
+              "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+            ]
+          }
+        },
+        "page in the API": "baseline",
+        "answers": {
+          "agent": "baseline record-0001"
+        }
+      },
+      "isolation": {
+        "its own API": "reached",
+        "lab a's API": "denied",
+        "from lab a, this API": "denied",
+        "lab c1's API": "denied",
+        "from lab c1, this API": "denied",
+        "lab c2's API": "denied",
+        "from lab c2, this API": "denied",
+        "the provider's control API": "denied",
+        "cloud metadata from server": "denied",
+        "the internet from server": "denied",
+        "cloud metadata from agent": "denied",
+        "the internet from agent": "denied"
+      },
+      "verified": true
+    }
+  },
+  "unreferenced_resources": [],
+  "passed": true
+}
