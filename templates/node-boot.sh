@@ -28,7 +28,12 @@ inner() { # lab0, once eth0 is there
   mtu=$(cat /sys/class/net/eth0/mtu) || return 1
   ip link add lab0 mtu $((mtu - 50)) type vxlan id 77 dstport 4790 dev eth0 && ip addr add "$ADDRESS/24" dev lab0 && ip link set lab0 up
 }
-where() { nslookup -type=a "$1" 2>/dev/null | awk '/^Name:/{n=1} n&&/^Address/{print $NF; exit}'; }
+# LabFork says where the peers are when it lets a lab go on (/run/labfork/peers, "name=address" lines): asking DNS right after a
+# restore often gets no answer at first, and K3s then waits seconds for nothing. Without that file, as in older versions, ask DNS.
+where() {
+  if [ -f /run/labfork/peers ]; then sed -n "s/^$1=//p" /run/labfork/peers; return; fi
+  nslookup -type=a "$1" 2>/dev/null | awk '/^Name:/{n=1} n&&/^Address/{print $NF; exit}'
+}
 follow() { # send lab0's traffic to where the peers are now
   now=
   for peer in $PEERS; do now="$now $(where "${peer%%=*}" || true)"; done
@@ -42,14 +47,15 @@ met() { for peer in $PEERS; do ping -c 1 -W 1 "${peer##*=}" >/dev/null 2>&1 || r
 
 pid= known=none frozen= waited=0 proxy=
 while true; do
-  inner && follow || true
+  # held and not told yet: nothing can use lab0, and a lookup that hangs would only delay the release
+  if [ -z "$frozen" ] || [ ! -f /run/labfork/hold ] || [ -f /run/labfork/peers ]; then inner && follow || true; fi
   # The API for `wget`, on this machine only. It is captured with the server, so a fork need not start any client.
   if [ "$ROLE" = server ] && [ -s /etc/rancher/k3s/k3s.yaml ] && ! { [ -n "$proxy" ] && kill -0 "$proxy" 2>/dev/null; }; then
     /usr/local/bin/k3s kubectl proxy --address=127.0.0.1 --port=8001 >/dev/null 2>&1 &
     proxy=$!
   fi
   if [ -f /run/labfork/hold ]; then
-    if [ -n "$pid" ] && [ -z "$frozen" ]; then kill -STOP "$pid" 2>/dev/null || true; frozen=1; waited=0; say "held"; fi
+    if [ -n "$pid" ] && [ -z "$frozen" ]; then kill -STOP "$pid" 2>/dev/null || true; frozen=1; waited=0; rm -f /run/labfork/peers; say "held"; fi  # a point must not carry addresses
     [ -f /run/labfork/held ] || { sync; touch /run/labfork/held; }
   elif [ -n "$pid" ] && [ -z "$frozen" ] && ! kill -0 "$pid" 2>/dev/null; then
     code=0; wait "$pid" || code=$?
@@ -73,5 +79,5 @@ while true; do
       pid=$!
     fi
   fi
-  sleep 0.5
+  if [ -n "$frozen" ]; then sleep 0.1; else sleep 0.5; fi
 done

@@ -131,8 +131,14 @@ class K3sGuest:
 
     def release(self) -> None:
         """Let K3s go on, once the nodes have found each other. Without a hold this changes nothing."""
-        self.each(lambda node: self.eventually(
-            f"{node} accepts commands", 60, lambda: self.sh(node, "rm -f /run/labfork/hold; echo ok", 15)))
+        def one(node: str) -> str:
+            # each node is told where the others are now: right after a restore DNS often has no answer yet (ADR-005)
+            peers = "".join(f"{n}={m.address}\n" for n, m in self.machines.items() if n != node and m.address)
+            new = "/run/labfork/peers.new"
+            tell = f"printf %s {shlex.quote(peers)} >{new} && mv {new} /run/labfork/peers; " if peers else ""
+            return self.eventually(f"{node} accepts commands", 60, lambda: self.sh(node, f"{tell}rm -f /run/labfork/hold; echo ok", 15))
+
+        self.each(one)
 
     # -- health ---------------------------------------------------------------
 
