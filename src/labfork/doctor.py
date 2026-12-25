@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .cleanup import cleanup
+from .domain.policy import mirrored
 from .provider.base import Machine, Provider, ProviderError, Resource
 
 # Alpine 3.25.1, pinned by digest (multi-architecture index)
@@ -106,7 +107,7 @@ class Doctor:
         home = self.check("create network", lambda: p.create_network(f"doctor-{tag}-home", self.labels))
         away = self.check("create second network", lambda: p.create_network(f"doctor-{tag}-away", self.labels))
         boot = self.check("disk from pinned image", lambda: p.create_boot_disk(
-            IMAGE, self.arch, f"doctor-{tag}", self.labels, 180))
+            mirrored(IMAGE), self.arch, f"doctor-{tag}", self.labels, 180))
         source = self.check("create machine", lambda: p.create_machine(
             f"doctor-{tag}-source", boot, home, 1, self.memory_mib, ["sh", "-c", LISTEN], False, self.labels, d))
 

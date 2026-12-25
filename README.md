@@ -46,7 +46,7 @@ uv run labfork lab destroy ana
 ```
 Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MIB` (9216), `LABFORK_TTL_MINUTES` (240),
 `LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_KEEP_WARM` (off; for hosts with slow storage,
-[ADR-006](docs/adr/006-keep-the-template-in-memory.md)), `LABFORK_STATE` (`~/.local/state/labfork`).
+[ADR-006](docs/adr/006-keep-the-template-in-memory.md)), `LABFORK_REGISTRY_MIRROR` (none; a mirror of Docker Hub such as `mirror.gcr.io`), `LABFORK_STATE` (`~/.local/state/labfork`).
 
 ## What is and is not promised
 - **Consistency:** K3s is frozen on every node and disks are flushed, then each node is captured. This is a coordinated capture of a

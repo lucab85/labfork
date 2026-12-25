@@ -9,6 +9,17 @@ from pydantic import Field
 from .manifest import Budget, Strict
 
 
+def registry_mirror() -> str:
+    """A mirror of Docker Hub, as a host name: LABFORK_REGISTRY_MIRROR. For hosts whose address Docker Hub limits or does not answer."""
+    return os.environ.get("LABFORK_REGISTRY_MIRROR", "").strip().removeprefix("https://").rstrip("/")
+
+
+def mirrored(image: str) -> str:
+    """The same image from the mirror, if there is one. Images are pinned by digest, so what comes is the same."""
+    mirror = registry_mirror()
+    return mirror + image.removeprefix("docker.io") if mirror and image.startswith("docker.io/") else image
+
+
 class LimitReached(ValueError):
     """Refused by the operator's policy. Nothing was provisioned."""
 

@@ -9,6 +9,7 @@
 | forks of an old template never become healthy | It was captured before ADR-004: `labfork template create` and `capture` again |
 | machines take seconds to start from a point | Storage is slow. `LABFORK_KEEP_WARM=1` keeps the template in the host's memory (ADR-006); after a restart of the host, `labfork template warm k3s-two-node` |
 | a paused machine that belongs to no lab | It keeps the template in memory. Without `LABFORK_KEEP_WARM=1`, `labfork cleanup` removes it |
+| a disk from the image never gets ready, or `429 Too Many Requests` while a template is built | Docker Hub limits or does not answer the host's address. `LABFORK_REGISTRY_MIRROR=mirror.gcr.io`: the images are pinned by digest, so they are the same |
 | `lab status` says not healthy | `why` names the first check that failed. `labfork lab exec NAME -- tail -50 /var/log/k3s.log` |
 | a lab is `deleting` and stays so | `labfork cleanup` tries again and names what will not go |
 | the state directory is lost | `labfork cleanup --strays` lists everything labelled `owner=labfork`; with `--yes` it removes it, whoever's it is |

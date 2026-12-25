@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 from urllib.parse import quote
 
 from .domain.manifest import Manifest
+from .domain.policy import registry_mirror
 from .guest import Health, Machines, Mark, Unhealthy
 from .provider.base import DeadlineExceeded, ExecResult, Provider, ProviderError
 
@@ -87,8 +88,11 @@ class K3sGuest:
               apk add --no-cache {packages} >/dev/null
               wget -q -O /usr/local/bin/k3s '{url}'
               echo "{k3s.sha256[self.architecture]}  /usr/local/bin/k3s" | sha256sum -c - >/dev/null
-              chmod 755 /usr/local/bin/k3s; mkdir -p /etc/labfork /opt/labfork""", 300)
+              chmod 755 /usr/local/bin/k3s; mkdir -p /etc/labfork /opt/labfork /etc/rancher/k3s""", 300)
             machine = self.machines[node].id
+            if mirror := registry_mirror():  # K3s then pulls its own images and the workload's from there
+                self.p.write_file(machine, "/etc/rancher/k3s/registries.yaml",
+                                  f'mirrors:\n  docker.io:\n    endpoint: ["https://{mirror}"]\n'.encode())
             peers = " ".join(f"{n}={a}" for n, a in self.inner.items() if n != node)
             self.p.write_file(machine, "/etc/labfork/node.env", (
                 f"NAME={node}\nROLE={roles[node]}\nADDRESS={self.inner[node]}\nSERVER={self.inner['server']}\n"
@@ -105,7 +109,7 @@ class K3sGuest:
             self.eventually(f"{node} is registered", 180, lambda n=node: self.kubectl(f"get node {n} -o name"))
         for node in self.manifest.agents:
             self.eventually(f"{node} has the workload's image", 180, lambda n=node: self.sh(
-                n, f"k3s ctr images pull {image} >/dev/null && echo ok", 120))
+                n, f"k3s crictl pull {image} >/dev/null && echo ok", 120))  # crictl, unlike ctr, follows registries.yaml
         self.sh(self.manifest.agents[0], f"mkdir -p /var/lib/labfork-demo && echo {RECORD} > /var/lib/labfork-demo/record && sync")
         self.p.write_file(self.machines["server"].id, "/root/fixture.yaml", fixture.encode())
         self.kubectl("apply -f /root/fixture.yaml")
