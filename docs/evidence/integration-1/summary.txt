@@ -1,0 +1,42 @@
+01:33:42Z PASS T01-doctor
+01:37:11Z PASS T02-create
+01:37:37Z PASS T06-second-capture-fails (exit 1, as it must)
+01:37:43Z PASS T06-nothing-published (exit 2, as it must)
+01:37:49Z PASS T06-only-the-source-is-left: 5
+01:39:38Z PASS T03-capture
+01:39:42Z PASS T03-two-points: 2
+01:39:45Z PASS T06-disk-copy-fails (exit 1, as it must)
+01:39:48Z PASS T06-no-orphans: 2
+01:40:24Z PASS T08-crash-in-fork (exit 137, as it must)
+01:40:35Z PASS T08-reconcile
+01:40:39Z PASS T08-no-orphans: 2
+01:42:31Z PASS T04-fork-a
+01:47:10Z PASS T04-fork-b
+01:47:15Z PASS T09-third-lab-refused (exit 2, as it must)
+01:47:22Z PASS T04-b-changes
+01:47:28Z PASS T05-break
+01:47:42Z PASS T05-seen-broken (exit 1, as it must)
+01:54:44Z PASS T07-reset-fails (exit 1, as it must)
+01:54:55Z FAIL T07-old-generation-stays: 3, wanted 1
+02:03:15Z PASS T05-reset
+02:03:42Z PASS T05-a-at-baseline: True
+02:04:07Z PASS T05-b-healthy: True
+02:04:08Z PASS T05-b-keeps-its-work: False
+02:07:50Z PASS T08-crash-after-swap (exit 137, as it must)
+02:08:04Z PASS T08-reconcile-swap
+02:08:09Z PASS T08-two-labs-and-two-points: 12
+02:08:35Z PASS T05-second-reset-a-healthy
+02:10:05Z PASS T04-verify
+02:10:21Z PASS FR14-hibernate
+02:11:16Z PASS FR14-wake
+02:11:51Z PASS FR14-b-keeps-its-work: False
+02:12:03Z PASS T10-destroy
+02:12:07Z PASS T10-destroy-again
+02:12:11Z PASS T10-template-in-use-kept (exit 2, as it must)
+02:12:22Z PASS T10-destroy-a
+02:14:31Z PASS T09-short-lab
+02:14:42Z PASS T09-expired-removed
+02:14:45Z PASS T09-only-points-left: 2
+02:14:48Z PASS T10-teardown
+02:14:51Z PASS T10-nothing-left: 0
+02:14:51Z verdict: FAILED
