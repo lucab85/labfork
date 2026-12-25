@@ -376,6 +376,12 @@ class Service:
             raise Refused(f"lab {id} is {lab.state}; this needs {' or '.join(states)}")
         return lab
 
+    def must_be_free(self, *names: str) -> None:
+        """For the demo and the benchmark: they remove the labs they name."""
+        for name in names:
+            if (lab := self.journal.lab(name)) and lab.exists:
+                raise Refused(f"lab {name} exists; destroy it first")
+
     def guest(self, id: str) -> Guest:
         lab = self._lab(id)
         if not lab.nodes:
@@ -488,7 +494,13 @@ class Service:
             denied += [(f"{what} from {node}", guest, node, host, port) for what, host, port in OUTSIDE]
         open_ = []
         for what, who, node, host, port in denied:
-            reached = who.reach(node, host, port)
+            try:
+                reached = who.reach(node, host, port)
+            except ProviderError as error:
+                if who is guest:
+                    raise
+                seen[what] = f"not tested: {error}"  # another lab's machine is down; that must not stop this one
+                continue
             seen[what] = "REACHED" if reached else "denied"
             open_ += [what] if reached else []
         if open_:
@@ -631,9 +643,9 @@ class Service:
     def verify(self) -> dict[str, Any]:
         """Check every ready lab: healthy, and isolated from all others."""
         labs = {}
-        for lab in self.journal.labs():
-            if lab.state != LabState.READY:
-                labs[lab.id] = {"state": str(lab.state), "verified": False}
+        for lab in (each for each in self.journal.labs() if each.exists):
+            if lab.state != LabState.READY:  # a hibernated lab cannot be asked, and that is no fault
+                labs[lab.id] = {"state": str(lab.state), "verified": None if lab.state == LabState.HIBERNATED else False}
                 continue
             entry = self.lab_status(lab.id, 60)
             try:
@@ -644,7 +656,7 @@ class Service:
         unwanted = [f"{r.kind} {r.name}" for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})
                     if (r.labels["for"], r.labels["generation"]) not in self._wanted()]
         return {"labs": labs, "unreferenced_resources": unwanted,
-                "passed": not unwanted and all(entry["verified"] for entry in labs.values())}
+                "passed": not unwanted and all(entry["verified"] is not False for entry in labs.values())}
 
     # -- ending ---------------------------------------------------------------
 

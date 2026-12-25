@@ -24,6 +24,7 @@ def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[s
          keep: bool = False, say: Callable[[str], None] = tell) -> dict[str, Any]:
     """Fork two labs, change B, break A, reset A, and prove that A is back and B did not notice."""
     a, b = names
+    s.must_be_free(a, b)
     steps: list[dict[str, Any]] = []
     begin = time.monotonic()
 
@@ -49,9 +50,10 @@ def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[s
                               "provider": s.p.version(), "slow": s.slow, "template": template, "scenario": scenario, "steps": steps}
     made = []
     try:
+        first = {}
         for name in (a, b):
             made.append(name)
-            step(f"fork {name}", lambda n=name: s.lab_fork(n, template), nodes)
+            first[name] = step(f"fork {name}", lambda n=name: s.lab_fork(n, template), nodes).generation
         step(f"{b}: a learner writes their own work", lambda: s.guest(b).change(f"work of {b}"))
         step(f"{a}: break it ({scenario})", lambda: s.lab_break(a, scenario), lambda r: r["broken"])
         broken = step(f"{a}: look", lambda: s.lab_status(a), lambda r: r.get("why", "")[:160])
@@ -60,9 +62,9 @@ def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[s
         report["broken"] = broken
         step(f"{a}: reset", lambda: s.lab_reset(a), nodes)
         report[a] = step(f"{a}: is it back at the baseline?", lambda: expect(
-            a, s.lab_status(a, 60), healthy=True, at_baseline=True, generation=2), lambda r: "yes, healthy, checksum equal")
+            a, s.lab_status(a, 60), healthy=True, at_baseline=True, generation=first[a] + 1), lambda r: "yes, healthy, checksum equal")
         seen = step(f"{b}: is its work still there?", lambda: expect(
-            b, s.lab_status(b, 60), healthy=True, generation=1), lambda r: "yes, healthy, same machines")
+            b, s.lab_status(b, 60), healthy=True, generation=first[b]), lambda r: "yes, healthy, same machines")
         if (state := s.guest(b).state()) != f"work of {b}":
             raise Wrong(f"{b} holds {state!r}")
         report[b] = seen
@@ -88,12 +90,21 @@ def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[s
     return report
 
 
-def bench(s: Service, template: str, times: int, out: Path, environment: str, say: Callable[[str], None] = tell) -> dict[str, Any]:
-    """Fork, reset and destroy one lab `times` times. Every attempt is in the CSV, failures too."""
+def bench(s: Service, template: str, times: int, out: Path, environment: str, say: Callable[[str], None] = tell,
+          manifest: Path | None = None, architecture: str = "arm64", cold: int = 0) -> dict[str, Any]:
+    """Fork, reset and destroy one lab `times` times. Every attempt is in the CSV, failures too.
+
+    The first `cold` rounds also build the same cluster from nothing, which is what a fork saves.
+    """
     rows: list[dict[str, Any]] = []
     name = "bench"
+    s.must_be_free(name)
     for i in range(1, times + 1):
-        for kind, work in (("fork", lambda: s.lab_fork(name, template)), ("reset", lambda: s.lab_reset(name)),
+        def build() -> None:
+            s.template_delete(s.template_create(manifest, architecture).id)  # type: ignore[arg-type,union-attr]
+
+        rounds: list[tuple[str, Callable[[], Any]]] = [("cold build", build)] if manifest and i <= cold else []
+        for kind, work in (*rounds, ("fork", lambda: s.lab_fork(name, template)), ("reset", lambda: s.lab_reset(name)),
                            ("destroy", lambda: s.lab_destroy(name))):
             start, error = time.monotonic(), ""
             try:
@@ -101,8 +112,10 @@ def bench(s: Service, template: str, times: int, out: Path, environment: str, sa
             except Exception as failure:
                 error = f"{type(failure).__name__}: {failure}"[:300]
             total = round(time.monotonic() - start, 3)
-            op = next((o for o in reversed(s.journal.operations(5)) if o.target == name), None)
-            marks = op.timings if op and op.kind == f"lab {kind}" else {}
+            wanted = "template create" if kind == "cold build" else f"lab {kind}"
+            op = next((o for o in reversed(s.journal.operations(5)) if o.kind == wanted), None)
+            marks = op.timings if op else {}
+            total = marks.get("finished", total)  # without what came after the operation itself
             rows.append({"iteration": i, "operation": kind, "ok": not error, "total": total} | {
                 m: marks.get(m, "") for m in ("disks_copied", "machines_running", "kubernetes_ready", "workload_ready",
                                               "isolation_checked", "swapped")} | {"error": error})

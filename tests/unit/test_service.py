@@ -317,3 +317,31 @@ def test_two_processes_do_not_work_at_the_same_time(ready):
     other = Service(ready.p, Journal(ready.folder), ready.policy, FakeGuest)
     with ready.s.journal.lock("all"), pytest.raises(Busy):
         other.lab_fork("a", "k3s-two-node")
+
+
+def test_a_neighbour_whose_machine_is_down_does_not_block_a_reset(ready, monkeypatch):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.lab_fork("b", "k3s-two-node")
+    ready.s.lab_break("b", "worker")
+    reach = FakeGuest.reach
+
+    def down(self, node, host, port):
+        if self.p.computers[self.machines[node].id].machine.phase != "running":
+            raise ProviderError("the machine is not running")
+        return reach(self, node, host, port)
+
+    monkeypatch.setattr(FakeGuest, "reach", down)
+    assert ready.s.lab_reset("a").generation == 2
+    seen = json.loads(max((ready.folder / "reports").glob("*lab-reset-a*")).read_text())["result"]["isolation"]
+    assert seen["from lab b, this API"].startswith("not tested") and seen["lab b's API"] == "denied"
+
+
+def test_verify_passes_over_failed_records_and_sleeping_labs(ready, fault):
+    fault("machines")
+    with pytest.raises(faults.InjectedFault):
+        ready.s.lab_fork("a", "k3s-two-node")
+    fault("nowhere")
+    ready.s.lab_fork("b", "k3s-two-node")
+    ready.s.lab_hibernate("b")
+    seen = ready.s.verify()
+    assert seen["passed"] and seen["labs"] == {"b": {"state": "hibernated", "verified": None}}

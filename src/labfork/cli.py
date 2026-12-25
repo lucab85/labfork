@@ -87,6 +87,9 @@ def parser() -> argparse.ArgumentParser:
     bench = add(commands, "bench", "fork, reset and destroy a lab N times; raw CSV and a summary")
     bench.add_argument("--template", default="k3s-two-node")
     bench.add_argument("--times", type=int, default=10)
+    bench.add_argument("--cold", type=int, default=0, metavar="N", help="in the first N rounds, also build the cluster from nothing")
+    bench.add_argument("--manifest", type=Path, default=Path("templates/k3s-two-node.yaml"), help="what --cold builds")
+    bench.add_argument("--architecture", choices=ARCHITECTURES, default=HERE)
     bench.add_argument("--environment", required=True, help="what it ran on, in words; it goes into the report")
     bench.add_argument("--out", type=Path, default=Path("bench"), help="path without suffix for the .csv and .json")
     dashboard = add(commands, "dashboard", "a read-only page on this computer: labs, templates, operations")
@@ -213,7 +216,8 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
         case "bench", _:
             from .demo import bench
 
-            report = bench(s, args.template, args.times, args.out.with_suffix(".csv"), args.environment)
+            report = bench(s, args.template, args.times, args.out.with_suffix(".csv"), args.environment,
+                           manifest=args.manifest, architecture=args.architecture, cold=args.cold)
             write(args.out.with_suffix(".json"), report)
             show(report["operations"])
             return 1 if any(o["failed"] for o in report["operations"].values()) else 0
