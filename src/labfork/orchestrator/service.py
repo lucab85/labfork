@@ -531,14 +531,15 @@ class Service:
         paths = self._forbidden(lab.id, guest, nodes)
         probing: list[Future[dict[str, str]]] = []
 
-        with ThreadPoolExecutor(1) as beside:  # a denial is a timeout, so it is waited for while the workload is checked
+        with ThreadPoolExecutor(1) as beside:  # a denial is a timeout, so it is waited for while the cluster is checked
             def reached(milestone: str) -> None:
                 self._mark(op, milestone)
-                if milestone == "kubernetes_ready":
-                    probing.append(beside.submit(self._probe, guest, nodes, paths))
 
             try:
                 guest.release()
+                # From here the nodes have their network and their peers. The probes do not need Kubernetes: the positive
+                # control is a connection from the agent to its server's API port, and it is waited for before any denial counts.
+                probing.append(beside.submit(self._probe, guest, nodes, paths, 20 * self.slow))
                 health = guest.health(reached)
             except Exception:
                 op.result["diagnosis"] = guest.diagnose()
@@ -573,9 +574,15 @@ class Service:
         return denied
 
     @staticmethod
-    def _probe(guest: Guest, nodes: Mapping[str, NodeRef], denied: list[Way]) -> dict[str, str]:
-        """Try every forbidden path, against a positive control. Raises if one exists. Does not touch the journal: it runs in a thread."""
-        if not guest.reach(agent_of(nodes), nodes["server"].address, 6443):
+    def _probe(guest: Guest, nodes: Mapping[str, NodeRef], denied: list[Way], patience: float = 0) -> dict[str, str]:
+        """Try every forbidden path, against a positive control. Raises if one exists. Does not touch the journal: it runs in a thread.
+
+        patience: how long the positive control may take to pass, for a lab that was released a moment ago."""
+        give_up = time.monotonic() + patience
+        while not guest.reach(agent_of(nodes), nodes["server"].address, 6443):
+            if time.monotonic() < give_up:
+                time.sleep(0.1)
+                continue
             raise NotIsolated("positive control failed: the agent cannot reach its own server, so a denial would prove nothing")
         seen = {"its own API": "reached"}
 
