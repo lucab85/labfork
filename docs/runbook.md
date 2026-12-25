@@ -7,8 +7,8 @@
 | a command was interrupted | Nothing, or `labfork cleanup`: the next command undoes it |
 | `reset failed, generation N stays` | The old lab is untouched. The report in `$LABFORK_STATE/reports` has the end of each node's K3s log |
 | forks of an old template never become healthy | It was captured before ADR-004: `labfork template create` and `capture` again |
-| forks became slower, or the host restarted | `labfork template warm k3s-two-node`: it answers whether the template is in the host's memory (ADR-005) |
-| a paused machine that belongs to no lab | It keeps the template in memory. `LABFORK_KEEP_WARM=0` and `labfork cleanup` remove it |
+| machines take seconds to start from a point | Storage is slow. `LABFORK_KEEP_WARM=1` keeps the template in the host's memory (ADR-006); after a restart of the host, `labfork template warm k3s-two-node` |
+| a paused machine that belongs to no lab | It keeps the template in memory. Without `LABFORK_KEEP_WARM=1`, `labfork cleanup` removes it |
 | `lab status` says not healthy | `why` names the first check that failed. `labfork lab exec NAME -- tail -50 /var/log/k3s.log` |
 | a lab is `deleting` and stays so | `labfork cleanup` tries again and names what will not go |
 | the state directory is lost | `labfork cleanup --strays` lists everything labelled `owner=labfork`; with `--yes` it removes it, whoever's it is |
@@ -24,4 +24,5 @@ Expired labs go when `labfork cleanup` runs. Put it in cron or a timer: LabFork 
 ## Hosts that were used
 - 1 GB x86-64 cloud VM: `scripts/small-host/`. Enough for `doctor`, not for K3s.
 - Emulated arm64 on an Apple silicon Mac: `scripts/emulated-host/`. Runs everything, slowly.
+- boxd cloud machine, 8 vCPU, x86-64, nested KVM: `scripts/boxd-host/`. Runs everything; Virtax is up in three minutes.
 - `hostfix/`: kernel workarounds for a host nested in Apple's hypervisor, and the memory guard for the 1 GB host.

@@ -23,7 +23,7 @@ class Policy(Strict):
     """Stretches every deadline, for emulated or starved hosts."""
     keep_versions: int = Field(default=2, ge=1)
     keep_warm: bool = False
-    """Keep the newest version of each template loaded in the host's memory: for hosts with slow storage (ADR-005)."""
+    """Keep the newest version of each template loaded in the host's memory: for hosts with slow storage (ADR-006)."""
 
     @classmethod
     def from_env(cls) -> Policy:

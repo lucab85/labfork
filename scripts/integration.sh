@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 arch=${1:?arm64 or x86-64}; out=${2:?folder}; mkdir -p "$out"; out=$(cd "$out" && pwd)
 LABFORK_STATE=$(mktemp -d); export LABFORK_STATE LABFORK_MAX_LABS=2
 lf() { uv run --quiet labfork "$@"; }
-# with LABFORK_KEEP_WARM=1 the template has a paused copy: a network, two disks and two machines (ADR-005)
+# with LABFORK_KEEP_WARM=1 the template has a paused copy: a network, two disks and two machines (ADR-006)
 case ${LABFORK_KEEP_WARM:-0} in 1|true|yes|on) warm=5 ;; *) warm=0 ;; esac
 T=k3s-two-node; failed=0; : >"$out/summary.txt"
 note() { echo "$(date -u +%H:%M:%SZ) $*" | tee -a "$out/summary.txt"; }

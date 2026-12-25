@@ -339,7 +339,7 @@ class Service:
                     self._warm(op, t)
         return t
 
-    # -- warm: a start from a point is quick only while some machine made from it exists (ADR-005) ----
+    # -- warm: a start from a point is quick only while some machine made from it exists (ADR-006) ----
 
     def _newest(self, t: Template) -> bool:
         return not any(o.name == t.name and o.version > t.version and o.state == TemplateState.READY for o in self.journal.templates())
