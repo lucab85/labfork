@@ -1,5 +1,6 @@
 #!/bin/sh
-# Real runs of the tests that need a Virtax cluster: T01 to T10 of docs/test-matrix.md. Opt-in: it takes an hour on a slow host.
+# Real runs of the tests that need a Virtax cluster: T01 to T10 of docs/test-matrix.md, and some of the
+# optional requirements. Opt-in: it takes well over an hour on a slow host.
 # Usage: VIRTAX_API=… VIRTAX_API_KEY=… scripts/integration.sh ARCHITECTURE OUTPUT_FOLDER
 # Uses its own state folder, and removes everything it made. Exit code 0 only if every test passed.
 set -u
@@ -53,7 +54,22 @@ lf lab status b >"$out/FR14-status-b.json" 2>/dev/null; is FR14-b-keeps-its-work
 ok T10-destroy lf lab destroy b
 ok T10-destroy-again lf lab destroy b
 no T10-template-in-use-kept 2 lf template delete $T
+for s in selector dns worker data; do
+  ok "FR15-$s-break" lf lab break a --scenario $s
+  lf lab status a >"$out/FR15-$s-broken.json" 2>/dev/null
+  # damaged data leaves a healthy cluster: only the checksum tells
+  is "FR15-$s-seen" "$(field "$out/FR15-$s-broken.json" healthy)/$(field "$out/FR15-$s-broken.json" at_baseline)" \
+    "$([ $s = data ] && echo True/False || echo False/None)"
+  ok "FR15-$s-reset" lf lab reset a
+  lf lab status a >"$out/FR15-$s-reset.json" 2>/dev/null; is "FR15-$s-restored" "$(field "$out/FR15-$s-reset.json" at_baseline)" True
+done
 ok T10-destroy-a lf lab destroy a
+ok FR12-three-nodes-create lf template create templates/k3s-three-node.yaml --architecture "$arch"
+ok FR12-three-nodes-capture lf template capture k3s-three-node
+ok FR12-three-nodes-fork lf lab fork three --template k3s-three-node
+ok FR12-three-nodes-verify lf verify
+ok FR12-three-nodes-destroy lf lab destroy three
+ok FR12-three-nodes-delete lf template delete k3s-three-node
 ok T09-short-lab lf lab fork short --ttl 0.02
 ok T09-expired-removed lf cleanup
 is T09-only-points-left "$(owned)" 2
