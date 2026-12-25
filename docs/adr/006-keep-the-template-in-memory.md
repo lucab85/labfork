@@ -1,6 +1,6 @@
 # ADR-006: Keep the newest template in memory, on hosts with slow storage
 
-**Status:** proposed, 25 December 2026.
+**Status:** accepted, 25 December 2026.
 
 ## Context
 With ADR-004 a third of a fork's time went to starting its machines: 12 to 14 s on the emulated host. Virtax's storage log says why.

@@ -1,6 +1,6 @@
 # ADR-005: Tell the nodes where their peers are
 
-**Status:** proposed, 25 December 2026.
+**Status:** accepted, 25 December 2026.
 
 ## Context
 On the first host with real speed (a boxd cloud machine, nested KVM) a fork took 4.1 s or 7.1 s, and nothing between. Timing every step
