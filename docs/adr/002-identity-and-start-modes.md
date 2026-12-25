@@ -1,7 +1,6 @@
 # ADR-002: How the nodes of a fork find each other, and two ways to start a fork
 
-**Status:** accepted for disk start; open for memory start until it runs on a supported host. Replaces the first draft,
-which put WireGuard first.
+**Status:** accepted for memory and disk start, 25 December 2026. Replaces the first draft, which put WireGuard first.
 
 ## Context
 Virtax gives every net device an address no other in the cluster has, so a fork never gets its source's address.
@@ -23,17 +22,22 @@ The Virtax team advises internal DNS for the addresses and a new network for eac
 K3s ends itself on the way: kube-proxy exits when its node's address changes, and an agent exits, with code 0, while the
 server still has its old address. The agent needed 9 starts under Docker's growing delays, so the 90 s are not a forecast.
 
-## What this means for memory start
-A point brings back a running K3s with the old addresses. With DNS alone it must be restarted, which gives up much of what
-resuming memory saves. WireGuard would keep the node addresses, so K3s might go on without a restart. That is not proven: only the
-overlay itself has carried traffic between two machines. On a supported host, measure both and keep WireGuard only if it is
-clearly faster.
+## Memory start, measured on 25 December
+A point brings back a machine in which K3s is held (nothing of it runs, the pods go on). The supervisor `templates/node-boot.sh` then
+starts K3s on the address eth0 has now. Every fork that `labfork` proved healthy was made this way: `evidence/integration-2`.
+
+- K3s ends once more on each node: kube-proxy starts with the address the cluster still has on record, sees it change and exits. The
+  supervisor starts it again. On the emulated host this second start is a large part of the time to a healthy fork.
+- The network policy controller had to be turned off (BUGS.md, B10).
+
+**WireGuard** (or any fixed address inside the lab) would let K3s go on without a restart. It is not built. Whether it is worth its own
+moving parts should be decided by a measurement on a host with real speed.
 
 ## Start modes
-| Mode | A fork starts from | Carries memory | On our arm64 host |
+| Mode | A fork starts from | Carries memory | Where it ran |
 | - | - | - | - |
-| `memory` | the point | yes | blocked by B02 |
-| `disk` | copies of the point's frozen disks, booted | no: K3s starts again | the doctor passes |
+| `memory` | the point | yes | everything LabFork does; not under Apple's hypervisor (B02) |
+| `disk` | copies of the point's frozen disks, booted | no: K3s starts again | only `labfork doctor --start disk` |
 
 A report always names its mode, and `disk` can never give a full `go`.
 

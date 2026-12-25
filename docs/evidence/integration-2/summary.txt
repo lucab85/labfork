@@ -1,0 +1,64 @@
+02:33:54Z PASS T01-doctor
+02:37:10Z PASS T02-create
+02:37:37Z PASS T06-second-capture-fails (exit 1, as it must)
+02:37:42Z PASS T06-nothing-published (exit 2, as it must)
+02:37:48Z PASS T06-only-the-source-is-left: 5
+02:39:38Z PASS T03-capture
+02:39:41Z PASS T03-two-points: 2
+02:39:45Z PASS T06-disk-copy-fails (exit 1, as it must)
+02:39:48Z PASS T06-no-orphans: 2
+02:40:18Z PASS T08-crash-in-fork (exit 137, as it must)
+02:40:29Z PASS T08-reconcile
+02:40:32Z PASS T08-no-orphans: 2
+02:42:27Z PASS T04-fork-a
+02:46:09Z PASS T04-fork-b
+02:46:14Z PASS T09-third-lab-refused (exit 2, as it must)
+02:46:21Z PASS T04-b-changes
+02:46:28Z PASS T05-break
+02:46:41Z PASS T05-seen-broken (exit 1, as it must)
+02:53:03Z PASS T07-reset-fails (exit 1, as it must)
+02:53:14Z PASS T07-old-generation-stays: 3
+02:59:36Z PASS T05-reset
+03:00:04Z PASS T05-a-at-baseline: True
+03:00:33Z PASS T05-b-healthy: True
+03:00:34Z PASS T05-b-keeps-its-work: False
+03:08:28Z PASS T08-crash-after-swap (exit 137, as it must)
+03:08:43Z PASS T08-reconcile-swap
+03:08:48Z PASS T08-two-labs-and-two-points: 12
+03:09:15Z PASS T05-second-reset-a-healthy
+03:10:46Z PASS T04-verify
+03:11:02Z PASS FR14-hibernate
+03:12:07Z PASS FR14-wake
+03:12:37Z PASS FR14-b-keeps-its-work: False
+03:12:49Z PASS T10-destroy
+03:12:53Z PASS T10-destroy-again
+03:12:57Z PASS T10-template-in-use-kept (exit 2, as it must)
+03:13:03Z PASS FR15-selector-break
+03:14:24Z PASS FR15-selector-seen: False/None
+03:19:18Z PASS FR15-selector-reset
+03:19:40Z PASS FR15-selector-restored: True
+03:19:48Z PASS FR15-dns-break
+03:21:19Z PASS FR15-dns-seen: False/None
+03:23:51Z PASS FR15-dns-reset
+03:24:12Z PASS FR15-dns-restored: True
+03:24:19Z PASS FR15-worker-break
+03:24:23Z PASS FR15-worker-seen: False/None
+03:28:51Z PASS FR15-worker-reset
+03:29:12Z PASS FR15-worker-restored: True
+03:29:16Z PASS FR15-data-break
+03:29:36Z PASS FR15-data-seen: True/False
+03:32:15Z PASS FR15-data-reset
+03:32:36Z PASS FR15-data-restored: True
+03:32:47Z PASS T10-destroy-a
+03:38:04Z PASS FR12-three-nodes-create
+03:39:04Z PASS FR12-three-nodes-capture
+03:43:34Z PASS FR12-three-nodes-fork
+03:44:33Z PASS FR12-three-nodes-verify
+03:44:47Z PASS FR12-three-nodes-destroy
+03:44:51Z PASS FR12-three-nodes-delete
+03:46:47Z PASS T09-short-lab
+03:46:59Z PASS T09-expired-removed
+03:47:02Z PASS T09-only-points-left: 2
+03:47:05Z PASS T10-teardown
+03:47:09Z PASS T10-nothing-left: 0
+03:47:09Z verdict: passed

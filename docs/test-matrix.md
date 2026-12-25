@@ -16,10 +16,10 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | FR-09 | Health and a JSON report per operation | Built | all real runs |
 | FR-10 | Limits, TTL, no egress, dry run, teardown | Built. No daemon: expired labs go when `cleanup` runs | T09 |
 | FR-11 | CLI and deliverables | CLI, docs, CI built. Video and publication are the owner's | T12 |
-| FR-12 | Third node, concurrent provisioning | Template of three nodes built; concurrency not built (one operation at a time) | THREE |
+| FR-12 | Third node, concurrent provisioning | Template of three nodes built and run; concurrency not built (one operation at a time) | FR12 |
 | FR-13 | Dashboard | Built: read-only, this computer only, from the journal | `test_dashboard.py` |
 | FR-14 | Hibernate and wake | Built | FR14 |
-| FR-15 | Fault scenarios | deployment, selector, dns, worker, data | SCENARIOS |
+| FR-15 | Fault scenarios | deployment, selector, dns, worker, data | T05, FR15 |
 | FR-16 | Point retention | `template prune`; never a version that a lab uses | fake |
 | FR-17 | Benchmark | `labfork bench`: raw CSV, cold build, fork, reset | BENCH |
 | FR-18 | Guest hooks for quiesce and identity | Quiesce and new addresses built. Certificates and tokens are **not** renewed per lab | T03, T04 |
@@ -27,3 +27,25 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 ## Tests
 | ID | What must hold | Fake | Real |
 | - | - | - | - |
+| T01 | Preflight: create, capture, fork from memory, isolate, remove | doctor on a fake never answers `go` | passed on emulated arm64 (`doctor.json`), and on x86-64 (`doctor-x86-oracle-micro-memory-1`, `-2`) |
+| T02 | Two nodes Ready on their own addresses, new pods run on the agent | yes | passed |
+| T03 | Baseline checksum, two points published | yes | passed |
+| T04 | Fork isolation: B's change stays in B; A cannot reach B, the control API, metadata or the internet, but reaches its own API | yes | passed |
+| T05 | Reset restores the checksum in a new generation, twice; B unchanged | all 5 scenarios | passed |
+| T06 | Second capture fails: nothing published, source usable. Disk copy fails: no orphan | yes | passed |
+| T07 | A failed reset keeps the old generation | 4 steps | passed at `reset.verified` |
+| T08 | Process killed: the next command reconciles, no orphan, no double | 8 steps | passed in a fork and just after a reset's swap; also `kill -9` during a template build |
+| T09 | Third lab refused, expired lab removed, budget refused | yes | passed; the budget refusal only on fakes |
+| T10 | Destroy leaves nothing, twice; a template in use is kept | yes | passed |
+| T11 | No credentials in the repository or logs; access scoped | redaction | `scripts/secret_scan.sh` over all commits, in CI; both real keys searched for by hand: 0 hits |
+| T12 | Clean checkout, pinned dependencies | CI | GitHub checked the repository out on the host and ran everything there (run 51710106846) |
+| FR12 | Three nodes | manifest only | passed: create, capture, fork, verify, destroy |
+| FR14 | A hibernated lab wakes with the learner's work | yes | passed |
+| FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
+| BENCH | Raw CSV and summary | yes | BENCHSTATE |
+
+Real results are from `docs/evidence/integration-2` unless another file is named: one run of `scripts/integration.sh`, every check passed.
+The run before it, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two
+forks that were made to fail had already used 1 and 2. The product was right and the script was corrected.
+
+Not tested: more than one worker host, more than two labs at once, x86-64 with K3s, hosts with real speed, hostile guests.

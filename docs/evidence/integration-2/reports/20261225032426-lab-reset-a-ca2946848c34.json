@@ -1,0 +1,39 @@
+{
+  "id": "ca2946848c34",
+  "kind": "lab reset",
+  "target": "a",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T03:24:26.482+00:00",
+  "finished_at": "2026-12-25T03:28:51.341+00:00",
+  "error": "",
+  "timings": {
+    "disks_copied": 0.112,
+    "machines_running": 14.547,
+    "kubernetes_ready": 213.628,
+    "workload_ready": 245.769,
+    "isolation_checked": 261.281,
+    "swapped": 261.287,
+    "finished": 264.856
+  },
+  "result": {
+    "template": "k3s-two-node-v1",
+    "generation": 8,
+    "nodes": {
+      "agent": "10.64.0.5",
+      "server": "10.64.0.4"
+    },
+    "checksum": "23dee94f92c7ce1ad3c10579b8d3c2b44e18934754004f2fa7ae8abed0c3ca86",
+    "isolation": {
+      "its own API": "reached",
+      "the provider's control API": "denied",
+      "cloud metadata from server": "denied",
+      "the internet from server": "denied",
+      "cloud metadata from agent": "denied",
+      "the internet from agent": "denied"
+    }
+  },
+  "real_provider": true,
+  "slow": 3.0
+}

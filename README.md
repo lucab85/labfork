@@ -60,8 +60,9 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_MAX_MEMORY_MI
 
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
-prove only LabFork's own logic. Real runs are in `docs/evidence`. They were made on small and emulated hosts, so **their
-timings are not benchmarks** of Virtax or of LabFork.
+prove only LabFork's own logic. The real run is `scripts/integration.sh`: 63 of 63 checks passed on Virtax 0.1.20, with steps made to
+fail and the process killed on purpose (`docs/evidence/integration-2`). It ran on an emulated host, so **its timings are not
+benchmarks** of Virtax or of LabFork.
 
 More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](docs/risks.md), [experiments](docs/experiments.md),
 [bugs met](BUGS.md), [dependencies and their licences](docs/dependencies.md).
