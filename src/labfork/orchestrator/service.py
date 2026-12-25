@@ -165,9 +165,13 @@ class Service:
                 did.append(f"template {t.id}: interrupted while building, now failed")
             elif t.state == TemplateState.CAPTURING:
                 self._drop(f"template-{t.id}", POINTS)
-                self._guest(t, t.source).release()
-                self.journal.save_template(replace(t, state=TemplateState.PREPARED, error="interrupted while capturing"))
-                did.append(f"template {t.id}: interrupted while capturing, source released, nothing published")
+                try:
+                    self._guest(t, t.source).release()
+                    t = replace(t, state=TemplateState.PREPARED, error="interrupted while capturing")
+                except Exception as error:  # the source is gone too, as after a reboot of the host
+                    t = replace(t, state=TemplateState.FAILED, source={}, error=f"interrupted while capturing; the source is lost: {error}")
+                self.journal.save_template(t)
+                did.append(f"template {t.id}: interrupted while capturing, nothing published, now {t.state}")
         for lab in self.journal.labs():
             match lab.state:
                 case LabState.PROVISIONING | LabState.VERIFYING:

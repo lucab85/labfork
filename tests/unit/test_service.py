@@ -345,3 +345,20 @@ def test_verify_passes_over_failed_records_and_sleeping_labs(ready, fault):
     ready.s.lab_hibernate("b")
     seen = ready.s.verify()
     assert seen["passed"] and seen["labs"] == {"b": {"state": "hibernated", "verified": None}}
+
+
+def test_t08_a_source_lost_during_a_capture_does_not_block_later_work(w, fault, monkeypatch):
+    w.s.template_create(MANIFEST, "arm64")
+    fault("capture.agent", crash=True)
+    with pytest.raises(Crash):
+        w.s.template_capture("k3s-two-node")
+    fault("nowhere")
+
+    def gone(self):
+        raise ProviderError("the machine is not running")
+
+    with monkeypatch.context() as m:
+        m.setattr(FakeGuest, "release", gone)
+        w.s.reconcile()
+    assert w.s.journal.templates()[0].state == TemplateState.FAILED and w.owned() == []
+    assert w.template().version == 2
