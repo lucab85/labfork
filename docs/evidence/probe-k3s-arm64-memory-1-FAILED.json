@@ -1,0 +1,70 @@
+{
+  "report": "probe-k3s",
+  "run": "7378d656",
+  "started": "2026-12-25T00:16:09.440583+00:00",
+  "start_mode": "memory",
+  "slow": 3.0,
+  "provider": "sdk 0.1.20, cluster build d9ad17fef3331ffd",
+  "steps": [
+    {
+      "step": "template: two machines on one network",
+      "status": "passed",
+      "seconds": 16.7
+    },
+    {
+      "step": "template: install K3s, checksum verified",
+      "status": "passed",
+      "seconds": 17.0
+    },
+    {
+      "step": "template: API, both nodes, fixture workload",
+      "status": "passed",
+      "seconds": 112.0
+    },
+    {
+      "step": "template: healthy",
+      "status": "passed",
+      "seconds": 77.2
+    },
+    {
+      "step": "capture: K3s held on every node, one point each",
+      "status": "passed",
+      "seconds": 13.2
+    },
+    {
+      "step": "template: stopped",
+      "status": "passed",
+      "seconds": 6.4
+    },
+    {
+      "step": "fork A",
+      "status": "passed",
+      "seconds": 28.9
+    },
+    {
+      "step": "fork A: healthy on its own addresses",
+      "seconds": 762.5
+    }
+  ],
+  "template": {
+    "agent": "10.64.0.3",
+    "server": "10.64.0.2",
+    "workload answers": "wget: bad address 'web.demo.svc.cluster.local'\nwget: bad address 'web.demo.svc.cluster.local'\nwget: bad address 'web.demo.svc.cluster.local'\nwget: bad address 'web.demo.svc.cluster.local'\nbaseline"
+  },
+  "error": "KeyError: 'status'",
+  "diagnosis": {
+    "a": {
+      "server": "labfork: 00:32:26 starting on 10.64.0.5\ntime=\"2026-12-25T00:32:28Z\" level=error msg=\"Sending HTTP/2.0 503 response to 127.0.0.1:41052: starting\"\ntime=\"2026-12-25T00:32:32Z\" level=error msg=\"Sending HTTP/1.1 503 response to 127.0.0.1:45358: runtime core not ready\"\ntime=\"2026-12-25T00:32:34Z\" level=error msg=\"Sending HTTP/1.1 503 response to 127.0.0.1:45400: runtime core not ready\"\ntime=\"2026-12-25T00:32:40Z\" level=error msg=\"Sending HTTP/1.1 503 response to 10.64.0.4:58972: runtime core not ready\"\ntime=\"2026-12-25T00:32:52Z\" level=error msg=\"Sending HTTP/1.1 503 response to 10.64.0.4:40320: runtime core not ready\"\ntime=\"2026-12-25T00:33:06Z\" level=error msg=\"Shutdown request received: \\\"failed to start networking: unable to initialize network policy controller: error getting node subnet: failed to find interface with specified node ip\\\"\"\nlabfork: 00:33:09 k3s ended with 0\nlabfork: 00:33:11 starting on 10.64.0.5\ntime=\"2026-12-25T00:33:13Z\" level=error msg=\"Sending HTTP/2.0 503 response to 127.0.0.1:49778: starting\"\ntime=\"2026-12-25T00:33:18Z\" level=error msg=\"Sending HTTP/1.1 503 response to 127.0.0.1:49948: runtime core not ready\"\ntime=\"2026-12-25T00:33:19Z\" level=error msg=\"Sending HTTP/1.1 503 response to 127.0.0.1:50018: runtime core not ready\"\nW1225 00:33:24.572666   21463 genericapiserver.go:798] Skipping API certificates.k8s.io/v1alpha1 because it has no resources.\nI1225 00:33:24.582223   21463 handler.go:309] Adding GroupVersion coordination.k8s.io v1 to ResourceManager\nW1225 00:33:24.582654   21463 genericapiserver.go:798] Skipping API coordination.k8s.io/v1beta1 because it has no resources.\nW1225 00:33:24.582816   21463 genericapiserver.go:798] Skipping API coordination.k8s.io/v1alpha2 because it has no resources.\nI1225 00:33:24.590400   21463 handler.go:309] Adding GroupVersion discovery.k8s.io v1 to ResourceManager\nW1225 00:33:24.590547   21463 genericapiserver.go:798] Skipping API discovery.k8s.io/v1beta1 because it has no resources.\nMem:           1985         313         918           1         755        1647\n5.16 4.81 3.29 3/141 21791",
+      "agent": "labfork: 00:16:44 starting on 10.64.0.3\ntime=\"2026-12-25T00:17:13Z\" level=error msg=\"Failed to validate connection to cluster at https://server:6443: failed to get CA certs: Get \\\"https://127.0.0.1:6444/cacerts\\\": read tcp 127.0.0.1:42756->127.0.0.1:6444: read: connection reset by peer\"\ntime=\"2026-12-25T00:17:16Z\" level=error msg=\"Failed to validate connection to cluster at https://server:6443: failed to get CA certs: starting\"\nlabfork: 00:19:53 held\nlabfork: 00:20:41 starting on 10.64.0.4\ntime=\"2026-12-25T00:21:08Z\" level=error msg=\"Failed to validate connection to cluster at https://server:6443: failed to get CA certs: Get \\\"https://127.0.0.1:6444/cacerts\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\"\ntime=\"2026-12-25T00:32:40Z\" level=info msg=\"Waiting to retrieve agent configuration; server is not ready: /var/lib/rancher/k3s/agent/serving-kubelet.crt: https://127.0.0.1:6444/v1-k3s/serving-kubelet.crt: 503 Service Unavailable\"\ntime=\"2026-12-25T00:32:49Z\" level=info msg=\"Load balancer k3s-agent-load-balancer uses policy first\"\ntime=\"2026-12-25T00:32:52Z\" level=info msg=\"Waiting to retrieve agent configuration; server is not ready: /var/lib/rancher/k3s/agent/serving-kubelet.crt: https://127.0.0.1:6444/v1-k3s/serving-kubelet.crt: 503 Service Unavailable\"\ntime=\"2026-12-25T00:33:05Z\" level=info msg=\"Load balancer k3s-agent-load-balancer uses policy first\"\ntime=\"2026-12-25T00:33:16Z\" level=info msg=\"Waiting to retrieve agent configuration; server is not ready: Get \\\"https://127.0.0.1:6444/v1-k3s/server-ca.crt\\\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)\"\ntime=\"2026-12-25T00:33:23Z\" level=info msg=\"Load balancer k3s-agent-load-balancer uses policy first\"\nMem:            981          60         551           0         370         905\n0.11 0.24 0.27 1/88 12814"
+    }
+  },
+  "removed": {
+    "machine": 4,
+    "point": 2,
+    "disk": 4,
+    "network": 2
+  },
+  "left_behind": [],
+  "finished": "2026-12-25T00:33:31.450322+00:00",
+  "verdict": "failed"
+}

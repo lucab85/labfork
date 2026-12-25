@@ -5,7 +5,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from labfork.domain.manifest import Budget, Manifest, OverBudget
+from labfork.domain.manifest import Budget, Manifest, OverBudget, fixture
 
 GOOD = yaml.safe_load((Path(__file__).parents[2] / "templates/k3s-two-node.yaml").read_text())
 
@@ -21,17 +21,18 @@ def test_the_shipped_template_is_valid_and_within_budget():
 
 
 @pytest.mark.parametrize("change, says", [
-    (lambda m: m.update(image="docker.io/library/alpine:3.25"), "pinned by digest"),
+    (lambda m: m.update(image="docker.io/library/alpine:3.25"), "pattern"),
     (lambda m: m["nodes"][1].update(role="server"), "exactly one server"),
     (lambda m: m["nodes"][1].update(name="server"), "names must be unique"),
-    (lambda m: m["nodes"][1].update(identity_ip="10.99.0.1"), "addresses must be unique"),
-    (lambda m: m["nodes"][1].update(identity_ip="10.98.0.2"), "not a host of"),
-    (lambda m: m["nodes"][1].update(identity_ip="10.99.0.255"), "not a host of"),
+    (lambda m: m["nodes"][0].update(name="main"), "must be named"),
     (lambda m: m["readiness"].update(expected_nodes=3), "must equal"),
     (lambda m: m.update(nodes=m["nodes"][:1]), "at least 2"),
     (lambda m: m["k3s"].update(version="latest"), "pattern"),
+    (lambda m: m["k3s"].update(sha256={}), "at least 1"),
+    (lambda m: m["bootstrap"].update(packages=["curl; reboot"]), "pattern"),
+    (lambda m: m["workload"].update(manifest="../../secret.yaml"), "below the template"),
     (lambda m: m.update(surprise=1), "Extra inputs"),
-    (lambda m: m["network"].update(lab_egress="all"), "none"),
+    (lambda m: m.update(lab_egress="all"), "none"),
 ])
 def test_invalid_manifests_are_refused(change, says):
     with pytest.raises(ValidationError, match=says):
@@ -42,3 +43,10 @@ def test_over_budget_is_refused_and_says_every_reason():
     big = changed(lambda m: [n.update(cpus=8, memory_mib=8192) for n in m["nodes"]])
     with pytest.raises(OverBudget, match=r"cpus 16 > 6; memory_mib 16384 > 6144"):
         Manifest.model_validate(big).check_budget(Budget())
+
+
+def test_the_fixture_is_filled_in():
+    path = Path(__file__).parents[2] / "templates/k3s-two-node.yaml"
+    text = fixture(path, Manifest.model_validate(GOOD))
+    assert "IMAGE" not in text and "AGENT" not in text and "nodeName: agent" in text
+    assert [d["kind"] for d in yaml.safe_load_all(text)] == ["Namespace", "ConfigMap", "Deployment", "Service"]

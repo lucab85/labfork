@@ -1,0 +1,40 @@
+# The synthetic workload of the demo lab: a page from a ConfigMap and a record on the agent's disk.
+# IMAGE and AGENT are filled in from the template manifest.
+apiVersion: v1
+kind: Namespace
+metadata: {name: demo}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: state, namespace: demo}
+data: {index.html: "baseline"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: demo}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec:
+      nodeName: AGENT
+      terminationGracePeriodSeconds: 1
+      containers:
+      - name: web
+        image: IMAGE
+        imagePullPolicy: Never
+        command: [httpd, -f, -p, "80", -h, /srv]
+        readinessProbe: {httpGet: {path: /page/index.html, port: 80}, periodSeconds: 3, timeoutSeconds: 5}
+        volumeMounts:
+        - {name: page, mountPath: /srv/page}
+        - {name: data, mountPath: /srv/data}
+      volumes:
+      - {name: page, configMap: {name: state}}
+      - {name: data, hostPath: {path: /var/lib/labfork-demo, type: DirectoryOrCreate}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: demo}
+spec: {selector: {app: web}, ports: [{port: 80}]}

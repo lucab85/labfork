@@ -5,6 +5,7 @@ The SDK's own waits have no time limit, so this module polls with a deadline ins
 
 from __future__ import annotations
 
+import functools
 import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import timedelta
@@ -12,13 +13,35 @@ from typing import TypeVar
 
 import virtax
 
-from .base import DeadlineExceeded, ExecResult, Labels, Machine, Point, ProviderError, Resource
+from .base import DeadlineExceeded, ExecResult, Labels, Machine, Point, ProviderError, ProviderUnavailable, Resource
 
 T = TypeVar("T")
 NET = "eth0"
 POLL = 0.1
 
 
+def _translated(call: Callable[..., T]) -> Callable[..., T]:
+    @functools.wraps(call)
+    def translated(*args: object, **kwargs: object) -> T:
+        try:
+            return call(*args, **kwargs)
+        except virtax.Unavailable as error:
+            raise ProviderUnavailable(str(error)) from error
+        except virtax.VirtaxError as error:
+            raise ProviderError(f"{type(error).__name__}: {error}") from error
+
+    return translated
+
+
+def translate_errors(cls: type[T]) -> type[T]:
+    """Every public method raises LabFork's errors, never the SDK's."""
+    for name, value in list(vars(cls).items()):
+        if callable(value) and not name.startswith("_"):
+            setattr(cls, name, _translated(value))
+    return cls
+
+
+@translate_errors
 class VirtaxProvider:
     real = True
 
@@ -104,8 +127,32 @@ class VirtaxProvider:
                         raise DeadlineExceeded(f"guest command ended by signal {signal} (deadline {deadline}s)")
         raise ProviderError("the command's stream ended without an exit code")
 
+    def write_file(self, machine: str, path: str, data: bytes, mode: int = 0o600) -> None:
+        self.client.fs.write(machine, path, data, mode=mode)
+
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.client.machine.egress(machine, NET, allowed)
+
+    def hibernate(self, machine: str, deadline: float) -> None:
+        self.client.machine.hibernate(machine)
+        self._until(
+            lambda: True if self.client.machine.get(machine).phase == "hibernated" else None,
+            deadline, f"machine {machine} to hibernate",
+        )
+
+    def wake(self, machine: str, deadline: float) -> Machine:
+        self.client.machine.wake(machine)
+        return self._running(machine, deadline)
+
+    def phases(self, labels: Labels) -> dict[str, str]:
+        return {str(m.id): str(m.phase) for m in self.client.machine.list(labels=dict(labels))}
+
+    def control_addresses(self) -> list[str]:
+        return [f"{control.at}:7400" for control in self.client.cluster.nodes().controls]
+
+    def free_memory_mib(self) -> int:
+        workers = [m for m in self.client.cluster.nodes().members if isinstance(m, virtax.Worker)]
+        return max((w.memory_total - (w.memory_in_use or 0)) // virtax.MiB for w in workers) if workers else 0
 
     # -- ending ---------------------------------------------------------------
 

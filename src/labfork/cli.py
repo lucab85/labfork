@@ -1,82 +1,277 @@
-"""The labfork command. Exit codes: 0 success, 1 failed or blocked, 2 usage or invalid input."""
+"""The labfork command. Exit codes: 0 success, 1 failed or blocked, 2 usage, invalid input or refused."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import platform
 import sys
 from pathlib import Path
+from typing import Any
 
-from .domain.manifest import Budget, load
+from pydantic import ValidationError
+
+from .domain.manifest import OverBudget, load
+from .domain.policy import LimitReached, Policy
+from .guest import SCENARIOS
 
 # doctor runs ssh as a child process; gRPC's fork handlers only add noise there
 os.environ.setdefault("GRPC_ENABLE_FORK_SUPPORT", "0")
+STATE = Path(os.environ.get("LABFORK_STATE", "~/.local/state/labfork")).expanduser()
+ARCHITECTURES = ("arm64", "x86-64")
+HERE = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x86-64"
 
 
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="labfork", description="Fork and reset multi-node Kubernetes labs on Virtax")
     commands = top.add_subparsers(dest="command", required=True)
-    doctor = commands.add_parser("doctor", help="prove the real provider works: create, capture, fork, isolate, remove")
+
+    def add(to: Any, name: str, help: str, key: bool = False, dry: bool = False) -> argparse.ArgumentParser:
+        made: argparse.ArgumentParser = to.add_parser(name, help=help)
+        if key:
+            made.add_argument("--key", help="idempotency key: the same key does the work once")
+        if dry:
+            made.add_argument("--dry-run", action="store_true", help="check and say what would happen; change nothing")
+        return made
+
+    doctor = add(commands, "doctor", "prove the real provider works: create, capture, fork, isolate, remove")
     doctor.add_argument("--host", metavar="SSH", help="also check the worker host over ssh")
-    doctor.add_argument("--architecture", choices=("arm64", "x86-64"), default="arm64")
+    doctor.add_argument("--architecture", choices=ARCHITECTURES, default=HERE)
     doctor.add_argument("--start", choices=("memory", "disk"), default="memory",
                         help="how forks begin; disk does not test memory restore and never answers a full go")
     doctor.add_argument("--memory", type=int, default=256, metavar="MIB", help="memory of each test machine")
-    doctor.add_argument("--deadline", type=float, default=60, metavar="SECONDS",
-                        help="time limit of each step; raise it on a slow host")
+    doctor.add_argument("--deadline", type=float, default=60, metavar="SECONDS", help="time limit of each step; raise it on a slow host")
     doctor.add_argument("--report", type=Path, help="write the JSON report here")
-    validate = commands.add_parser("validate", help="check a template manifest and its budget; provisions nothing")
-    validate.add_argument("manifest", type=Path)
-    clean = commands.add_parser("cleanup", help="remove every resource labelled owner=labfork")
-    clean.add_argument("--yes", action="store_true", help="really remove; without it, only list")
+    add(commands, "validate", "check a template manifest and its budget; provisions nothing").add_argument("manifest", type=Path)
+
+    template = commands.add_parser("template", help="build, capture and remove templates").add_subparsers(dest="action", required=True)
+    create = add(template, "create", "build the source cluster of a new template version and prove its baseline", key=True, dry=True)
+    create.add_argument("manifest", type=Path)
+    create.add_argument("--architecture", choices=ARCHITECTURES, default=HERE, help="of the Virtax worker")
+    capture = add(template, "capture", "quiesce the source, capture every node, publish all points together", key=True)
+    capture.add_argument("template")
+    capture.add_argument("--keep-source", action="store_true", help="leave the source machines running (they keep their memory)")
+    add(template, "list", "list the templates")
+    add(template, "delete", "remove a template that no lab uses").add_argument("template")
+    add(template, "prune", "remove failed and old versions that no lab uses", dry=True)
+
+    lab = commands.add_parser("lab", help="fork, use, reset and remove labs").add_subparsers(dest="action", required=True)
+    fork = add(lab, "fork", "make a new lab from a template", key=True, dry=True)
+    fork.add_argument("name")
+    fork.add_argument("--template", default="k3s-two-node", help="a name (its newest ready version) or name-vN")
+    fork.add_argument("--ttl", type=float, metavar="MINUTES", help="destroyed by `labfork cleanup` after this time")
+    add(lab, "list", "list the labs")
+    add(lab, "status", "ask the lab's machines how they are now").add_argument("name")
+    run = add(lab, "exec", "run a command on a node: labfork lab exec NAME -- k3s kubectl get nodes")
+    run.add_argument("name")
+    run.add_argument("--node", default="server")
+    run.add_argument("--deadline", type=float, default=60)
+    run.add_argument("argv", nargs="+", metavar="COMMAND")
+    reset = add(lab, "reset", "replace the lab by a fresh one from the same points, once that one is healthy", key=True, dry=True)
+    reset.add_argument("name")
+    add(lab, "destroy", "remove the lab and everything it owns", key=True, dry=True).add_argument("name")
+    broken = add(lab, "break", "break the lab on purpose: " + "; ".join(f"{k}: {v}" for k, v in SCENARIOS.items()))
+    broken.add_argument("name")
+    broken.add_argument("--scenario", choices=tuple(SCENARIOS), default="deployment")
+    add(lab, "hibernate", "write the lab's memory to disk and free it").add_argument("name")
+    add(lab, "wake", "bring a hibernated lab back and prove it healthy").add_argument("name")
+
+    add(commands, "verify", "check that every ready lab is healthy and isolated, and that nothing is left over")
+    demo = add(commands, "demo", "the whole story: template if needed, two forks, break one, reset it, prove both")
+    demo.add_argument("--manifest", type=Path, default=Path("templates/k3s-two-node.yaml"))
+    demo.add_argument("--architecture", choices=ARCHITECTURES, default=HERE)
+    demo.add_argument("--scenario", choices=tuple(SCENARIOS), default="deployment")
+    demo.add_argument("--keep", action="store_true", help="leave the two labs running")
+    demo.add_argument("--report", type=Path)
+    bench = add(commands, "bench", "fork, reset and destroy a lab N times; raw CSV and a summary")
+    bench.add_argument("--template", default="k3s-two-node")
+    bench.add_argument("--times", type=int, default=10)
+    bench.add_argument("--environment", required=True, help="what it ran on, in words; it goes into the report")
+    bench.add_argument("--out", type=Path, default=Path("bench"), help="path without suffix for the .csv and .json")
+    dashboard = add(commands, "dashboard", "a read-only page on this computer: labs, templates, operations")
+    dashboard.add_argument("--port", type=int, default=8787)
+    clean = add(commands, "cleanup", "undo interrupted work and destroy expired labs")
+    clean.add_argument("--all", action="store_true", help="remove EVERYTHING this journal owns, templates too")
+    clean.add_argument("--strays", action="store_true", help="remove every resource labelled owner=labfork, whichever journal made it")
+    clean.add_argument("--yes", action="store_true", help="really do --all or --strays; without it, only list")
     return top
+
+
+def show(value: Any) -> None:
+    print(json.dumps(value, indent=2, default=str))
+
+
+def lab_line(lab: Any) -> dict[str, Any]:
+    return {"lab": lab.id, "template": lab.template, "state": str(lab.state), "generation": lab.generation,
+            "nodes": {n: r.address for n, r in lab.nodes.items()}} | ({"error": lab.error} if lab.error else {})
+
+
+def template_line(t: Any) -> dict[str, Any]:
+    return {"template": t.id, "state": str(t.state), "architecture": t.architecture, "k3s": t.versions.get("k3s"),
+            "points": list(t.points), "baseline": t.expected[:12]} | ({"error": t.error} if t.error else {})
+
+
+def write(path: Path | None, report: dict[str, Any]) -> None:
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2) + "\n")
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
-    if args.command == "validate":
-        try:
+    try:
+        if args.command == "validate":
             manifest = load(args.manifest)
-            manifest.check_budget(Budget())
-        except (OSError, ValueError) as error:
-            print(f"refused: {error}", file=sys.stderr)
-            return 2
-        print(f"{manifest.name}: valid, {len(manifest.nodes)} nodes, within budget")
-        return 0
+            manifest.check_budget(Policy.from_env().budget)
+            print(f"{manifest.name}: valid, {len(manifest.nodes)} nodes, within budget")
+            return 0
+        if args.command == "dashboard":
+            from .dashboard import serve
 
+            serve(STATE, args.port)
+            return 0
+        return with_provider(args)
+    except (ValidationError, OverBudget, LimitReached, ValueError, FileNotFoundError) as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("\ninterrupted: the next labfork command undoes what was left half done (or: labfork cleanup)", file=sys.stderr)
+        return 1
+    except RuntimeError as error:  # the provider's errors, an unhealthy cluster, a busy journal
+        print(f"failed: {error}", file=sys.stderr)
+        return 1
+
+
+def with_provider(args: argparse.Namespace) -> int:
     from .provider.virtax_sdk import VirtaxProvider  # only commands that need the provider load the SDK
 
     provider = VirtaxProvider()
     try:
         if args.command == "doctor":
-            from .doctor import Doctor
+            return run_doctor(provider, args)
+        if args.command == "cleanup" and args.strays:
+            return strays(provider, args.yes)
+        from .k3s import K3sGuest
+        from .orchestrator.service import Service
+        from .store.journal import Journal
 
-            report = Doctor(
-                provider, args.architecture, args.start, args.deadline, args.memory).examine(args.host)
-            for c in report["checks"]:
-                print(f"{c['status']:8} {c.get('seconds', 0):8.3f}s  {c['check']}")
-                if "reason" in c:
-                    print(f"{'':19}{c['reason']}")
-            for line in report["left_behind"]:
-                print(f"LEFT BEHIND: {line}")
-            print(f"verdict: {report['verdict']}")
-            if args.report:
-                args.report.parent.mkdir(parents=True, exist_ok=True)
-                args.report.write_text(json.dumps(report, indent=2) + "\n")
-            return 0 if report["verdict"].startswith("go") else 1
-
-        from .cleanup import cleanup
-
-        owned = {"owner": "labfork"}
-        if not args.yes:
-            for r in provider.inventory(owned):
-                print(f"{r.kind:8} {r.id}  {r.name}")
-            return 0
-        removed, left = cleanup(provider, owned)
-        print(f"removed {len(removed)}")
-        for line in left:
-            print(f"LEFT BEHIND: {line}")
-        return 1 if left else 0
+        journal = Journal(STATE)
+        try:
+            service = Service(provider, journal, Policy.from_env(), K3sGuest, say=lambda line: print(line, file=sys.stderr))
+            return dispatch(service, args)
+        finally:
+            journal.close()
     finally:
         provider.close()
+
+
+def dispatch(s: Any, args: argparse.Namespace) -> int:
+    match args.command, getattr(args, "action", ""):
+        case "template", "create":
+            made = s.template_create(args.manifest, args.architecture, args.key, args.dry_run)
+            show(made if args.dry_run else template_line(made))
+        case "template", "capture":
+            show(template_line(s.template_capture(args.template, args.keep_source, args.key)))
+        case "template", "list":
+            show([template_line(t) for t in s.journal.templates()])
+        case "template", "delete":
+            s.template_delete(args.template)
+        case "template", "prune":
+            show(s.template_prune(args.dry_run))
+        case "lab", "fork":
+            made = s.lab_fork(args.name, args.template, args.ttl, args.key, args.dry_run)
+            show(made if args.dry_run else lab_line(made))
+        case "lab", "list":
+            show([lab_line(lab) for lab in s.journal.labs()])
+        case "lab", "status":
+            seen = s.lab_status(args.name)
+            show(seen)
+            return 0 if seen["healthy"] else 1
+        case "lab", "exec":
+            done = s.guest(args.name).exec(args.node, args.argv, args.deadline)
+            sys.stdout.write(done.stdout)
+            sys.stderr.write(done.stderr)
+            return int(done.code)
+        case "lab", "reset":
+            made = s.lab_reset(args.name, args.key, args.dry_run)
+            show(made if args.dry_run else lab_line(made))
+        case "lab", "destroy":
+            show(s.lab_destroy(args.name, args.key, args.dry_run))
+        case "lab", "break":
+            show(s.lab_break(args.name, args.scenario))
+        case "lab", "hibernate":
+            show(lab_line(s.lab_hibernate(args.name)))
+        case "lab", "wake":
+            show(lab_line(s.lab_wake(args.name)))
+        case "verify", _:
+            seen = s.verify()
+            show(seen)
+            return 0 if seen["passed"] else 1
+        case "demo", _:
+            return run_demo(s, args)
+        case "bench", _:
+            from .demo import bench
+
+            report = bench(s, args.template, args.times, args.out.with_suffix(".csv"), args.environment)
+            write(args.out.with_suffix(".json"), report)
+            show(report["operations"])
+            return 1 if any(o["failed"] for o in report["operations"].values()) else 0
+        case "cleanup", _:
+            if not args.all:
+                show(s.cleanup())
+            elif args.yes:
+                removed, left = s.teardown()
+                show({"removed": removed, "left_behind": left})
+                return 1 if left else 0
+            else:
+                for r in s.p.inventory({"owner": "labfork", "journal": s.journal.id}):
+                    print(f"{r.kind:8} {r.id}  {r.name}")
+    return 0
+
+
+def run_demo(s: Any, args: argparse.Namespace) -> int:
+    from .demo import demo
+    from .domain.model import TemplateState
+
+    name = load(args.manifest).name
+    if not any(t.name == name and t.state == TemplateState.READY for t in s.journal.templates()):
+        if not any(t.name == name and t.state == TemplateState.PREPARED for t in s.journal.templates()):
+            print(f">> no template yet: building {name} (once)")
+            s.template_create(args.manifest, args.architecture)
+        print(">> capturing it")
+        s.template_capture(name)
+    report = demo(s, name, args.scenario, keep=args.keep)
+    write(args.report, report)
+    print(f"\nverdict: {report['verdict']} in {report['seconds']}s")
+    return 0 if report["verdict"] == "passed" else 1
+
+
+def run_doctor(provider: Any, args: argparse.Namespace) -> int:
+    from .doctor import Doctor
+
+    report = Doctor(provider, args.architecture, args.start, args.deadline, args.memory).examine(args.host)
+    for c in report["checks"]:
+        print(f"{c['status']:8} {c.get('seconds', 0):8.3f}s  {c['check']}")
+        if "reason" in c:
+            print(f"{'':19}{c['reason']}")
+    for line in report["left_behind"]:
+        print(f"LEFT BEHIND: {line}")
+    print(f"verdict: {report['verdict']}")
+    write(args.report, report)
+    return 0 if report["verdict"].startswith("go") else 1
+
+
+def strays(provider: Any, yes: bool) -> int:
+    from .cleanup import cleanup
+
+    owned = {"owner": "labfork"}
+    if not yes:
+        for r in provider.inventory(owned):
+            print(f"{r.kind:8} {r.id}  {r.name}")
+        return 0
+    removed, left = cleanup(provider, owned)
+    print(f"removed {len(removed)}")
+    for line in left:
+        print(f"LEFT BEHIND: {line}")
+    return 1 if left else 0

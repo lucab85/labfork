@@ -1,0 +1,319 @@
+"""The orchestrator against the in-memory provider. T-numbers are those of docs/test-matrix.md."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from labfork import faults
+from labfork.domain.model import LabState, TemplateState
+from labfork.domain.policy import LimitReached, Policy
+from labfork.orchestrator.service import NotBaseline, NotIsolated, Refused, Service
+from labfork.provider.base import ProviderError
+from labfork.provider.fake import FakeGuest, FakeProvider
+from labfork.store.journal import Busy, Journal
+
+MANIFEST = Path(__file__).parents[2] / "templates/k3s-two-node.yaml"
+
+
+class Crash(BaseException):
+    """Ends the operation without any handler running, as a power cut would."""
+
+
+class World:
+    def __init__(self, folder, **policy):
+        self.p, self.folder, self.time = FakeProvider(), folder, 1000.0
+        self.policy = Policy(**{"max_total_memory_mib": 12288, "slow": 1} | policy)
+        self.restart()
+
+    def restart(self):
+        self.s = Service(self.p, Journal(self.folder), self.policy, FakeGuest, clock=lambda: self.time)
+
+    def template(self, **kw):
+        self.s.template_create(MANIFEST, "arm64")
+        return self.s.template_capture("k3s-two-node", **kw)
+
+    def owned(self, **labels):
+        return [r.name for r in self.p.inventory({"owner": "labfork"} | labels)]
+
+
+@pytest.fixture
+def w(tmp_path):
+    return World(tmp_path)
+
+
+@pytest.fixture
+def ready(w):
+    w.template()
+    return w
+
+
+@pytest.fixture
+def fault(monkeypatch):
+    def set_(step, crash=False):
+        def at(here):
+            if here == step:
+                raise Crash(step) if crash else faults.InjectedFault(step)
+        monkeypatch.setattr(faults, "at", at)
+    yield set_
+
+
+def test_create_capture_publishes_one_point_per_node_and_removes_the_source(w):
+    t = w.template()
+    assert (t.state, set(t.points), t.source) == (TemplateState.READY, {"server", "agent"}, {})
+    assert {r.kind for r in w.p.inventory({"owner": "labfork"})} == {"point"}
+
+
+def test_a_source_has_egress_only_while_it_is_built(w):
+    w.s.template_create(MANIFEST, "arm64")
+    assert [c.egress for c in w.p.computers.values()] == [False, False]
+
+
+def test_t04_a_failed_second_capture_publishes_nothing_and_keeps_the_source(w, fault):
+    w.s.template_create(MANIFEST, "arm64")
+    fault("capture.agent")
+    with pytest.raises(faults.InjectedFault):
+        w.s.template_capture("k3s-two-node")
+    t = w.s.journal.templates()[0]
+    assert t.state == TemplateState.PREPARED and not t.points and "capture failed" in t.error
+    assert not [r for r in w.p.resources.values() if r.kind == "point"]
+    assert w.s._guest(t, t.source).health().checksum == t.expected  # released again
+    with pytest.raises(Refused, match="not ready"):
+        w.s.lab_fork("a", "k3s-two-node")
+    fault("nowhere")
+    assert w.s.template_capture("k3s-two-node").state == TemplateState.READY
+
+
+@pytest.mark.parametrize("step", ["capture.server", "capture.agent", "capture.publish"])
+def test_a_crash_while_capturing_is_undone_by_the_next_operation(w, fault, step):
+    w.s.template_create(MANIFEST, "arm64")
+    fault(step, crash=True)
+    with pytest.raises(Crash):
+        w.s.template_capture("k3s-two-node")
+    fault("nowhere")
+    w.restart()
+    assert w.s.template_capture("k3s-two-node").state == TemplateState.READY
+    assert len(w.owned()) == 2
+
+
+def test_a_changed_source_is_not_captured(w):
+    t = w.s.template_create(MANIFEST, "arm64")
+    w.s._guest(t, t.source).change("something else")
+    with pytest.raises(NotBaseline):
+        w.s.template_capture("k3s-two-node")
+
+
+def test_t05_two_forks_have_their_own_everything(ready):
+    a, b = ready.s.lab_fork("a", "k3s-two-node"), ready.s.lab_fork("b", "k3s-two-node")
+    assert a.network != b.network
+    assert not {n.address for n in a.nodes.values()} & {n.address for n in b.nodes.values()}
+    ready.s.guest("a").change("mine")
+    assert (ready.s.guest("a").state(), ready.s.guest("b").state()) == ("mine", "baseline")
+
+
+def test_t06_isolation_is_checked_against_a_positive_control(ready, monkeypatch):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.lab_fork("b", "k3s-two-node")
+    seen = json.loads(max((ready.folder / "reports").glob("*lab-fork-b*")).read_text())["result"]["isolation"]
+    assert seen.pop("its own API") == "reached"
+    assert set(seen.values()) == {"denied"} and {"lab a's API", "from lab a, this API", "the provider's control API"} <= set(seen)
+    monkeypatch.setattr(FakeGuest, "reach", lambda *_: False)
+    with pytest.raises(NotIsolated, match="positive control"):
+        ready.s.lab_reset("a")
+    monkeypatch.setattr(FakeGuest, "reach", lambda *_: True)
+    with pytest.raises(NotIsolated, match="lab b's API"):
+        ready.s.lab_reset("a")
+
+
+@pytest.mark.parametrize("scenario", ["deployment", "selector", "dns", "worker", "data"])
+def test_t07_t08_break_is_seen_and_reset_restores_only_that_lab(ready, scenario):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.lab_fork("b", "k3s-two-node")
+    ready.s.guest("b").change("b was here")
+    ready.s.lab_break("a", scenario)
+    seen = ready.s.lab_status("a")
+    assert not (seen["healthy"] and seen["at_baseline"])
+    ready.s.lab_reset("a")
+    ready.s.lab_reset("a")
+    a, b = ready.s.lab_status("a"), ready.s.lab_status("b")
+    assert (a["healthy"], a["at_baseline"], a["generation"]) == (True, True, 3)
+    assert (b["healthy"], b["at_baseline"], b["generation"], b["observed"]["page"]) == (True, False, 1, "b was here")
+    assert len(ready.owned(**{"for": "lab-a"})) == 5  # one generation: a network, two disks, two machines
+    assert ready.s.verify()["passed"]
+
+
+@pytest.mark.parametrize("step", ["copy.agent-boot", "machines", "reset.verify", "reset.verified"])
+@pytest.mark.parametrize("crash", [False, True])
+def test_t09_a_reset_that_does_not_finish_keeps_the_old_generation(ready, fault, step, crash):
+    before = ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.guest("a").change("work in progress")
+    fault(step, crash)
+    with pytest.raises((Crash, faults.InjectedFault)):
+        ready.s.lab_reset("a")
+    fault("nowhere")
+    if crash:
+        ready.restart()
+        ready.s.reconcile()
+    lab = ready.s.journal.lab("a")
+    assert (lab.state, lab.generation, lab.nodes) == (LabState.READY, 1, before.nodes) and lab.error
+    assert ready.s.guest("a").state() == "work in progress"
+    assert len(ready.owned(**{"for": "lab-a"})) == 5
+    assert ready.s.lab_reset("a").generation == 2
+
+
+def test_t10_a_crash_after_the_swap_keeps_the_new_generation_and_removes_the_old(ready, fault):
+    ready.s.lab_fork("a", "k3s-two-node")
+    fault("reset.swapped", crash=True)
+    with pytest.raises(Crash):
+        ready.s.lab_reset("a")
+    assert len(ready.owned(**{"for": "lab-a"})) == 10
+    ready.restart()
+    assert any("generation 1: leftovers removed" in line for line in ready.s.reconcile())
+    assert ready.s.lab_status("a")["at_baseline"] and ready.s.journal.lab("a").generation == 2
+    assert ready.s.reconcile() == []
+    assert "interrupted" in {op.phase for op in ready.s.journal.operations()}
+
+
+@pytest.mark.parametrize("step", ["copy.server-boot", "machines", "fork.verify"])
+@pytest.mark.parametrize("crash", [False, True])
+def test_t10_a_fork_that_does_not_finish_leaves_nothing_and_can_be_repeated(ready, fault, step, crash):
+    fault(step, crash)
+    with pytest.raises((Crash, faults.InjectedFault)):
+        ready.s.lab_fork("a", "k3s-two-node")
+    fault("nowhere")
+    if crash:
+        ready.restart()
+        ready.s.reconcile()
+    assert ready.s.journal.lab("a").state == LabState.FAILED and ready.owned(**{"for": "lab-a"}) == []
+    assert ready.s.lab_fork("a", "k3s-two-node").state == LabState.READY
+
+
+def test_a_crash_while_destroying_is_finished(ready, fault):
+    ready.s.lab_fork("a", "k3s-two-node")
+    fault("destroy", crash=True)
+    with pytest.raises(Crash):
+        ready.s.lab_destroy("a")
+    fault("nowhere")
+    ready.restart()
+    ready.s.reconcile()
+    assert ready.s.journal.lab("a").state == LabState.DELETED and ready.owned(**{"for": "lab-a"}) == []
+
+
+def test_a_disk_copy_that_fails_removes_the_other(ready):
+    ready.p.fail_on.add("create disk agent")
+    with pytest.raises(ProviderError):
+        ready.s.lab_fork("a", "k3s-two-node")
+    assert ready.owned(**{"for": "lab-a"}) == []
+
+
+@pytest.mark.parametrize("kind", ["network", "disk", "machine"])
+def test_a_creation_without_an_answer_is_repeated_without_a_duplicate(ready, kind, monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    ready.p.unanswered[kind] = 2
+    ready.s.lab_fork("a", "k3s-two-node")
+    assert len(ready.owned(**{"for": "lab-a"})) == 5
+    ready.p.unanswered[kind] = 9
+    with pytest.raises(ProviderError):
+        ready.s.lab_reset("a")
+    assert ready.s.lab_status("a")["healthy"] and len(ready.owned(**{"for": "lab-a"})) == 5
+
+
+def test_a_key_makes_an_operation_happen_once(ready):
+    ready.s.lab_fork("a", "k3s-two-node", key="k1")
+    count = ready.p._count
+    assert ready.s.lab_fork("a", "k3s-two-node", key="k1").generation == 1
+    assert ready.s.lab_reset("a", key="k2").generation == ready.s.lab_reset("a", key="k2").generation == 2
+    assert ready.p._count == count + 5
+    with pytest.raises(Refused, match="already stands for"):
+        ready.s.lab_fork("b", "k3s-two-node", key="k1")
+
+
+def test_limits_refuse_before_anything_is_made(tmp_path):
+    w = World(tmp_path, max_total_memory_mib=6144)
+    w.template()
+    w.s.lab_fork("a", "k3s-two-node")
+    with pytest.raises(LimitReached, match="minutes"):
+        w.s.lab_fork("b", "k3s-two-node", ttl_minutes=9999)
+    w.s.lab_fork("b", "k3s-two-node")
+    count = w.p._count
+    with pytest.raises(LimitReached, match="limit is 2"):
+        w.s.lab_fork("c", "k3s-two-node")
+    with pytest.raises(LimitReached, match="limit is 6144"):
+        w.s.lab_reset("a")
+    w.s.lab_destroy("b")
+    w.p.free_mib = 100
+    with pytest.raises(LimitReached, match="100 MiB free"):
+        w.s.lab_reset("a")
+    assert w.p._count == count
+
+
+def test_a_dry_run_changes_nothing(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    count, operations = ready.p._count, len(ready.s.journal.operations())
+    assert ready.s.template_create(MANIFEST, "arm64", dry_run=True)["memory_mib"] == 3072
+    assert ready.s.lab_fork("b", "k3s-two-node", dry_run=True)["egress"] == "none"
+    assert ready.s.lab_reset("a", dry_run=True)["generation"] == "1 -> 2"
+    assert len(ready.s.lab_destroy("a", dry_run=True)["would remove"]) == 5
+    assert (ready.p._count, len(ready.s.journal.operations())) == (count, operations)
+
+
+def test_expired_labs_are_destroyed_and_others_are_not(ready):
+    ready.s.lab_fork("a", "k3s-two-node", ttl_minutes=1)
+    ready.s.lab_fork("b", "k3s-two-node", ttl_minutes=10)
+    ready.time += 61
+    assert ready.s.cleanup() == ["lab a: expired, destroyed"]
+    assert [lab.id for lab in ready.s.journal.labs()] == ["b"]
+
+
+def test_destroy_twice_and_a_template_in_use_is_kept(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    with pytest.raises(Refused, match="used by a"):
+        ready.s.template_delete("k3s-two-node")
+    ready.s.lab_destroy("a")
+    ready.s.lab_destroy("a")
+    ready.s.template_delete("k3s-two-node")
+    assert ready.p.resources == {}
+
+
+def test_prune_keeps_the_newest_versions_and_the_used_ones(ready):
+    ready.s.lab_fork("a", "k3s-two-node-v1")
+    for _ in range(3):
+        ready.template()
+    assert ready.s.template_prune(dry_run=True) == ["k3s-two-node-v2"] == ready.s.template_prune()
+    assert [t.version for t in ready.s.journal.templates()] == [1, 3, 4]
+
+
+def test_hibernate_keeps_the_learners_work_and_frees_memory(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.guest("a").change("half way")
+    assert ready.s.lab_hibernate("a").state == LabState.HIBERNATED
+    assert ready.s.lab_status("a")["healthy"] is None
+    ready.s.lab_wake("a")
+    assert ready.s.lab_status("a")["observed"]["page"] == "half way"
+
+
+def test_only_what_this_journal_owns_is_touched(ready, tmp_path):
+    foreign = ready.p.create_network("theirs", {"owner": "labfork", "journal": "another", "for": "lab-a", "generation": "1"})
+    unlabelled = ready.p.create_network("other", {})
+    ready.s.lab_fork("a", "k3s-two-node")
+    removed, left = ready.s.teardown()
+    assert (removed, left) == (7, []) and set(ready.p.resources) == {foreign, unlabelled}
+    assert not ready.s.journal.labs() and not ready.s.journal.templates()
+
+
+def test_a_resource_that_will_not_go_is_reported_and_tried_again(ready):
+    lab = ready.s.lab_fork("a", "k3s-two-node")
+    stuck = f"remove {lab.network}"
+    ready.p.fail_on.add(stuck)
+    with pytest.raises(ProviderError, match=lab.network):
+        ready.s.lab_destroy("a")
+    assert ready.s.journal.lab("a").state == LabState.DELETING
+    ready.p.fail_on.remove(stuck)
+    ready.s.reconcile()
+    assert ready.owned(**{"for": "lab-a"}) == []
+
+
+def test_two_processes_do_not_work_at_the_same_time(ready):
+    other = Service(ready.p, Journal(ready.folder), ready.policy, FakeGuest)
+    with ready.s.journal.lock("all"), pytest.raises(Busy):
+        other.lab_fork("a", "k3s-two-node")

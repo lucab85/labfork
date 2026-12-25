@@ -1,0 +1,673 @@
+"""Templates and labs: capture a cluster once, fork it, replace it, remove it.
+
+Three rules hold everywhere here:
+  - the journal knows of a resource before the provider is asked for it;
+  - a lab's active generation changes in one transaction, and only to a generation that was proved healthy;
+  - an operation that fails removes what it made. One that is cut off (a crash, Ctrl-C) removes nothing: the
+    next operation reconciles first. That is why the handlers below catch Exception and never BaseException.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections.abc import Callable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import asdict, replace
+from pathlib import Path
+from typing import Any, TypeVar
+
+from .. import faults
+from ..cleanup import cleanup
+from ..domain import manifest as manifests
+from ..domain.manifest import Manifest
+from ..domain.model import Lab, LabState, NodePoint, NodeRef, Operation, Owned, Template, TemplateState
+from ..domain.policy import LimitReached, Policy
+from ..guest import SCENARIOS, Guest, MakeGuest
+from ..provider.base import Labels, Machine, Provider, ProviderError, ProviderUnavailable
+from ..store.journal import Journal, now
+
+T = TypeVar("T")
+SOURCE, POINTS = 0, 1
+"""A template's two generations of resources: its source machines, and its points."""
+NAME = re.compile(r"[a-z]([a-z0-9-]{0,18}[a-z0-9])?")
+OUTSIDE = (("cloud metadata", "169.254.169.254", 80), ("the internet", "1.1.1.1", 443))
+
+
+class Refused(ValueError):
+    """Asked for something that cannot be done in the present state. Nothing was changed."""
+
+
+class NotIsolated(RuntimeError):
+    pass
+
+
+class NotBaseline(RuntimeError):
+    """The cluster is healthy but does not hold the template's data."""
+
+
+class Service:
+    def __init__(self, provider: Provider, journal: Journal, policy: Policy, guest: MakeGuest,
+                 say: Callable[[str], None] = lambda _: None, clock: Callable[[], float] = time.time) -> None:
+        self.p, self.journal, self.policy, self.make_guest = provider, journal, policy, guest
+        self.say, self.clock, self.slow = say, clock, policy.slow
+        self._start = 0.0
+
+    # -- operations -----------------------------------------------------------
+
+    @contextmanager
+    def _operation(self, kind: str, target: str, key: str | None = None) -> Iterator[Operation]:
+        """One journalled operation. The caller holds the lock."""
+        op = self.journal.begin(kind, target, key)
+        self._start = time.monotonic()
+        try:
+            yield op
+            op.phase = "done"
+        except Exception as error:
+            op.phase, op.error = "failed", f"{type(error).__name__}: {error}"
+            raise
+        finally:
+            if op.phase in ("done", "failed"):
+                self._mark(op, "finished")
+                op.finished_at = now()
+                self.journal.save_operation(op)
+                self._report(op)
+
+    def _phase(self, op: Operation, phase: str) -> None:
+        op.phase = phase
+        self.journal.save_operation(op)
+        self.say(f"{op.kind} {op.target}: {phase}")
+
+    def _mark(self, op: Operation, milestone: str) -> None:
+        op.timings[milestone] = round(time.monotonic() - self._start, 3)
+
+    def _report(self, op: Operation) -> None:
+        reports = self.journal.directory / "reports"
+        reports.mkdir(exist_ok=True)
+        stamp = re.sub(r"\D", "", op.created_at[:19])
+        body = asdict(op) | {"real_provider": self.p.real, "slow": self.slow}
+        (reports / f"{stamp}-{op.kind.replace(' ', '-')}-{op.target}-{op.id}.json").write_text(json.dumps(body, indent=2) + "\n")
+
+    def _repeated(self, key: str | None, kind: str, target: str) -> Operation | None:
+        """The finished operation this key already stands for, if any."""
+        if key is None or (before := self.journal.operation_by_key(key)) is None:
+            return None
+        if (before.kind, before.target) != (kind, target):
+            raise Refused(f"key {key!r} already stands for {before.kind} {before.target}")
+        return before if before.phase == "done" else None
+
+    @contextmanager
+    def _exclusive(self) -> Iterator[None]:
+        """One mutating operation at a time, and always from a reconciled state."""
+        with self.journal.lock("all"):
+            self._reconcile()
+            yield
+
+    # -- resources ------------------------------------------------------------
+
+    def _labels(self, owner: str, generation: int) -> dict[str, str]:
+        return {"owner": "labfork", "journal": self.journal.id, "for": owner, "generation": str(generation)}
+
+    def _make(self, op: Operation, owner: str, generation: int, kind: str, what: str,
+              create: Callable[[str, Labels], T], id_of: Callable[[T], str] = str) -> T:
+        """Create one resource: intent first, and at most three tries when the provider does not answer."""
+        name = f"lf-{owner}-g{generation}-{what}-{op.id}"
+        labels = self._labels(owner, generation) | {"op": op.id}
+        self.journal.intend(Owned(name, kind, owner, generation, op.id))
+        for attempt in (1, 2, 3):
+            try:
+                made = create(name, labels)
+                break
+            except ProviderUnavailable:
+                if attempt == 3:
+                    raise
+                time.sleep(attempt * self.slow)
+                # it may have done what was asked without saying so
+                for found in self.p.inventory(labels):
+                    if found.name == name:
+                        if found.kind == "machine":
+                            self.p.stop(found.id, 60 * self.slow)
+                        self.p.remove(found)
+        self.journal.present(name, id_of(made))
+        return made
+
+    def _drop(self, owner: str, generation: int) -> list[str]:
+        """Remove one generation. Goes by the provider's labels, so it also finds what the journal missed."""
+        _, left = cleanup(self.p, self._labels(owner, generation), 90 * self.slow)
+        if not left:
+            for r in self.journal.resources(owner):
+                if r.generation == generation:
+                    self.journal.gone(r.name)
+        return left
+
+    def _each(self, names: Mapping[str, Any] | list[str], work: Callable[[str], T]) -> dict[str, T]:
+        with ThreadPoolExecutor(max(1, len(names))) as pool:
+            return dict(zip(names, pool.map(work, names), strict=True))
+
+    # -- reconcile ------------------------------------------------------------
+
+    def _wanted(self) -> set[tuple[str, str]]:
+        """Every (owner, generation) that should exist. Nothing else this journal owns should."""
+        wanted = {(f"lab-{lab.id}", str(lab.generation)) for lab in self.journal.labs() if lab.nodes}
+        for t in self.journal.templates():
+            wanted |= {(f"template-{t.id}", str(SOURCE))} if t.source else set()
+            wanted |= {(f"template-{t.id}", str(POINTS))} if t.points else set()
+        return wanted
+
+    def _reconcile(self) -> list[str]:
+        """Finish or undo whatever was cut off, then remove what nothing refers to. Answers what it did."""
+        did = [f"{op.kind} {op.target}: {op.error}" for op in self.journal.interrupt_unfinished()]
+        for t in self.journal.templates():
+            if t.state == TemplateState.BUILDING:
+                self.journal.save_template(replace(t, state=TemplateState.FAILED, source={}, error="interrupted while building"))
+                did.append(f"template {t.id}: interrupted while building, now failed")
+            elif t.state == TemplateState.CAPTURING:
+                self._drop(f"template-{t.id}", POINTS)
+                self._guest(t, t.source).release()
+                self.journal.save_template(replace(t, state=TemplateState.PREPARED, error="interrupted while capturing"))
+                did.append(f"template {t.id}: interrupted while capturing, source released, nothing published")
+        for lab in self.journal.labs():
+            match lab.state:
+                case LabState.PROVISIONING | LabState.VERIFYING:
+                    self.journal.save_lab(replace(lab, state=LabState.FAILED, error=f"interrupted while {lab.state}"))
+                    did.append(f"lab {lab.id}: interrupted while {lab.state}, now failed")
+                case LabState.RESETTING:
+                    self.journal.save_lab(replace(lab, state=LabState.READY, error="interrupted while resetting; nothing was replaced"))
+                    did.append(f"lab {lab.id}: interrupted while resetting, generation {lab.generation} stays")
+                case LabState.DELETING:
+                    self._finish_destroy(lab)
+                    did.append(f"lab {lab.id}: finished deleting")
+        wanted = self._wanted()
+        found = {(r.labels["for"], r.labels["generation"])
+                 for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})}
+        for owner, generation in sorted(found - wanted):
+            left = self._drop(owner, int(generation))
+            did.append(f"{owner} generation {generation}: " + (f"NOT removed: {'; '.join(left)}" if left else "leftovers removed"))
+        for line in did:
+            self.say(f"reconcile: {line}")
+        return did
+
+    def reconcile(self) -> list[str]:
+        with self.journal.lock("all"):
+            return self._reconcile()
+
+    # -- capacity -------------------------------------------------------------
+
+    def _room(self, more_mib: int, new_lab: bool) -> None:
+        labs = [lab for lab in self.journal.labs() if lab.exists]
+        if new_lab and len(labs) >= self.policy.max_labs:
+            raise LimitReached(f"{len(labs)} labs exist and the limit is {self.policy.max_labs}")
+        used = sum(self._manifest(self._template(lab.template)).memory_mib for lab in labs if lab.state != LabState.HIBERNATED)
+        used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source)
+        if used + more_mib > self.policy.max_total_memory_mib:
+            raise LimitReached(f"{used} MiB in use and {more_mib} asked, the limit is {self.policy.max_total_memory_mib}")
+        if (free := self.p.free_memory_mib()) < more_mib:
+            raise LimitReached(f"the host has {free} MiB free and {more_mib} are needed")
+
+    # -- templates ------------------------------------------------------------
+
+    def _template(self, id: str, state: TemplateState = TemplateState.READY) -> Template:
+        """By id, or by name: then the newest version in the wanted state, or else the newest."""
+        all_ = self.journal.templates()
+        exact = [t for t in all_ if t.id == id]
+        named = [t for t in all_ if t.name == id]
+        usable = [t for t in named if t.state == state] or named
+        if not (exact or usable):
+            raise Refused(f"no template {id!r}")
+        return (exact or sorted(usable, key=lambda t: t.version))[-1]
+
+    def _manifest(self, t: Template) -> Manifest:
+        return Manifest.model_validate(t.manifest)
+
+    def _guest(self, t: Template, nodes: Mapping[str, NodeRef]) -> Guest:
+        machines = {n: Machine(r.machine, n, "running", r.address, {}) for n, r in nodes.items()}
+        return self.make_guest(self.p, self._manifest(t), t.architecture, machines, self.slow)
+
+    def template_create(self, path: Path, architecture: str, key: str | None = None, dry_run: bool = False) -> Template | dict[str, Any]:
+        manifest = manifests.load(path)
+        manifest.check_budget(self.policy.budget)
+        if architecture not in manifest.k3s.sha256:
+            raise Refused(f"{manifest.name} has no K3s checksum for {architecture}")
+        fixture = manifests.fixture(path, manifest)
+        if done := self._repeated(key, "template create", manifest.name):
+            return self._template(done.result["template"])
+        if dry_run:
+            return {"would create": manifest.name, "nodes": len(manifest.nodes), "memory_mib": manifest.memory_mib,
+                    "egress": "during bootstrap only"}
+        with self._exclusive():
+            self._room(manifest.memory_mib, new_lab=False)
+            version = self.journal.next_version(manifest.name)
+            t = Template(f"{manifest.name}-v{version}", manifest.name, version, TemplateState.BUILDING,
+                         manifest.model_dump(mode="json"), fixture, architecture, created_at=now(),
+                         versions={"k3s": manifest.k3s.version, "image": manifest.image, "provider": self.p.version()})
+            with self._operation("template create", manifest.name, key) as op:
+                op.result["template"] = t.id
+                self.journal.save_template(t)
+                try:
+                    t = self._build(op, t, manifest)
+                except Exception as error:
+                    self.journal.save_template(replace(t, state=TemplateState.FAILED, source={}, error=str(error)))
+                    op.result["left_behind"] = self._drop(f"template-{t.id}", SOURCE)
+                    raise
+        return t
+
+    def _build(self, op: Operation, t: Template, manifest: Manifest) -> Template:
+        owner, shape = f"template-{t.id}", {n.name: n for n in manifest.nodes}
+        self._phase(op, "creating machines")
+        net = self._make(op, owner, SOURCE, "network", "net", self.p.create_network)
+        boot = self.make_guest(self.p, manifest, t.architecture, {}, self.slow).boot
+
+        def one(node: str) -> Machine:
+            disk = self._make(op, owner, SOURCE, "disk", f"{node}-boot", lambda name, labels: self.p.create_boot_disk(
+                manifest.image, t.architecture, name, labels, 180 * self.slow))
+            return self._make(op, owner, SOURCE, "machine", node, lambda name, labels: self.p.create_machine(
+                name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,)),
+                lambda m: m.id)
+
+        machines = self._each(shape, one)
+        self._mark(op, "machines_running")
+        source = {n: NodeRef(m.id, m.address or "") for n, m in machines.items()}
+        guest = self._guest(t, source)
+        try:
+            self._phase(op, "installing K3s")
+            guest.install()
+            self._phase(op, "seeding the workload")
+            guest.seed(t.fixture)
+            for machine in machines.values():  # from here on it is as offline as its forks
+                self.p.set_egress(machine.id, False)
+            self._phase(op, "proving the baseline")
+            health = guest.health(lambda m: self._mark(op, m))
+        except Exception:
+            op.result["diagnosis"] = guest.diagnose()
+            raise
+        op.result |= {"nodes": health.nodes, "observed": health.observed, "checksum": health.checksum}
+        t = replace(t, state=TemplateState.PREPARED, source=source, expected=health.checksum)
+        return self.journal.save_template(t)
+
+    def template_capture(self, id: str, keep_source: bool = False, key: str | None = None) -> Template:
+        if done := self._repeated(key, "template capture", id):
+            return self._template(done.result["template"])
+        with self._exclusive():
+            t = self._template(id, TemplateState.PREPARED)
+            if t.state != TemplateState.PREPARED:
+                raise Refused(f"template {t.id} is {t.state}; only a prepared one can be captured")
+            guest = self._guest(t, t.source)
+            with self._operation("template capture", id, key) as op:
+                op.result["template"] = t.id
+                self._phase(op, "proving the baseline")
+                if (health := guest.health()).checksum != t.expected:
+                    raise NotBaseline(f"the source changed since it was prepared: {health.observed}")
+                self.journal.save_template(replace(t, state=TemplateState.CAPTURING, error=""))
+                try:
+                    points = self._capture(op, t, guest)
+                    faults.at("capture.publish")
+                except Exception as error:
+                    op.result["left_behind"] = self._drop(f"template-{t.id}", POINTS)
+                    self.journal.save_template(replace(t, error=f"capture failed: {error}"))  # prepared again
+                    guest.release()
+                    raise
+                # every point is ready: publish them together or not at all
+                t = self.journal.save_template(replace(
+                    t, state=TemplateState.READY, points=points, error="", source=t.source if keep_source else {}))
+                self._mark(op, "published")
+                if keep_source:
+                    guest.release()
+                else:
+                    self._phase(op, "removing the source machines")
+                    op.result["left_behind"] = self._drop(f"template-{t.id}", SOURCE)
+        return t
+
+    def _capture(self, op: Operation, t: Template, guest: Guest) -> dict[str, NodePoint]:
+        """One point per node while K3s is down on all of them. Not a distributed atomic snapshot: nothing writes meanwhile."""
+        roles = {n.name: n.role for n in self._manifest(t).nodes}
+        self._phase(op, "holding K3s on every node")
+        guest.hold()
+        self._mark(op, "held")
+        self._phase(op, "capturing")
+        ids = {}
+        for node, ref in t.source.items():
+            faults.at(f"capture.{node}")
+            ids[node] = self._make(op, f"template-{t.id}", POINTS, "point", node,
+                                   lambda name, labels, machine=ref.machine: self.p.capture_point(machine, name, labels))
+        ready = self._each(ids, lambda node: self.p.wait_point(ids[node], 300 * self.slow))
+        self._mark(op, "points_ready")
+        return {n: NodePoint(roles[n], p.id, dict(p.disks)) for n, p in ready.items()}
+
+    def template_delete(self, id: str) -> None:
+        with self._exclusive():
+            self._delete_template(self._template(id))
+
+    def _delete_template(self, t: Template) -> None:
+        if users := [lab.id for lab in self.journal.labs() if lab.template == t.id and lab.exists]:
+            raise Refused(f"template {t.id} is used by {', '.join(users)}: a reset needs its points")
+        with self._operation("template delete", t.id) as op:
+            self.journal.save_template(replace(t, state=TemplateState.DELETED, source={}, points={}))
+            left = self._drop(f"template-{t.id}", SOURCE) + self._drop(f"template-{t.id}", POINTS)
+            op.result["left_behind"] = left
+            if left:
+                raise ProviderError(f"still there: {'; '.join(left)}")
+
+    def template_prune(self, dry_run: bool = False) -> list[str]:
+        """Remove failed versions, and ready ones beyond the newest `keep_versions`. Never one a lab uses."""
+        def old() -> list[Template]:
+            all_, used = self.journal.templates(), {lab.template for lab in self.journal.labs() if lab.exists}
+            ready = sorted((t for t in all_ if t.state == TemplateState.READY), key=lambda t: -t.version)
+            keep = {t.id for t in ready if t in [r for r in ready if r.name == t.name][:self.policy.keep_versions]}
+            return [t for t in all_ if t.id not in keep | used and t.state in (TemplateState.READY, TemplateState.FAILED)]
+        if dry_run:
+            return [t.id for t in old()]
+        with self._exclusive():
+            gone = old()
+            for t in gone:
+                self._delete_template(t)
+        return [t.id for t in gone]
+
+    # -- labs -----------------------------------------------------------------
+
+    def _lab(self, id: str, *states: LabState) -> Lab:
+        lab = self.journal.lab(id)
+        if lab is None or lab.state == LabState.DELETED:
+            raise Refused(f"no lab {id!r}")
+        if states and lab.state not in states:
+            raise Refused(f"lab {id} is {lab.state}; this needs {' or '.join(states)}")
+        return lab
+
+    def guest(self, id: str) -> Guest:
+        lab = self._lab(id)
+        if not lab.nodes:
+            raise Refused(f"lab {id} has no machines: {lab.error}")
+        return self._guest(self._template(lab.template), lab.nodes)
+
+    def lab_fork(self, id: str, template: str, ttl_minutes: float | None = None, key: str | None = None,
+                 dry_run: bool = False) -> Lab | dict[str, Any]:
+        if not NAME.fullmatch(id):
+            raise Refused("a lab's name has 1 to 20 lower-case letters, digits and hyphens, and starts with a letter")
+        ttl = ttl_minutes if ttl_minutes is not None else self.policy.ttl_minutes
+        if not 0 < ttl <= self.policy.ttl_minutes:
+            raise LimitReached(f"a lab lives at most {self.policy.ttl_minutes:g} minutes")
+        if self._repeated(key, "lab fork", id):
+            return self._lab(id)
+
+        def check() -> tuple[Template, int]:
+            t = self._template(template)
+            if t.state != TemplateState.READY:
+                raise Refused(f"template {t.id} is {t.state}, not ready")
+            before = self.journal.lab(id)
+            if before and before.exists:
+                raise Refused(f"lab {id} exists and is {before.state}")
+            self._room(self._manifest(t).memory_mib, new_lab=True)
+            return t, before.generation + 1 if before else 1
+
+        if dry_run:
+            t, _ = check()
+            return {"would fork": t.id, "into": id, "nodes": list(t.points), "memory_mib": self._manifest(t).memory_mib,
+                    "ttl_minutes": ttl, "egress": "none"}
+        with self._exclusive():
+            t, generation = check()
+            with self._operation("lab fork", id, key) as op:
+                lab = self.journal.save_lab(Lab(id, t.id, LabState.PROVISIONING, generation, created_at=now(),
+                                                expires_at=self.clock() + ttl * 60))
+                try:
+                    network, nodes = self._provision(op, lab, t, generation)
+                    lab = self.journal.save_lab(replace(lab, state=LabState.VERIFYING))
+                    faults.at("fork.verify")
+                    self._prove(op, lab, t, nodes)
+                except Exception as error:
+                    self.journal.save_lab(replace(lab, state=LabState.FAILED, error=str(error)))
+                    op.result["left_behind"] = self._drop(f"lab-{id}", generation)
+                    raise
+                lab = self.journal.save_lab(replace(lab, state=LabState.READY, network=network, nodes=nodes))
+        return lab
+
+    def _provision(self, op: Operation, lab: Lab, t: Template, generation: int) -> tuple[str, dict[str, NodeRef]]:
+        """New network, new disks, new machines. Nothing is shared with any other lab or generation."""
+        owner = f"lab-{lab.id}"
+        op.result |= {"template": t.id, "generation": generation}
+        self._phase(op, "copying disks")
+        net = self._make(op, owner, generation, "network", "net", self.p.create_network)
+        wanted = {f"{node}-{device}": frozen for node, point in t.points.items() for device, frozen in point.disks.items()}
+        copies = self._each(wanted, lambda what: self._make(op, owner, generation, "disk", what, lambda name, labels: (
+            faults.at(f"copy.{what}"), self.p.copy_disk(wanted[what], name, labels, 90 * self.slow))[1]))
+        self._mark(op, "disks_copied")
+        self._phase(op, "starting machines")
+
+        def start(node: str) -> Machine:
+            point = t.points[node]
+            disks = {device: copies[f"{node}-{device}"] for device in point.disks}
+            return self._make(op, owner, generation, "machine", node, lambda name, labels: self.p.start_from_point(
+                name, point.point, disks, net, False, labels, 90 * self.slow, dns=(node,)), lambda m: m.id)
+
+        machines = self._each(t.points, start)
+        self._mark(op, "machines_running")
+        faults.at("machines")
+        return net, {n: NodeRef(m.id, m.address or "") for n, m in machines.items()}
+
+    def _prove(self, op: Operation, lab: Lab, t: Template, nodes: dict[str, NodeRef]) -> None:
+        """Healthy, holding the template's data, and isolated. Anything less is a failure."""
+        guest = self._guest(t, nodes)
+        self._phase(op, "waiting for the cluster to be healthy")
+        try:
+            guest.release()
+            health = guest.health(lambda m: self._mark(op, m))
+        except Exception:
+            op.result["diagnosis"] = guest.diagnose()
+            raise
+        op.result |= {"nodes": health.nodes, "checksum": health.checksum}
+        if health.checksum != t.expected:
+            raise NotBaseline(f"checksum {health.checksum[:12]}, the template's is {t.expected[:12]}: {health.observed}")
+        self._phase(op, "checking isolation")
+        op.result["isolation"] = self._isolation(lab.id, guest, nodes)
+        self._mark(op, "isolation_checked")
+
+    def _isolation(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> dict[str, str]:
+        """What this lab can and cannot reach, against a positive control. Raises on any path that should not exist."""
+        def agent_of(of: Mapping[str, NodeRef]) -> str:
+            return next(n for n in of if n != "server")
+
+        agent = agent_of(nodes)
+        if not guest.reach(agent, nodes["server"].address, 6443):
+            raise NotIsolated("positive control failed: the agent cannot reach its own server, so a denial would prove nothing")
+        seen = {"its own API": "reached"}
+        denied: list[tuple[str, Guest, str, str, int]] = []
+        for other in self.journal.labs():
+            if other.id != id and other.nodes and other.state == LabState.READY:
+                far = self._guest(self._template(other.template), other.nodes)
+                denied.append((f"lab {other.id}'s API", guest, agent, other.nodes["server"].address, 6443))
+                denied.append((f"from lab {other.id}, this API", far, agent_of(other.nodes), nodes["server"].address, 6443))
+        for t in self.journal.templates():
+            if t.source:
+                denied.append((f"template {t.id}'s source", guest, agent, t.source["server"].address, 6443))
+        for address in self.p.control_addresses():
+            host, _, port = address.rpartition(":")
+            denied.append(("the provider's control API", guest, agent, host, int(port)))
+        for node in nodes:
+            denied += [(f"{what} from {node}", guest, node, host, port) for what, host, port in OUTSIDE]
+        open_ = []
+        for what, who, node, host, port in denied:
+            reached = who.reach(node, host, port)
+            seen[what] = "REACHED" if reached else "denied"
+            open_ += [what] if reached else []
+        if open_:
+            raise NotIsolated(f"reached, and must not be: {', '.join(open_)}")
+        return seen
+
+    def lab_reset(self, id: str, key: str | None = None, dry_run: bool = False) -> Lab | dict[str, Any]:
+        """Replace the lab by a new generation from the same points. Until that one is proved, the old one stays."""
+        if self._repeated(key, "lab reset", id):
+            return self._lab(id)
+
+        def check() -> tuple[Lab, Template]:
+            lab = self._lab(id, LabState.READY, LabState.FAILED)
+            if not lab.nodes:
+                raise Refused(f"lab {id} has no machines; fork it again")
+            t = self._template(lab.template)
+            self._room(self._manifest(t).memory_mib, new_lab=False)
+            return lab, t
+
+        if dry_run:
+            lab, t = check()
+            return {"would reset": id, "to": t.id, "generation": f"{lab.generation} -> {lab.generation + 1}",
+                    "memory_mib_during_reset": self._manifest(t).memory_mib}
+        with self._exclusive():
+            lab, t = check()
+            with self._operation("lab reset", id, key) as op:
+                self.journal.save_lab(replace(lab, state=LabState.RESETTING))
+                # a reset that was cut off never took its number, but its names carry another operation's id
+                generation = lab.generation + 1
+                try:
+                    network, nodes = self._provision(op, lab, t, generation)
+                    faults.at("reset.verify")
+                    self._prove(op, lab, t, nodes)
+                    faults.at("reset.verified")
+                except Exception as error:
+                    self.journal.save_lab(replace(lab, error=f"reset failed, generation {lab.generation} stays: {error}"))
+                    op.result["left_behind"] = self._drop(f"lab-{id}", generation)
+                    raise
+                old = lab.generation
+                lab = self.journal.save_lab(replace(
+                    lab, state=LabState.READY, generation=generation, network=network, nodes=nodes, error=""))
+                self._mark(op, "swapped")
+                faults.at("reset.swapped")
+                self._phase(op, f"removing generation {old}")
+                if left := self._drop(f"lab-{id}", old):
+                    op.result["left_behind"] = left  # the next operation tries again
+        return lab
+
+    def lab_destroy(self, id: str, key: str | None = None, dry_run: bool = False) -> dict[str, Any]:
+        if self._repeated(key, "lab destroy", id):
+            return {"destroyed": id}
+        if dry_run:
+            self._lab(id)
+            owned = {"owner": "labfork", "journal": self.journal.id, "for": f"lab-{id}"}
+            return {"would remove": [f"{r.kind} {r.name}" for r in self.p.inventory(owned)]}
+        with self._exclusive():
+            lab = self.journal.lab(id)
+            if lab is None:
+                raise Refused(f"no lab {id!r}")
+            if lab.state != LabState.DELETED:  # destroying twice is not an error
+                self._destroy(lab, key)
+        return {"destroyed": id}
+
+    def _destroy(self, lab: Lab, key: str | None = None) -> None:
+        with self._operation("lab destroy", lab.id, key):
+            lab = self.journal.save_lab(replace(lab, state=LabState.DELETING))
+            faults.at("destroy")
+            self._finish_destroy(lab)
+
+    def _finish_destroy(self, lab: Lab) -> None:
+        if left := self._drop(f"lab-{lab.id}", lab.generation):
+            raise ProviderError(f"still there: {'; '.join(left)}")  # stays DELETING: the next operation goes on
+        self.journal.save_lab(replace(lab, state=LabState.DELETED, nodes={}, network=""))
+
+    def lab_break(self, id: str, scenario: str) -> dict[str, str]:
+        if scenario not in SCENARIOS:
+            raise Refused(f"no scenario {scenario!r}; there are {', '.join(SCENARIOS)}")
+        with self._exclusive():
+            self._lab(id, LabState.READY)
+            with self._operation("lab break", id) as op:
+                op.result["scenario"] = scenario
+                self.guest(id).damage(scenario)
+        return {"lab": id, "broken": SCENARIOS[scenario]}
+
+    def lab_hibernate(self, id: str) -> Lab:
+        with self._exclusive():
+            lab = self._lab(id, LabState.READY)
+            with self._operation("lab hibernate", id):
+                done: list[str] = []
+                try:
+                    for ref in lab.nodes.values():
+                        self.p.hibernate(ref.machine, 120 * self.slow)
+                        done.append(ref.machine)
+                except Exception:
+                    for machine in done:
+                        self.p.wake(machine, 120 * self.slow)
+                    raise
+                return self.journal.save_lab(replace(lab, state=LabState.HIBERNATED))
+
+    def lab_wake(self, id: str) -> Lab:
+        with self._exclusive():
+            lab = self._lab(id, LabState.HIBERNATED)
+            t = self._template(lab.template)
+            self._room(self._manifest(t).memory_mib, new_lab=False)
+            with self._operation("lab wake", id) as op:
+                try:
+                    woken = self._each(lab.nodes, lambda n: self.p.wake(lab.nodes[n].machine, 120 * self.slow))
+                    self._mark(op, "machines_running")
+                    nodes = {n: NodeRef(m.id, m.address or "") for n, m in woken.items()}
+                    lab = self.journal.save_lab(replace(lab, state=LabState.VERIFYING, nodes=nodes))
+                    # healthy, not at the baseline: a learner's work must survive hibernation
+                    op.result["nodes"] = self._guest(t, nodes).health(lambda m: self._mark(op, m)).nodes
+                except Exception as error:
+                    self.journal.save_lab(replace(lab, state=LabState.FAILED, error=f"wake failed: {error}"))
+                    raise
+                return self.journal.save_lab(replace(lab, state=LabState.READY))
+
+    # -- looking --------------------------------------------------------------
+
+    def lab_status(self, id: str, deadline: float = 20) -> dict[str, Any]:
+        """The journal's record and what the machines say now. Never claims health it did not see."""
+        lab = self._lab(id)
+        seen = self.p.phases(self._labels(f"lab-{id}", lab.generation)) if lab.nodes else {}
+        answer: dict[str, Any] = {
+            "lab": id, "template": lab.template, "state": str(lab.state), "generation": lab.generation, "error": lab.error,
+            "expires_in_minutes": round((lab.expires_at - self.clock()) / 60, 1),
+            "nodes": {n: {"address": r.address, "machine": seen.get(r.machine, "missing")} for n, r in lab.nodes.items()},
+        }
+        if lab.state != LabState.READY:
+            return answer | {"healthy": None}
+        if any(phase != "running" for phase in (seen.get(r.machine) for r in lab.nodes.values())):
+            return answer | {"healthy": False, "why": "a machine is not running"}
+        t = self._template(lab.template)
+        try:
+            health = self._guest(t, lab.nodes).health(deadline=deadline)
+        except Exception as error:
+            return answer | {"healthy": False, "why": str(error)}
+        return answer | {"healthy": True, "at_baseline": health.checksum == t.expected, "observed": health.observed}
+
+    def verify(self) -> dict[str, Any]:
+        """Check every ready lab: healthy, and isolated from all others."""
+        labs = {}
+        for lab in self.journal.labs():
+            if lab.state != LabState.READY:
+                labs[lab.id] = {"state": str(lab.state), "verified": False}
+                continue
+            entry = self.lab_status(lab.id, 60)
+            try:
+                entry["isolation"] = self._isolation(lab.id, self.guest(lab.id), lab.nodes)
+            except Exception as error:
+                entry["isolation_error"] = str(error)
+            labs[lab.id] = entry | {"verified": bool(entry["healthy"]) and "isolation_error" not in entry}
+        unwanted = [f"{r.kind} {r.name}" for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})
+                    if (r.labels["for"], r.labels["generation"]) not in self._wanted()]
+        return {"labs": labs, "unreferenced_resources": unwanted,
+                "passed": not unwanted and all(entry["verified"] for entry in labs.values())}
+
+    # -- ending ---------------------------------------------------------------
+
+    def cleanup(self) -> list[str]:
+        """Reconcile, then destroy every lab past its time."""
+        with self.journal.lock("all"):
+            did = self._reconcile()
+            for lab in self.journal.labs():
+                if lab.exists and lab.expires_at <= self.clock():
+                    self._destroy(lab)
+                    did.append(f"lab {lab.id}: expired, destroyed")
+        return did
+
+    def teardown(self) -> tuple[int, list[str]]:
+        """Remove everything this journal owns, whatever state it is in."""
+        with self.journal.lock("all"), self._operation("teardown", "everything") as op:
+            removed, left = cleanup(self.p, {"owner": "labfork", "journal": self.journal.id}, 90 * self.slow)
+            if not left:
+                for lab in self.journal.labs():
+                    if lab.state != LabState.DELETING:
+                        lab = self.journal.save_lab(replace(lab, state=LabState.DELETING))
+                    self.journal.save_lab(replace(lab, state=LabState.DELETED, nodes={}, network=""))
+                for t in self.journal.templates():
+                    self.journal.save_template(replace(t, state=TemplateState.DELETED, source={}, points={}))
+                for r in self.journal.resources():
+                    self.journal.gone(r.name)
+            op.result |= {"removed": len(removed), "left_behind": left}
+        return len(removed), left
