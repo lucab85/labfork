@@ -551,9 +551,6 @@ class Service:
             op.result["isolation"] = probing[0].result()
         self._mark(op, "isolation_checked")
 
-    def _isolation(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> dict[str, str]:
-        return self._probe(guest, nodes, self._forbidden(id, guest, nodes))
-
     def _forbidden(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> list[Way]:
         """Every path that must not exist for this lab."""
         agent = agent_of(nodes)
@@ -595,7 +592,8 @@ class Service:
                     raise
                 return f"not tested: {error}"  # another lab's machine is down; that must not stop this one
 
-        with ThreadPoolExecutor(8) as pool:  # a denial is a timeout: one after the other they add up
+        # A denial is a timeout: one after the other they add up. Every other lab adds two paths, so the pool grows with them.
+        with ThreadPoolExecutor(min(64, max(8, len(denied)))) as pool:
             seen |= dict(zip([what for what, *_ in denied], pool.map(probe, denied), strict=True))
         open_ = [what for what, answer in seen.items() if answer == "REACHED"]
         if open_:
@@ -737,17 +735,22 @@ class Service:
 
     def verify(self) -> dict[str, Any]:
         """Check every ready lab: healthy, and isolated from all others."""
-        labs = {}
-        for lab in (each for each in self.journal.labs() if each.exists):
-            if lab.state != LabState.READY:  # a hibernated lab cannot be asked, and that is no fault
-                labs[lab.id] = {"state": str(lab.state), "verified": None if lab.state == LabState.HIBERNATED else False}
-                continue
-            entry = self.lab_status(lab.id, 60)
-            try:
-                entry["isolation"] = self._isolation(lab.id, self.guest(lab.id), lab.nodes)
-            except Exception as error:
-                entry["isolation_error"] = str(error)
-            labs[lab.id] = entry | {"verified": bool(entry["healthy"]) and "isolation_error" not in entry}
+        labs: dict[str, dict[str, Any]] = {}
+        probing: dict[str, Future[dict[str, str]]] = {}
+        with ThreadPoolExecutor(8) as pool:  # the probes of one lab wait for timeouts, so the labs are probed side by side
+            for lab in (each for each in self.journal.labs() if each.exists):
+                if lab.state != LabState.READY:  # a hibernated lab cannot be asked, and that is no fault
+                    labs[lab.id] = {"state": str(lab.state), "verified": None if lab.state == LabState.HIBERNATED else False}
+                    continue
+                labs[lab.id] = self.lab_status(lab.id, 60)
+                guest = self.guest(lab.id)  # the journal is read here, not in the threads
+                probing[lab.id] = pool.submit(self._probe, guest, lab.nodes, self._forbidden(lab.id, guest, lab.nodes))
+            for id, probe in probing.items():
+                try:
+                    labs[id]["isolation"] = probe.result()
+                except Exception as error:
+                    labs[id]["isolation_error"] = str(error)
+                labs[id]["verified"] = bool(labs[id]["healthy"]) and "isolation_error" not in labs[id]
         wanted = self._wanted()
         unwanted = [f"{r.kind} {r.name}" for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})
                     if (r.labels["for"], r.labels["generation"]) not in wanted]
