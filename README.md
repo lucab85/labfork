@@ -72,6 +72,8 @@ Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm
 | Fork | 10 | 65 | 63 | 80 |
 | Reset (a fork beside the old lab, then the swap) | 10 | 73 | 71 | 77 |
 
+That is one lab at a time. In the [recording](docs/evidence/story-arm64-tcg.cast), with a second lab running, one reset took 105 s.
+
 **There a fork takes less than a third of the time of a new build, and so does a reset.** Copying the disks takes under 0.2 s. Most of the
 rest is proving the lab: every node alive, a new pod on each agent, the workload's checksum, the isolation. A host with real KVM speed was
 not measured, so nothing is claimed about one.

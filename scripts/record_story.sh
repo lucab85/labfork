@@ -13,7 +13,7 @@ COLUMNS_SHOWN='custom-columns=NODE:.metadata.name,ADDRESS:.status.addresses[0].a
 
 title "A two-node Kubernetes lab, captured once as Virtax points: ${LABFORK_HOST_NOTE:-}"
 run labfork template list
-title "Two learners, two forks. Each has its own network, disks and addresses"
+title "Two learners, two forks. Inside they look the same; each has its own network, machines and disks"
 run labfork lab fork ana
 run labfork lab fork ben
 kube ana get nodes -o "$COLUMNS_SHOWN"
