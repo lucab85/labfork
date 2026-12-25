@@ -42,7 +42,7 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | FR12 | Three nodes | manifest only | passed: create, capture, fork, verify, destroy |
 | FR14 | A hibernated lab wakes with the learner's work | yes | passed |
 | FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
-| BENCH | Raw CSV and summary | yes | BENCHSTATE |
+| BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`bench-arm64-tcg.csv`); fork 157 s, reset 255 s, cold build 202 s, medians on an emulated host |
 
 Real results are from `docs/evidence/integration-2` unless another file is named: one run of `scripts/integration.sh`, every check passed.
 The run before it, `integration-1`, had one failure in 42 checks: the script expected generation 1 after a reset that failed, but two

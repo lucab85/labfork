@@ -3,6 +3,7 @@
 | Risk | State |
 | - | - |
 | No fast KVM host for the final demo | **Open.** Everything runs on an emulated host. Real timings need an x86-64 or arm64 host with KVM and about 16 GiB |
+| A fork is hardly faster than a new build | **Open.** Measured on the emulated host only (README). Cause known: K3s starts twice after a fork |
 | Virtax is young, 0.1.x | SDK pinned to 0.1.20, one file uses it, `doctor` checks a cluster before use |
 | Labs of a template share cluster credentials | **Open.** Contained by the network, tested on each fork. Rotate before untrusted learners share a host |
 | A learner has root in the guest | They may break their own lab. Reset never trusts the broken one: it starts from the points |

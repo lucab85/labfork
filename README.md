@@ -64,6 +64,21 @@ prove only LabFork's own logic. The real run is `scripts/integration.sh`: 63 of 
 fail and the process killed on purpose (`docs/evidence/integration-2`). It ran on an emulated host, so **its timings are not
 benchmarks** of Virtax or of LabFork.
 
+## What it costs today
+Ten rounds on the emulated host, none failed ([raw data](docs/evidence/bench-arm64-tcg.csv)); seconds until proved healthy and isolated:
+
+| | n | median | min | max |
+| - | - | - | - | - |
+| Build the same cluster from nothing | 3 | 202 | 195 | 205 |
+| Fork | 10 | 157 | 128 | 237 |
+| Reset (a fork beside the old lab, then the swap) | 10 | 255 | 210 | 277 |
+
+**There a fork is only somewhat faster than a new build, and a reset is slower.** Copying the disks takes under 0.1 s and the machines
+run 4 to 30 s after the start. The rest is K3s starting, twice, because its nodes have new addresses. That is processor time,
+which an emulated host makes very slow. A host with real KVM speed was not measured, so nothing is claimed about one.
+What a fork gives in any case: no downloads, the same state every time, and the old lab kept until the new one is proved.
+The way to a fast fork is a fixed address inside each lab, so that K3s need not start again ([ADR-002](docs/adr/002-identity-and-start-modes.md)).
+
 More: [architecture](docs/architecture.md), [runbook](docs/runbook.md), [risks](docs/risks.md), [experiments](docs/experiments.md),
 [bugs met](BUGS.md), [dependencies and their licences](docs/dependencies.md).
 

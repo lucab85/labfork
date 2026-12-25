@@ -31,7 +31,8 @@ starts K3s on the address eth0 has now. Every fork that `labfork` proved healthy
 - The network policy controller had to be turned off (BUGS.md, B10).
 
 **WireGuard** (or any fixed address inside the lab) would let K3s go on without a restart. It is not built. Whether it is worth its own
-moving parts should be decided by a measurement on a host with real speed.
+moving parts should be decided by a measurement on a host with real speed. On the emulated host the case for it is strong: K3s's two
+starts take most of a fork's 157 s (`evidence/bench-arm64-tcg.csv`).
 
 ## Start modes
 | Mode | A fork starts from | Carries memory | Where it ran |
