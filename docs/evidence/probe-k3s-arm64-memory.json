@@ -1,0 +1,121 @@
+{
+  "report": "probe-k3s",
+  "run": "740826bf",
+  "started": "2026-12-25T00:33:36.358313+00:00",
+  "start_mode": "memory",
+  "slow": 3.0,
+  "provider": "sdk 0.1.20, cluster build d9ad17fef3331ffd",
+  "steps": [
+    {
+      "step": "template: two machines on one network",
+      "status": "passed",
+      "seconds": 17.8
+    },
+    {
+      "step": "template: install K3s, checksum verified",
+      "status": "passed",
+      "seconds": 21.0
+    },
+    {
+      "step": "template: API, both nodes, fixture workload",
+      "status": "passed",
+      "seconds": 123.4
+    },
+    {
+      "step": "template: healthy",
+      "status": "passed",
+      "seconds": 28.9
+    },
+    {
+      "step": "capture: K3s held on every node, one point each",
+      "status": "passed",
+      "seconds": 10.7
+    },
+    {
+      "step": "template: stopped",
+      "status": "passed",
+      "seconds": 6.0
+    },
+    {
+      "step": "fork A",
+      "status": "passed",
+      "seconds": 29.5
+    },
+    {
+      "step": "fork A: healthy on its own addresses",
+      "status": "passed",
+      "seconds": 187.0
+    },
+    {
+      "step": "fork B",
+      "status": "passed",
+      "seconds": 5.5
+    },
+    {
+      "step": "fork B: healthy on its own addresses",
+      "status": "passed",
+      "seconds": 230.8
+    },
+    {
+      "step": "A reaches its own API and not B's",
+      "status": "passed",
+      "seconds": 3.2
+    },
+    {
+      "step": "break A, change B",
+      "status": "passed",
+      "seconds": 12.4
+    },
+    {
+      "step": "reset A: replacement from the same points",
+      "status": "passed",
+      "seconds": 6.4
+    },
+    {
+      "step": "reset A: replacement healthy",
+      "status": "passed",
+      "seconds": 330.8
+    },
+    {
+      "step": "A is at the baseline, B keeps its change",
+      "status": "passed",
+      "seconds": 9.6
+    }
+  ],
+  "template": {
+    "agent": "10.64.0.2",
+    "server": "10.64.0.3",
+    "workload answers": "wget: bad address 'web.demo.svc.cluster.local'\nwget: bad address 'web.demo.svc.cluster.local'\nwget: bad address 'web.demo.svc.cluster.local'\nbaseline"
+  },
+  "a": {
+    "agent": "10.64.0.5",
+    "server": "10.64.0.4",
+    "workload answers": "baseline"
+  },
+  "b": {
+    "agent": "10.64.0.7",
+    "server": "10.64.0.6",
+    "workload answers": "baseline"
+  },
+  "a2": {
+    "agent": "10.64.0.8",
+    "server": "10.64.0.9",
+    "workload answers": "baseline"
+  },
+  "after_reset": {
+    "A": "baseline",
+    "A deployments": 1,
+    "A answers": "baseline",
+    "B": "B was here",
+    "B deployments": 1
+  },
+  "removed": {
+    "machine": 8,
+    "point": 2,
+    "disk": 8,
+    "network": 4
+  },
+  "left_behind": [],
+  "finished": "2026-12-25T00:51:00.460028+00:00",
+  "verdict": "passed"
+}
