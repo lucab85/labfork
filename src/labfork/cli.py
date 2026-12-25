@@ -59,7 +59,7 @@ def parser() -> argparse.ArgumentParser:
 
     lab = commands.add_parser("lab", help="fork, use, reset and remove labs").add_subparsers(dest="action", required=True)
     fork = add(lab, "fork", "make a new lab from a template", key=True, dry=True)
-    fork.add_argument("name")
+    fork.add_argument("name", nargs="+", help="one name, or several for a class: those are made side by side")
     fork.add_argument("--template", default="k3s-two-node", help="a name (its newest ready version) or name-vN")
     fork.add_argument("--ttl", type=float, metavar="MINUTES", help="destroyed by `labfork cleanup` after this time")
     add(lab, "list", "list the labs")
@@ -186,7 +186,13 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
         case "template", "prune":
             show(s.template_prune(args.dry_run))
         case "lab", "fork":
-            made = s.lab_fork(args.name, args.template, args.ttl, args.key, args.dry_run)
+            if len(args.name) > 1:
+                if args.key or args.dry_run:
+                    raise ValueError("--key and --dry-run are for one lab at a time")
+                all_made = s.lab_fork_many(args.name, args.template, args.ttl)
+                show([lab_line(lab) for lab in all_made])
+                return 0 if all(str(lab.state) == "ready" for lab in all_made) else 1
+            made = s.lab_fork(args.name[0], args.template, args.ttl, args.key, args.dry_run)
             show(made if args.dry_run else lab_line(made))
         case "lab", "list":
             show([lab_line(lab) for lab in s.journal.labs()])

@@ -69,6 +69,10 @@ lf lab status b >"$out/FR14-status-b.json" 2>/dev/null; is FR14-b-keeps-its-work
 ok T10-destroy lf lab destroy b
 ok T10-destroy-again lf lab destroy b
 no T10-template-in-use-kept 2 lf template delete $T
+# a class: three labs side by side next to lab a, each proved against the others; the limits are the operator's
+ok FR16-class env LABFORK_MAX_LABS=4 LABFORK_MAX_MEMORY_MIB=13000 uv run --quiet labfork lab fork c1 c2 c3
+ok FR16-class-verify lf verify
+for c in c1 c2 c3; do ok "FR16-class-destroy-$c" lf lab destroy $c; done
 for s in selector dns worker data; do
   ok "FR15-$s-break" lf lab break a --scenario $s
   lf lab status a >"$out/FR15-$s-broken.json" 2>/dev/null

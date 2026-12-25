@@ -420,3 +420,60 @@ def test_a_template_is_kept_warm_only_when_asked(w, ww):
     ww.template()
     ww.s.lab_fork("a", "k3s-two-node")
     assert ww.s.teardown() == (2 + 5 + 5, [])  # the points; a network, two disks and two paused machines; the lab
+
+
+# -- several labs at once ----------------------------------------------------
+
+def many(tmp_path, labs=8):
+    w = World(tmp_path / "many", max_labs=labs, max_total_memory_mib=3072 * (labs + 1))
+    w.template()
+    return w
+
+
+def test_a_class_is_forked_side_by_side_and_each_lab_is_proved_against_the_others(tmp_path):
+    w = many(tmp_path)
+    w.s.lab_fork("old", "k3s-two-node")
+    names = ["a", "b", "c", "d", "e"]
+    made = w.s.lab_fork_many(names, "k3s-two-node")
+    assert [lab.id for lab in made] == names and all(lab.state == LabState.READY for lab in made)
+    assert len({lab.network for lab in made}) == 5
+    reports = {name: json.loads(next((w.folder / "reports").glob(f"*-lab-fork-{name}-*.json")).read_text()) for name in names}
+    for name, report in reports.items():
+        seen = report["result"]["isolation"]
+        assert all(seen[f"lab {other}'s API"] == "denied" for other in names if other != name)
+        assert seen["lab old's API"] == "denied" and seen["from lab old, this API"] == "denied" and seen["its own API"] == "reached"
+        assert report["phase"] == "done" and report["timings"]["finished"] >= report["timings"]["machines_running"]
+    assert w.s.verify()["passed"]
+
+
+def test_one_lab_of_a_class_that_fails_is_removed_and_the_others_are_ready(tmp_path, monkeypatch):
+    w = many(tmp_path)
+    health, calls = FakeGuest.health, []
+
+    def sick_once(self, *a, **kw):
+        calls.append(1)
+        if len(calls) == 2:
+            raise ProviderError("this one does not answer")
+        return health(self, *a, **kw)
+
+    monkeypatch.setattr(FakeGuest, "health", sick_once)
+    made = w.s.lab_fork_many(["a", "b", "c"], "k3s-two-node")
+    bad = [lab for lab in made if lab.state == LabState.FAILED]
+    assert len(bad) == 1 and sum(lab.state == LabState.READY for lab in made) == 2
+    assert not w.owned(**{"for": f"lab-{bad[0].id}"})
+    monkeypatch.setattr(FakeGuest, "health", health)
+    assert w.s.verify()["passed"]
+    assert w.s.lab_fork(bad[0].id, "k3s-two-node").state == LabState.READY  # the name can be used again
+
+
+def test_a_class_is_refused_as_a_whole_before_anything_is_made(tmp_path):
+    w = many(tmp_path, labs=3)
+    before = w.owned()
+    with pytest.raises(LimitReached, match="4 are asked"):
+        w.s.lab_fork_many(["a", "b", "c", "d"], "k3s-two-node")
+    with pytest.raises(Refused, match="twice"):
+        w.s.lab_fork_many(["a", "a"], "k3s-two-node")
+    w.s.lab_fork("a", "k3s-two-node")
+    with pytest.raises(Refused, match="lab a exists"):
+        w.s.lab_fork_many(["b", "a"], "k3s-two-node")
+    assert w.s.journal.lab("b") is None and len(w.owned()) == len(before) + 5

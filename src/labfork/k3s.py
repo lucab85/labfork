@@ -269,6 +269,16 @@ class K3sGuest:
     def reach(self, node: str, host: str, port: int) -> bool:
         return self.exec(node, ["nc", "-z", "-w", "3", host, str(port)], 15).code == 0
 
+    def reach_many(self, node: str, targets: list[tuple[str, int]]) -> list[bool]:
+        if not targets:
+            return []
+        tries = " ".join(f"{host}:{port}" for host, port in targets)
+        out = self.sh(node, f'i=0; for t in {tries}; do (nc -z -w 3 "${{t%:*}}" "${{t#*:}}"; echo "$i $?") & i=$((i+1)); done; wait', 30)
+        codes = dict(line.split() for line in out.splitlines() if len(line.split()) == 2)
+        if len(codes) != len(targets):
+            raise ProviderError(f"{node} answered for {len(codes)} of {len(targets)} probes")
+        return [codes[str(i)] == "0" for i in range(len(targets))]
+
     def diagnose(self) -> dict[str, str]:
         """The end of each node's log, for a report after a failure. Credentials are taken out."""
         def one(node: str) -> str:

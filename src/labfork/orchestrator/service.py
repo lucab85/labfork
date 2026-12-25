@@ -62,6 +62,8 @@ class Service:
         self.p, self.journal, self.policy, self.make_guest = provider, journal, policy, guest
         self.say, self.clock, self.slow = say, clock, policy.slow
         self._start = 0.0
+        self._starts: dict[str, float] = {}
+        """When an operation of a batch began, by its id: the operations of a batch run side by side."""
 
     # -- operations -----------------------------------------------------------
 
@@ -89,7 +91,7 @@ class Service:
         self.say(f"{op.kind} {op.target}: {phase}")
 
     def _mark(self, op: Operation, milestone: str) -> None:
-        op.timings[milestone] = round(time.monotonic() - self._start, 3)
+        op.timings[milestone] = round(time.monotonic() - self._starts.get(op.id, self._start), 3)
 
     def _report(self, op: Operation) -> None:
         reports = self.journal.directory / "reports"
@@ -208,14 +210,16 @@ class Service:
 
     # -- capacity -------------------------------------------------------------
 
-    def _room(self, more_mib: int, new_lab: bool) -> None:
+    def _room(self, more_mib: int, new_lab: bool, count: int = 1) -> None:
+        """more_mib is for one lab; count labs are asked for at once."""
         labs = [lab for lab in self.journal.labs() if lab.exists]
-        if new_lab and len(labs) >= self.policy.max_labs:
-            raise LimitReached(f"{len(labs)} labs exist and the limit is {self.policy.max_labs}")
+        if new_lab and len(labs) + count > self.policy.max_labs:
+            asked = f" and {count} are asked" if count > 1 else ""
+            raise LimitReached(f"{len(labs)} labs exist{asked} and the limit is {self.policy.max_labs}")
         used = sum(self._manifest(self._template(lab.template)).memory_mib for lab in labs if lab.state != LabState.HIBERNATED)
         used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source)
-        if used + more_mib > self.policy.max_total_memory_mib:
-            raise LimitReached(f"{used} MiB in use and {more_mib} asked, the limit is {self.policy.max_total_memory_mib}")
+        if used + more_mib * count > self.policy.max_total_memory_mib:
+            raise LimitReached(f"{used} MiB in use and {more_mib * count} asked, the limit is {self.policy.max_total_memory_mib}")
         if (free := self.p.free_memory_mib()) < more_mib:
             raise LimitReached(f"the host has {free} MiB free and {more_mib} are needed")
 
@@ -501,6 +505,79 @@ class Service:
                 lab = self.journal.save_lab(replace(lab, state=LabState.READY, network=network, nodes=nodes))
         return lab
 
+    def lab_fork_many(self, ids: list[str], template: str, ttl_minutes: float | None = None) -> list[Lab]:
+        """Several labs at once, for a class. Each is its own operation and is proved like a single fork, also against the others
+        of the batch. One that fails is removed and does not stop the others: read each lab's state in the answer."""
+        if len(set(ids)) != len(ids):
+            raise Refused("a lab is named twice")
+        for id in ids:
+            if not NAME.fullmatch(id):
+                raise Refused(f"{id!r}: a lab's name has 1 to 20 lower-case letters, digits and hyphens, and starts with a letter")
+        ttl = ttl_minutes if ttl_minutes is not None else self.policy.ttl_minutes
+        if not 0 < ttl <= self.policy.ttl_minutes:
+            raise LimitReached(f"a lab lives at most {self.policy.ttl_minutes:g} minutes")
+        with self._exclusive():
+            t = self._template(template)
+            if t.state != TemplateState.READY:
+                raise Refused(f"template {t.id} is {t.state}, not ready")
+            generations = {}
+            for id in ids:
+                before = self.journal.lab(id)
+                if before and before.exists:
+                    raise Refused(f"lab {id} exists and is {before.state}")
+                generations[id] = before.generation + 1 if before else 1
+            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids))
+            began = time.monotonic()
+            ops: dict[str, Operation] = {}
+            labs: dict[str, Lab] = {}
+            for id in ids:  # every record exists before anything is made
+                ops[id] = self.journal.begin("lab fork", id, None)
+                self._starts[ops[id].id] = began
+                labs[id] = self.journal.save_lab(Lab(id, t.id, LabState.PROVISIONING, generations[id], created_at=now(),
+                                                     expires_at=self.clock() + ttl * 60))
+
+            def failed(id: str, error: Exception) -> None:
+                op = ops[id]
+                labs[id] = self.journal.save_lab(replace(labs[id], state=LabState.FAILED, error=str(error)))
+                op.result["left_behind"] = self._drop(f"lab-{id}", generations[id])
+                op.phase, op.error = "failed", f"{type(error).__name__}: {error}"
+                self._close(op)
+
+            def provision(id: str) -> tuple[str, dict[str, NodeRef]] | None:
+                try:
+                    made = self._provision(ops[id], labs[id], t, generations[id])
+                    labs[id] = self.journal.save_lab(replace(labs[id], state=LabState.VERIFYING))
+                    return made
+                except Exception as error:
+                    failed(id, error)
+                    return None
+
+            made = {id: m for id, m in self._each(ids, provision).items() if m}
+            siblings = {id: (t, nodes) for id, (_, nodes) in made.items()}
+
+            def prove(id: str) -> None:
+                network, nodes = made[id]
+                try:
+                    faults.at("fork.verify")
+                    self._prove(ops[id], labs[id], t, nodes, {other: s for other, s in siblings.items() if other != id})
+                except Exception as error:
+                    failed(id, error)
+                    return
+                labs[id] = self.journal.save_lab(replace(labs[id], state=LabState.READY, network=network, nodes=nodes))
+                ops[id].phase = "done"
+                self._close(ops[id])
+
+            self._each(list(made), prove)
+            for op in ops.values():
+                self._starts.pop(op.id, None)
+        return [labs[id] for id in ids]
+
+    def _close(self, op: Operation) -> None:
+        self._mark(op, "finished")
+        op.finished_at = now()
+        self.journal.save_operation(op)
+        self._report(op)
+
     def _provision(self, op: Operation, lab: Lab, t: Template, generation: int) -> tuple[str, dict[str, NodeRef]]:
         """New network, new disks, new machines. Nothing is shared with any other lab or generation."""
         owner = f"lab-{lab.id}"
@@ -524,11 +601,17 @@ class Service:
         faults.at("machines")
         return net, {n: NodeRef(m.id, m.address or "") for n, m in machines.items()}
 
-    def _prove(self, op: Operation, lab: Lab, t: Template, nodes: dict[str, NodeRef]) -> None:
-        """Healthy, holding the template's data, and isolated. Anything less is a failure."""
+    def _prove(self, op: Operation, lab: Lab, t: Template, nodes: dict[str, NodeRef],
+               siblings: Mapping[str, tuple[Template, dict[str, NodeRef]]] | None = None) -> None:
+        """Healthy, holding the template's data, and isolated. Anything less is a failure.
+
+        siblings: the other labs made in the same batch. They are not ready yet, and must be out of reach all the same."""
         guest = self._guest(t, nodes)
         self._phase(op, "waiting for the cluster to be healthy")
         paths = self._forbidden(lab.id, guest, nodes)
+        # Each lab of a batch probes the way to every other one; the way back is the other lab's own probe.
+        agent = agent_of(nodes)
+        paths += [(f"lab {other}'s API", guest, agent, far["server"].address, 6443) for other, (_, far) in (siblings or {}).items()]
         probing: list[Future[dict[str, str]]] = []
 
         with ThreadPoolExecutor(1) as beside:  # a denial is a timeout, so it is waited for while the cluster is checked
@@ -583,18 +666,25 @@ class Service:
             raise NotIsolated("positive control failed: the agent cannot reach its own server, so a denial would prove nothing")
         seen = {"its own API": "reached"}
 
-        def probe(target: Way) -> str:
-            _, who, node, host, port = target
+        # A denial is a timeout, so all paths are tried at once: one command on each node tries all of that node's targets.
+        # Every other lab adds two paths; with one command per path, ten labs were already too many for a small pool.
+        groups: dict[tuple[int, str], list[Way]] = {}
+        for way in denied:
+            groups.setdefault((id(way[1]), way[2]), []).append(way)
+
+        def probe(ways: list[Way]) -> list[str]:
+            _, who, node, _, _ = ways[0]
             try:
-                return "REACHED" if who.reach(node, host, port) else "denied"
+                return ["REACHED" if open_ else "denied" for open_ in who.reach_many(node, [(host, port) for *_, host, port in ways])]
             except ProviderError as error:
                 if who is guest:
                     raise
-                return f"not tested: {error}"  # another lab's machine is down; that must not stop this one
+                return [f"not tested: {error}"] * len(ways)  # another lab's machine is down; that must not stop this one
 
-        # A denial is a timeout: one after the other they add up. Every other lab adds two paths, so the pool grows with them.
-        with ThreadPoolExecutor(min(64, max(8, len(denied)))) as pool:
-            seen |= dict(zip([what for what, *_ in denied], pool.map(probe, denied), strict=True))
+        with ThreadPoolExecutor(min(64, max(1, len(groups)))) as pool:
+            for ways, answers in zip(groups.values(), pool.map(probe, groups.values()), strict=True):
+                seen |= {way[0]: answer for way, answer in zip(ways, answers, strict=True)}
+        seen = {"its own API": "reached"} | {what: seen[what] for what, *_ in denied}
         open_ = [what for what, answer in seen.items() if answer == "REACHED"]
         if open_:
             raise NotIsolated(f"reached, and must not be: {', '.join(open_)}")

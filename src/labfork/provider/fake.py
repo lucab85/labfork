@@ -204,6 +204,9 @@ class FakeGuest:
         there = next((c for c in self.p.computers.values() if c.machine.address == host), None)
         return there.network == here.network if there else here.egress
 
+    def reach_many(self, node: str, targets: list[tuple[str, int]]) -> list[bool]:
+        return [self.reach(node, host, port) for host, port in targets]
+
     def exec(self, node: str, command: list[str], deadline: float) -> ExecResult:
         return self.p.exec(self.machines[node].id, command, deadline)
 

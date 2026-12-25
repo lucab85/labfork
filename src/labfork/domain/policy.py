@@ -26,7 +26,7 @@ class LimitReached(ValueError):
 
 class Policy(Strict):
     budget: Budget = Budget()
-    max_labs: int = Field(default=2, ge=1, le=16)
+    max_labs: int = Field(default=2, ge=1, le=64)
     max_total_memory_mib: int = Field(default=9216, ge=512)
     """Memory of all labs, plus the replacement a reset runs beside the old generation."""
     ttl_minutes: float = Field(default=240, gt=0)
