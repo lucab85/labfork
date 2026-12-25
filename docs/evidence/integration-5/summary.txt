@@ -1,0 +1,68 @@
+17:00:29Z PASS T01-doctor
+17:03:28Z PASS T02-create
+17:03:38Z PASS T06-second-capture-fails (exit 1, as it must)
+17:03:39Z PASS T06-nothing-published (exit 2, as it must)
+17:03:41Z PASS T06-only-the-source-is-left: 5
+17:04:43Z PASS T03-capture
+17:04:44Z PASS T03-two-points-and-the-warm-copy: 7
+17:04:46Z PASS T03-warm-already
+17:04:48Z PASS T06-disk-copy-fails (exit 1, as it must)
+17:04:50Z PASS T06-no-orphans: 7
+17:04:54Z PASS T08-crash-in-fork (exit 137, as it must)
+17:05:01Z PASS T08-reconcile
+17:05:03Z PASS T08-no-orphans: 7
+17:05:38Z PASS T04-fork-a
+17:06:37Z PASS T04-fork-b
+17:06:39Z PASS T09-third-lab-refused (exit 2, as it must)
+17:06:47Z PASS T04-b-changes
+17:07:04Z PASS B10-before-the-policy
+17:07:08Z PASS B10-policy
+17:07:35Z PASS B10-policy-is-enforced (exit 1, as it must)
+17:07:37Z PASS T05-break
+17:07:40Z PASS T05-seen-broken (exit 1, as it must)
+17:09:13Z PASS T07-reset-fails (exit 1, as it must)
+17:09:16Z PASS T07-old-generation-stays: 3
+17:10:48Z PASS T05-reset
+17:10:58Z PASS T05-a-at-baseline: True
+17:11:10Z PASS T05-b-healthy: True
+17:11:10Z PASS T05-b-keeps-its-work: False
+17:16:24Z PASS T08-crash-after-swap (exit 137, as it must)
+17:16:35Z PASS T08-reconcile-swap
+17:16:37Z PASS T08-two-labs-and-the-template: 17
+17:16:45Z PASS T05-second-reset-a-healthy
+17:17:07Z PASS T04-verify
+17:17:18Z PASS FR14-hibernate
+17:17:48Z PASS FR14-wake
+17:18:01Z PASS FR14-b-keeps-its-work: False
+17:18:08Z PASS T10-destroy
+17:18:10Z PASS T10-destroy-again
+17:18:12Z PASS T10-template-in-use-kept (exit 2, as it must)
+17:18:16Z PASS FR15-selector-break
+17:20:07Z PASS FR15-selector-seen: False/None
+17:21:05Z PASS FR15-selector-reset
+17:21:11Z PASS FR15-selector-restored: True
+17:21:21Z PASS FR15-dns-break
+17:22:28Z PASS FR15-dns-seen: False/None
+17:23:18Z PASS FR15-dns-reset
+17:23:26Z PASS FR15-dns-restored: True
+17:23:30Z PASS FR15-worker-break
+17:23:31Z PASS FR15-worker-seen: False/None
+17:24:18Z PASS FR15-worker-reset
+17:24:24Z PASS FR15-worker-restored: True
+17:24:26Z PASS FR15-data-break
+17:24:32Z PASS FR15-data-seen: True/False
+17:25:29Z PASS FR15-data-reset
+17:25:35Z PASS FR15-data-restored: True
+17:25:42Z PASS T10-destroy-a
+17:30:03Z PASS FR12-three-nodes-create
+17:31:21Z PASS FR12-three-nodes-capture
+17:32:13Z PASS FR12-three-nodes-fork
+17:32:32Z PASS FR12-three-nodes-verify
+17:32:42Z PASS FR12-three-nodes-destroy
+17:32:51Z PASS FR12-three-nodes-delete
+17:33:34Z PASS T09-short-lab
+17:33:41Z PASS T09-expired-removed
+17:33:43Z PASS T09-only-the-template-left: 7
+17:33:49Z PASS T10-teardown
+17:33:51Z PASS T10-nothing-left: 0
+17:33:51Z verdict: passed

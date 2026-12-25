@@ -61,6 +61,7 @@ Every operation that changes something takes one lock, held by the operating sys
 | lab deleting | deleting is finished |
 | template building | failed; its source is removed |
 | template capturing | its points are removed, its source is released and prepared again |
+| template ready, its paused copy incomplete | the rest of the copy is removed; forks work without it |
 | any resource of this journal that no lab or template refers to | removed |
 
 Resources are found by their labels at the provider (`owner`, `journal`, `for`, `generation`, `op`), not by memory of what was done. So a

@@ -1,0 +1,2 @@
+warning: couldn't attach to pod/before, falling back to streaming logs: unable to upgrade connection: container before not found in pod before_demo
+baseline

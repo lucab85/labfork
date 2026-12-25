@@ -1,0 +1,10 @@
+{
+  "lab": "b",
+  "template": "k3s-two-node-v1",
+  "state": "hibernated",
+  "generation": 1,
+  "nodes": {
+    "server": "10.64.0.7",
+    "agent": "10.64.0.6"
+  }
+}

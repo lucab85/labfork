@@ -1,0 +1,135 @@
+{
+  "report": "doctor",
+  "run": "1eca80967b",
+  "started": "2026-12-25T16:59:50.110009+00:00",
+  "finished": "2026-12-25T17:00:28.726575+00:00",
+  "real_provider": true,
+  "client": "macOS-27.3-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "start_mode": "memory",
+  "machine_memory_mib": 256,
+  "verdict": "go",
+  "checks": [
+    {
+      "check": "control API answers",
+      "status": "passed",
+      "seconds": 1.034,
+      "detail": "sdk 0.1.20, cluster build d9ad17fef3331ffd"
+    },
+    {
+      "check": "create network",
+      "status": "passed",
+      "seconds": 0.021,
+      "detail": "net_0a61c3393762631fdb9a"
+    },
+    {
+      "check": "create second network",
+      "status": "passed",
+      "seconds": 0.016,
+      "detail": "net_59680619623eedeeaaa7"
+    },
+    {
+      "check": "disk from pinned image",
+      "status": "passed",
+      "seconds": 7.672,
+      "detail": "dsk_96903272de15af97a1f8"
+    },
+    {
+      "check": "create machine",
+      "status": "passed",
+      "seconds": 10.214,
+      "detail": {
+        "id": "mch_9c98dbc719281affe4d0",
+        "address": "10.64.0.2"
+      }
+    },
+    {
+      "check": "exec: write memory token and disk sentinel",
+      "status": "passed",
+      "seconds": 0.121,
+      "detail": "6.18.66 aarch64"
+    },
+    {
+      "check": "capture point",
+      "status": "passed",
+      "seconds": 0.019,
+      "detail": "pnt_cc5516030e0e94402530"
+    },
+    {
+      "check": "point is ready",
+      "status": "passed",
+      "seconds": 0.558,
+      "detail": "pnt_cc5516030e0e94402530"
+    },
+    {
+      "check": "source changes after the capture",
+      "status": "passed",
+      "seconds": 0.383,
+      "detail": ""
+    },
+    {
+      "check": "fork into the same network",
+      "status": "passed",
+      "seconds": 2.467,
+      "detail": {
+        "id": "mch_0008e3fb4130dc6b34f4",
+        "address": "10.64.0.3"
+      }
+    },
+    {
+      "check": "fork into another network",
+      "status": "passed",
+      "seconds": 2.453,
+      "detail": {
+        "id": "mch_371668f5fc817d26309e",
+        "address": "10.64.0.4"
+      }
+    },
+    {
+      "check": "forks carry the state of the capture (memory start)",
+      "status": "passed",
+      "seconds": 0.83,
+      "detail": {
+        "memory": "restored in both forks",
+        "disk": "restored in both forks"
+      }
+    },
+    {
+      "check": "each machine has its own address",
+      "status": "passed",
+      "seconds": 0.0,
+      "detail": {
+        "doctor-1eca80967b-source": "10.64.0.2",
+        "doctor-1eca80967b-inside": "10.64.0.3",
+        "doctor-1eca80967b-outside": "10.64.0.4"
+      }
+    },
+    {
+      "check": "networks isolate, against a positive control",
+      "status": "passed",
+      "seconds": 3.214,
+      "detail": {
+        "same network": "reached",
+        "other network": "denied (exit 1)"
+      }
+    },
+    {
+      "check": "egress is denied by default",
+      "status": "passed",
+      "seconds": 3.194,
+      "detail": "denied by default, reached once allowed"
+    },
+    {
+      "check": "cleanup leaves nothing",
+      "status": "passed",
+      "seconds": 6.416,
+      "detail": {
+        "disk": 3,
+        "machine": 3,
+        "network": 2,
+        "point": 1
+      }
+    }
+  ],
+  "left_behind": []
+}

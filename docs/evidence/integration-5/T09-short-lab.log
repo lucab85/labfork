@@ -1,0 +1,14 @@
+lab fork short: copying disks
+lab fork short: starting machines
+lab fork short: waiting for the cluster to be healthy
+lab fork short: checking isolation
+{
+  "lab": "short",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 1,
+  "nodes": {
+    "server": "10.64.0.5",
+    "agent": "10.64.0.4"
+  }
+}

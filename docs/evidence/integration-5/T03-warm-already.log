@@ -1,0 +1,4 @@
+{
+  "template": "k3s-two-node",
+  "warm": true
+}

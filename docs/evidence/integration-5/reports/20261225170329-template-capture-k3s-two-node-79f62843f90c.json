@@ -1,0 +1,21 @@
+{
+  "id": "79f62843f90c",
+  "kind": "template capture",
+  "target": "k3s-two-node",
+  "phase": "failed",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-25T17:03:29.790+00:00",
+  "finished_at": "2026-12-25T17:03:38.218+00:00",
+  "error": "InjectedFault: injected fault at capture.agent",
+  "timings": {
+    "held": 6.677,
+    "finished": 8.427
+  },
+  "result": {
+    "template": "k3s-two-node-v1",
+    "left_behind": []
+  },
+  "real_provider": true,
+  "slow": 3.0
+}

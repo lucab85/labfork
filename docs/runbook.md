@@ -7,6 +7,8 @@
 | a command was interrupted | Nothing, or `labfork cleanup`: the next command undoes it |
 | `reset failed, generation N stays` | The old lab is untouched. The report in `$LABFORK_STATE/reports` has the end of each node's K3s log |
 | forks of an old template never become healthy | It was captured before ADR-004: `labfork template create` and `capture` again |
+| forks became slower, or the host restarted | `labfork template warm k3s-two-node`: it answers whether the template is in the host's memory (ADR-005) |
+| a paused machine that belongs to no lab | It keeps the template in memory. `LABFORK_KEEP_WARM=0` and `labfork cleanup` remove it |
 | `lab status` says not healthy | `why` names the first check that failed. `labfork lab exec NAME -- tail -50 /var/log/k3s.log` |
 | a lab is `deleting` and stays so | `labfork cleanup` tries again and names what will not go |
 | the state directory is lost | `labfork cleanup --strays` lists everything labelled `owner=labfork`; with `--yes` it removes it, whoever's it is |
@@ -17,7 +19,7 @@ Expired labs go when `labfork cleanup` runs. Put it in cron or a timer: LabFork 
 
 ## Break it on purpose
 `LABFORK_FAULT=fail:STEP` makes a step fail, `LABFORK_FAULT=crash:STEP` ends the process there without any cleanup. Steps:
-`capture.<node>`, `capture.publish`, `copy.<node>-boot`, `machines`, `fork.verify`, `reset.verify`, `reset.verified`, `reset.swapped`, `destroy`.
+`capture.<node>`, `capture.publish`, `copy.<node>-boot`, `warm.<node>`, `machines`, `fork.verify`, `reset.verify`, `reset.verified`, `reset.swapped`, `destroy`.
 
 ## Hosts that were used
 - 1 GB x86-64 cloud VM: `scripts/small-host/`. Enough for `doctor`, not for K3s.

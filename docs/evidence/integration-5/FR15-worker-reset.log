@@ -1,0 +1,15 @@
+lab reset a: copying disks
+lab reset a: starting machines
+lab reset a: waiting for the cluster to be healthy
+lab reset a: checking isolation
+lab reset a: removing generation 7
+{
+  "lab": "a",
+  "template": "k3s-two-node-v1",
+  "state": "ready",
+  "generation": 8,
+  "nodes": {
+    "server": "10.64.0.7",
+    "agent": "10.64.0.6"
+  }
+}

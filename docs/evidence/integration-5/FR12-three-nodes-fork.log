@@ -1,0 +1,15 @@
+lab fork three: copying disks
+lab fork three: starting machines
+lab fork three: waiting for the cluster to be healthy
+lab fork three: checking isolation
+{
+  "lab": "three",
+  "template": "k3s-three-node-v1",
+  "state": "ready",
+  "generation": 1,
+  "nodes": {
+    "server": "10.64.0.8",
+    "agent": "10.64.0.7",
+    "agent2": "10.64.0.9"
+  }
+}
