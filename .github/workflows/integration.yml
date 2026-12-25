@@ -1,0 +1,27 @@
+# Real runs on a Virtax cluster. Opt-in, by hand, and only on a runner that sits on a Virtax host (label labfork-virtax).
+# The runner has VIRTAX_API and VIRTAX_API_KEY in its own environment: neither GitHub nor this repository knows them.
+name: integration
+on:
+  workflow_dispatch:
+    inputs:
+      architecture: {type: choice, options: [arm64, x86-64], default: arm64}
+      slow: {description: "Stretch every deadline by this factor", default: "3"}
+permissions: {contents: read}
+concurrency: {group: integration}
+jobs:
+  real:
+    runs-on: [self-hosted, labfork-virtax]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: false}
+      - run: uv sync --locked
+      - run: scripts/integration.sh "$ARCH" evidence
+        env: {ARCH: "${{ inputs.architecture }}", LABFORK_SLOW: "${{ inputs.slow }}"}
+      - if: always()
+        run: cat evidence/summary.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: {name: integration-evidence, path: evidence}

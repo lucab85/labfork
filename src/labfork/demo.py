@@ -7,10 +7,14 @@ import statistics
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from .orchestrator.service import Service
+
+
+tell = partial(print, flush=True)
 
 
 class Wrong(RuntimeError):
@@ -18,7 +22,7 @@ class Wrong(RuntimeError):
 
 
 def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[str, str] = ("demo-a", "demo-b"),
-         keep: bool = False, say: Callable[[str], None] = print) -> dict[str, Any]:
+         keep: bool = False, say: Callable[[str], None] = tell) -> dict[str, Any]:
     """Fork two labs, change B, break A, reset A, and prove that A is back and B did not notice."""
     a, b = names
     steps: list[dict[str, Any]] = []
@@ -85,7 +89,7 @@ def demo(s: Service, template: str, scenario: str = "deployment", names: tuple[s
     return report
 
 
-def bench(s: Service, template: str, times: int, out: Path, environment: str, say: Callable[[str], None] = print) -> dict[str, Any]:
+def bench(s: Service, template: str, times: int, out: Path, environment: str, say: Callable[[str], None] = tell) -> dict[str, Any]:
     """Fork, reset and destroy one lab `times` times. Every attempt is in the CSV, failures too."""
     rows: list[dict[str, Any]] = []
     name = "bench"

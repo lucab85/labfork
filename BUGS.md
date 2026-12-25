@@ -5,15 +5,18 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 
 | ID | Where | Summary | Status |
 | - | - | - | - |
-| B01 | Virtax 0.1.20 on nested arm64 (Apple M4) | No machine starts: `KVM_RUN` fails with `ENOSYS` | Worked around; reported as [virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
-| B02 | Apple Hypervisor, macOS 27.3 | Starting a machine from a point kills the whole outer VM | **Open.** Avoided with disk start mode. Apple's; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
-| B03 | virtax-install 0.1.20 | `up` fails when the ssh configuration has a ControlMaster open | Worked around; reported as [virtax #2032](https://github.com/boxd-sh/virtax/issues/2032) |
-| B04 | Virtax 0.1.20 | A crash-looping machine shows no reason | Reported as [virtax #2031](https://github.com/boxd-sh/virtax/issues/2031) |
-| B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; not yet seen working through a K3s exit |
+| B01 | Virtax 0.1.20 on nested arm64 (Apple M4) | No machine starts: `KVM_RUN` fails with `ENOSYS` | Worked around; reported as [virtax #2030](https://github.com/boxd-sh/virtax/issues/2030), confirmed there and fixed for 0.1.21 |
+| B02 | Apple Hypervisor, macOS 27.3 | Starting a machine from a point kills the whole outer VM | **Open.** Avoided with an emulated host, where forks from memory work. Apple's; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
+| B03 | virtax-install 0.1.20 | `up` fails when the ssh configuration has a ControlMaster open | Worked around; reported as [virtax #2032](https://github.com/boxd-sh/virtax/issues/2032), confirmed there and fixed for 0.1.21 |
+| B04 | Virtax 0.1.20 | A crash-looping machine shows no reason | Reported as [virtax #2031](https://github.com/boxd-sh/virtax/issues/2031), confirmed there; the main part is fixed for 0.1.21 |
+| B05 | LabFork node boot | K3s was the machine's main command, so its exit ended the machine and hid the log | Fixed with a supervisor loop; seen working through K3s exits in forks (`probe-k3s-arm64-memory.json`) |
 | B06 | Nested arm64 on Apple M4 | Guest memory is up to about 1,400 times slower until it has been walked | **Open.** Partly avoided; cause below the worker suspected, not proven; noted in a [comment on virtax #2030](https://github.com/boxd-sh/virtax/issues/2030) |
 | B07 | K3s v1.37.4 with new node addresses | K3s ends itself, the agent with exit code 0, until the new addresses are known | Expected behaviour; handled by restarting after any exit (ADR-002) |
-| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | Memory pressure, confirmed by the journals; avoided by not using such hosts. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043) |
+| B08 | Virtax 0.1.20 on a 1 GB x86-64 VM (Oracle E2.1.Micro) | Install succeeds, then the whole host stops answering with no machine running | Memory pressure, confirmed by the journals; avoided by not using such hosts. Reported as [virtax #2043](https://github.com/boxd-sh/virtax/issues/2043); a memory check and documented minimum are planned |
 | B09 | Oracle kernel 7.0.0-1020 on a 1 GB VM | Kexec HandOver keeps 490 of 952 MiB from kernel allocations; Virtax stalls or is killed with hundreds of MiB "available" | Fixed on the host with `kho=off`. Not a Virtax bug |
+| B10 | K3s v1.37.4 in a fork | The network policy controller ends K3s for ever, because no interface has the node's old address | Fixed with `--disable-network-policy`. K3s behaviour |
+| B11 | LabFork, check pods | `wget`'s retries on stderr came back with `kubectl logs` and changed the baseline checksum | Fixed: stderr is dropped |
+| B12 | LabFork, template create | Egress was taken away before K3s had pulled its own images: CoreDNS never started | Fixed: K3s's deployments must be available first, then egress goes, then the baseline is proved again offline |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
@@ -79,3 +82,11 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Not the cause of B08:** that was on kernel 6.17, which does not turn it on by default.
 - **Also needed there:** Oracle's image ends the FORWARD chain with REJECT, so machines have no egress until 10.64.0.0/10
   is let through (`doctor-x86-oracle-micro-memory-0-no-egress.json`).
+
+## B10: K3s ends for ever in a fork
+- **Seen (2026-12-25):** the fork's server logs `unable to initialize network policy controller: error getting node subnet: failed to
+  find interface with specified node ip` and ends, about every 40 s, never healthy (`probe-k3s-arm64-memory-1-FAILED.json`).
+- **Cause:** the controller looks for the interface that has the node's address *as recorded in the cluster*. A fork has a new one, and
+  K3s ends before it records it.
+- **Fix:** `--disable-network-policy`. With it, 3 of 3 forks of the next run became healthy.
+- **Price:** NetworkPolicy objects have no effect inside a lab. Labs are kept apart by Virtax's networks, not by this.

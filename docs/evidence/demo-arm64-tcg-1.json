@@ -1,0 +1,249 @@
+{
+  "report": "demo",
+  "started": "2026-12-25T01:02:17.279945+00:00",
+  "real_provider": true,
+  "provider": "sdk 0.1.20, cluster build d9ad17fef3331ffd",
+  "slow": 3.0,
+  "template": "k3s-two-node",
+  "scenario": "deployment",
+  "steps": [
+    {
+      "step": "fork demo-a",
+      "seconds": 174.9,
+      "detail": "server 10.64.0.3, agent 10.64.0.2"
+    },
+    {
+      "step": "fork demo-b",
+      "seconds": 211.6,
+      "detail": "server 10.64.0.5, agent 10.64.0.4"
+    },
+    {
+      "step": "demo-b: a learner writes their own work",
+      "seconds": 1.7
+    },
+    {
+      "step": "demo-a: break it (deployment)",
+      "seconds": 1.8,
+      "detail": "the workload's deployment is deleted"
+    },
+    {
+      "step": "demo-a: look",
+      "seconds": 7.3,
+      "detail": "the workload's deployment is gone"
+    },
+    {
+      "step": "demo-a: reset",
+      "seconds": 352.9,
+      "detail": "server 10.64.0.6, agent 10.64.0.7"
+    },
+    {
+      "step": "demo-a: is it back at the baseline?",
+      "seconds": 22.8,
+      "detail": "yes, healthy, checksum equal"
+    },
+    {
+      "step": "demo-b: is its work still there?",
+      "seconds": 20.3,
+      "detail": "yes, healthy, same machines"
+    },
+    {
+      "step": "both labs healthy and isolated, nothing unreferenced",
+      "seconds": 84.2
+    },
+    {
+      "step": "destroy demo-a",
+      "seconds": 6.3
+    },
+    {
+      "step": "destroy demo-b",
+      "seconds": 6.5
+    }
+  ],
+  "broken": {
+    "lab": "demo-a",
+    "template": "k3s-two-node-v2",
+    "state": "ready",
+    "generation": 1,
+    "error": "",
+    "expires_in_minutes": 233.5,
+    "nodes": {
+      "server": {
+        "address": "10.64.0.3",
+        "machine": "running"
+      },
+      "agent": {
+        "address": "10.64.0.2",
+        "machine": "running"
+      }
+    },
+    "healthy": false,
+    "why": "the workload's deployment is gone"
+  },
+  "demo-a": {
+    "lab": "demo-a",
+    "template": "k3s-two-node-v2",
+    "state": "ready",
+    "generation": 2,
+    "error": "",
+    "expires_in_minutes": 227.5,
+    "nodes": {
+      "server": {
+        "address": "10.64.0.6",
+        "machine": "running"
+      },
+      "agent": {
+        "address": "10.64.0.7",
+        "machine": "running"
+      }
+    },
+    "healthy": true,
+    "at_baseline": true,
+    "observed": {
+      "deployments": {
+        "web": {
+          "replicas": 1,
+          "images": [
+            "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+          ]
+        }
+      },
+      "page in the API": "baseline",
+      "answers": {
+        "agent": "baseline record-0001"
+      }
+    }
+  },
+  "demo-b": {
+    "lab": "demo-b",
+    "template": "k3s-two-node-v2",
+    "state": "ready",
+    "generation": 1,
+    "error": "",
+    "expires_in_minutes": 230.0,
+    "nodes": {
+      "server": {
+        "address": "10.64.0.5",
+        "machine": "running"
+      },
+      "agent": {
+        "address": "10.64.0.4",
+        "machine": "running"
+      }
+    },
+    "healthy": true,
+    "at_baseline": false,
+    "observed": {
+      "deployments": {
+        "web": {
+          "replicas": 1,
+          "images": [
+            "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+          ]
+        }
+      },
+      "page in the API": "work of demo-b",
+      "answers": {
+        "agent": "work of demo-b record-0001"
+      }
+    }
+  },
+  "verify": {
+    "labs": {
+      "demo-a": {
+        "lab": "demo-a",
+        "template": "k3s-two-node-v2",
+        "state": "ready",
+        "generation": 2,
+        "error": "",
+        "expires_in_minutes": 226.8,
+        "nodes": {
+          "server": {
+            "address": "10.64.0.6",
+            "machine": "running"
+          },
+          "agent": {
+            "address": "10.64.0.7",
+            "machine": "running"
+          }
+        },
+        "healthy": true,
+        "at_baseline": true,
+        "observed": {
+          "deployments": {
+            "web": {
+              "replicas": 1,
+              "images": [
+                "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+              ]
+            }
+          },
+          "page in the API": "baseline",
+          "answers": {
+            "agent": "baseline record-0001"
+          }
+        },
+        "isolation": {
+          "its own API": "reached",
+          "lab demo-b's API": "denied",
+          "from lab demo-b, this API": "denied",
+          "the provider's control API": "denied",
+          "cloud metadata from server": "denied",
+          "the internet from server": "denied",
+          "cloud metadata from agent": "denied",
+          "the internet from agent": "denied"
+        },
+        "verified": true
+      },
+      "demo-b": {
+        "lab": "demo-b",
+        "template": "k3s-two-node-v2",
+        "state": "ready",
+        "generation": 1,
+        "error": "",
+        "expires_in_minutes": 229.0,
+        "nodes": {
+          "server": {
+            "address": "10.64.0.5",
+            "machine": "running"
+          },
+          "agent": {
+            "address": "10.64.0.4",
+            "machine": "running"
+          }
+        },
+        "healthy": true,
+        "at_baseline": false,
+        "observed": {
+          "deployments": {
+            "web": {
+              "replicas": 1,
+              "images": [
+                "docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
+              ]
+            }
+          },
+          "page in the API": "work of demo-b",
+          "answers": {
+            "agent": "work of demo-b record-0001"
+          }
+        },
+        "isolation": {
+          "its own API": "reached",
+          "lab demo-a's API": "denied",
+          "from lab demo-a, this API": "denied",
+          "the provider's control API": "denied",
+          "cloud metadata from server": "denied",
+          "the internet from server": "denied",
+          "cloud metadata from agent": "denied",
+          "the internet from agent": "denied"
+        },
+        "verified": true
+      }
+    },
+    "unreferenced_resources": [],
+    "passed": true
+  },
+  "verdict": "passed",
+  "seconds": 891.9,
+  "finished": "2026-12-25T01:17:09.224667+00:00"
+}
