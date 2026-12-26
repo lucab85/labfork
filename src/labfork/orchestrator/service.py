@@ -278,8 +278,9 @@ class Service:
         boot = self.make_guest(self.p, manifest, t.architecture, {}, self.slow).boot
 
         def one(node: str) -> Machine:
+            # an image of more than 1 GiB took over 3 minutes to become a disk
             disk = self._make(op, owner, SOURCE, "disk", f"{node}-boot", lambda name, labels: self.p.create_boot_disk(
-                mirrored(manifest.image), t.architecture, name, labels, 600 * self.slow, shape[node].disk_gib))  # an image of 1 GiB took 3 min
+                mirrored(manifest.image), t.architecture, name, labels, 600 * self.slow, shape[node].disk_gib))
             return self._make(op, owner, SOURCE, "machine", node, lambda name, labels: self.p.create_machine(
                 name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,)),
                 lambda m: m.id)
