@@ -36,7 +36,7 @@ distribution has a command `k3s` that hands `kubectl`, `crictl` and `ctr` on, be
 | `k0s` | Alpine, the k0s program with a checksum (`k0s:` in the manifest) | k0s and what it starts in a cgroup, which is frozen for a capture; the API and etcd on `lab0`; workers join with a token | one controller |
 | `microshift` | MicroShift's own image (CentOS Stream, CRI-O, systemd) | as kubeadm; MicroShift is a unit of the image | one node; x86-64 only; no storage add-on (TopoLVM is moved away: it needs a volume group) |
 
-OpenShift or OKD with its full control plane is not a template and will not be one here: it needs Red Hat CoreOS
+OpenShift or OKD with its full control plane is not a template yet: it needs Red Hat CoreOS
 nodes of about 16 GiB each and an installer that owns the machines' boot. `microshift` is the OpenShift API that fits
 in a machine.
 
@@ -199,7 +199,8 @@ What these runs found:
 
 ## What was not
 
-- **OpenShift or OKD with its full control plane.** It needs Red Hat CoreOS nodes and about 16 GiB each; not tried.
+- **OpenShift or OKD with its full control plane.** Not a template. OKD on one node
+  was installed and copied by hand, outside the engine: [experiments/openshift](../experiments/openshift/README.md). Red Hat's OpenShift was not tried.
   MicroShift is the OpenShift API that fits, and is a template now. Storage in it (TopoLVM) and a multi-node
   MicroShift were not tried.
 - **More than one controller with k0s.** K3s and kubeadm have templates of three servers (`k3s-ha`, `kubeadm-ha`).
