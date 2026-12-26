@@ -65,6 +65,11 @@ whether it is solved; `labfork exercise test` proves the validator in a new lab.
 nodes (three servers, two agents) was ready in 5.0 s, one run. [docs/templates.md](docs/templates.md) has the formats,
 what was tested and what was not.
 
+A template is not only K3s. `distribution:` in a manifest picks kubeadm (the kind project's node image, one or three
+control planes), k0s, or MicroShift, which has the OpenShift API in one node. On the cloud machine their forks were
+ready in 12 to 17 s (kubeadm, three nodes), 9.4 s (kubeadm, three control planes), 6.5 s (k0s, three nodes) and
+15.5 s (MicroShift), one or two runs each. A fork, a reset and the health check are the same code for all of them.
+
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
 prove only LabFork's own logic. The real run is `scripts/integration.sh`, with steps made to fail and the process killed on

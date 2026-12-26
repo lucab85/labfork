@@ -312,6 +312,9 @@ def test_a_resource_that_will_not_go_is_reported_and_tried_again(ready):
     with pytest.raises(ProviderError, match=lab.network):
         ready.s.lab_destroy("a")
     assert ready.s.journal.lab("a").state == LabState.DELETING
+    # it blocks no other command: with a full pool, the delete of a template is what lets the stuck machine go
+    assert ready.s.lab_fork("b", "k3s-two-node").state == LabState.READY
+    assert ready.s.journal.lab("a").state == LabState.DELETING
     ready.p.fail_on.remove(stuck)
     ready.s.reconcile()
     assert ready.owned(**{"for": "lab-a"}) == []
