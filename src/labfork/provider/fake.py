@@ -35,6 +35,7 @@ class FakeProvider:
         self.unanswered: Counter[str] = Counter()
         """Kind to how many creations are done but not answered."""
         self.free_mib = 1 << 20
+        self.pool_mib: int | None = None
         self._count = 0
 
     def _make(self, kind: str, name: str, labels: Labels) -> str:
@@ -132,6 +133,9 @@ class FakeProvider:
 
     def free_memory_mib(self) -> int:
         return self.free_mib
+
+    def pool_room_mib(self) -> int | None:
+        return self.pool_mib
 
     def stop(self, machine: str, deadline: float) -> None:
         self._phase(machine, "stopped")

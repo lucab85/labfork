@@ -166,14 +166,33 @@ class VirtaxProvider:
         workers = [m for m in self.client.cluster.nodes().members if isinstance(m, virtax.Worker)]
         return max((w.memory_total - (w.memory_in_use or 0)) // virtax.MiB for w in workers) if workers else 0
 
+    def pool_room_mib(self) -> int | None:
+        """Virtax keeps a share of the pool for what is new. With less than that free, a disk that exists gets no more room
+        and its machine waits, in phase running, until points or disks are removed (boxd-sh/virtax#2210)."""
+        pool = self.client.cluster.pool()
+        if not pool.volumes:
+            return None
+        return (sum(v.size - v.used for v in pool.volumes) - pool.reserve) // virtax.MiB
+
+    def _waiting(self, machine: str) -> str:
+        """Why the provider says a machine is not as wanted, for the end of a message; empty if it does not say."""
+        try:
+            why = self.client.machine.get(machine).waiting
+        except Exception:  # noqa: BLE001 - a reason is a help, not a need
+            return ""
+        return f" ({why})" if why else ""
+
     # -- ending ---------------------------------------------------------------
 
     def stop(self, machine: str, deadline: float) -> None:
         self.client.machine.stop(machine, force=True)
-        self._until(
-            lambda: True if self.client.machine.get(machine).phase == "stopped" else None,
-            deadline, f"machine {machine} to stop",
-        )
+        try:
+            self._until(
+                lambda: True if self.client.machine.get(machine).phase == "stopped" else None,
+                deadline, f"machine {machine} to stop",
+            )
+        except DeadlineExceeded as error:
+            raise DeadlineExceeded(f"{error}{self._waiting(machine)}") from None
 
     def remove(self, resource: Resource) -> None:
         group = {

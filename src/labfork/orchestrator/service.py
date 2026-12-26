@@ -192,8 +192,13 @@ class Service:
                     self.journal.save_lab(replace(lab, state=LabState.READY, error="interrupted while resetting; nothing was replaced"))
                     did.append(f"lab {lab.id}: interrupted while resetting, generation {lab.generation} stays")
                 case LabState.DELETING:
-                    self._finish_destroy(lab)
-                    did.append(f"lab {lab.id}: finished deleting")
+                    try:
+                        self._finish_destroy(lab)
+                        did.append(f"lab {lab.id}: finished deleting")
+                    except ProviderError as error:
+                        # It stays DELETING and the next operation tries again. It must not stand in the way of that operation:
+                        # a machine that waits for room in the pool cannot stop until a template is deleted.
+                        did.append(f"lab {lab.id}: NOT deleted yet: {error}")
         wanted = self._wanted()
         found = {(r.labels["for"], r.labels["generation"])
                  for r in self.p.inventory({"owner": "labfork", "journal": self.journal.id})}
@@ -210,8 +215,11 @@ class Service:
 
     # -- capacity -------------------------------------------------------------
 
-    def _room(self, more_mib: int, new_lab: bool, count: int = 1) -> None:
-        """more_mib is for one lab; count labs are asked for at once."""
+    def _room(self, more_mib: int, new_lab: bool, count: int = 1, pool_mib: int = 0) -> None:
+        """more_mib is for one lab; count labs are asked for at once. pool_mib: what they will write to the storage pool, about."""
+        if pool_mib and (room := self.p.pool_room_mib()) is not None and room < pool_mib * count:
+            raise LimitReached(f"the storage pool has room for {max(room, 0)} MiB before machines that exist must wait, and about "
+                               f"{pool_mib * count} are needed: delete templates that are not used (labfork template prune)")
         labs = [lab for lab in self.journal.labs() if lab.exists]
         if new_lab and len(labs) + count > self.policy.max_labs:
             asked = f" and {count} are asked" if count > 1 else ""
@@ -255,7 +263,8 @@ class Service:
             return {"would create": manifest.name, "nodes": len(manifest.nodes), "memory_mib": manifest.memory_mib,
                     "egress": "during bootstrap only"}
         with self._exclusive():
-            self._room(manifest.memory_mib, new_lab=False)
+            # a point keeps its machine's memory and what the machine wrote to its disk: about a GiB a node, as measured
+            self._room(manifest.memory_mib, new_lab=False, pool_mib=manifest.memory_mib + 1024 * len(manifest.nodes))
             version = self.journal.next_version(manifest.name)
             t = Template(f"{manifest.name}-v{version}", manifest.name, version, TemplateState.BUILDING,
                          manifest.model_dump(mode="json"), fixture, architecture, created_at=now(),
@@ -488,7 +497,7 @@ class Service:
             before = self.journal.lab(id)
             if before and before.exists:
                 raise Refused(f"lab {id} exists and is {before.state}")
-            self._room(self._manifest(t).memory_mib, new_lab=True)
+            self._room(self._manifest(t).memory_mib, new_lab=True, pool_mib=512 * len(t.points))
             return t, before.generation + 1 if before else 1
 
         if dry_run:
@@ -534,7 +543,7 @@ class Service:
                 if before and before.exists:
                     raise Refused(f"lab {id} exists and is {before.state}")
                 generations[id] = before.generation + 1 if before else 1
-            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids))
+            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids), pool_mib=512 * len(t.points))
             ops: dict[str, Operation] = {}
             labs: dict[str, Lab] = {}
             for id in ids:  # every record exists before anything is made

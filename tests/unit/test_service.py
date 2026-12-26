@@ -245,6 +245,9 @@ def test_t09_limits_refuse_before_anything_is_made(tmp_path):
     w.p.free_mib = 100
     with pytest.raises(LimitReached, match="100 MiB free"):
         w.s.lab_reset("a")
+    w.p.free_mib, w.p.pool_mib = 1 << 20, 300
+    with pytest.raises(LimitReached, match="storage pool has room for 300 MiB"):
+        w.s.lab_fork("b", "k3s-two-node")
     assert w.p._count == count
 
 
