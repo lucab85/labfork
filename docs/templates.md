@@ -132,6 +132,7 @@ Same host, branch `more-templates`. One run each unless it says more.
 | kubeadm, Kubernetes v1.37.0, in one Virtax machine, by hand | node Ready; a copy started from a point on another address was healthy after 5.5 s (`distro-kubeadm.log`, `experiments/distros`) |
 | k0s v1.37.4 in one Virtax machine, by hand | did not work in six runs (`distro-k0s.log`) |
 | Six more course exercises (private repository) | all proved; one needed a change of its validator, one found the second fault below |
+| Integration checks of the engine on this branch, after the changes below | 71 of 71 passed (`integration-summary-more-templates.txt`) |
 
 Three more things these tests found:
 
