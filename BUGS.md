@@ -167,6 +167,8 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Seen (2026-12-26):** OKD on one `efi` machine, Virtax 0.1.21. The copy was healthy for a moment, then its API came and went.
 - **Cause:** Virtax's. The copy's kernel showed two cards with one address and 16 queues; what arrived on the second was lost.
 - **Proof:** a small `efi` machine, 64 new connections: the original lost 0, its copy lost 31. On 0.1.22 the copy has one card, 8 queues, and lost 0.
+- **Not proved:** that this alone made the OKD copy ill. That copy also ran on the wrong disk (our experiment's fault: a copy of the
+  machine's live disk, not of the point's frozen one; 0.1.22 refuses it). The small probe did not depend on the disk's content.
 - **Status:** fixed in 0.1.22. LabFork's templates start a kernel directly, not through `efi`, and never showed it.
 
 ## B24: the cleaner of a disk's log fails on the same segments for ever
