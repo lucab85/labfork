@@ -1,0 +1,18 @@
+schema_version: 1
+name: kubeadm-three-node
+# Kubernetes v1.37.0 as kubeadm installs it: the kind project's node image (kubelet, kubeadm, containerd 2.3, systemd)
+image: docker.io/kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+distribution: kubeadm
+workload:
+  manifest: fixtures/demo.yaml
+  # busybox 1.37
+  image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+lab_egress: none
+# One control plane, tainted as kubeadm leaves it, and two workers. Together they are the default budget.
+nodes:
+  - { name: server, role: server, cpus: 2, memory_mib: 3072 }
+  - { name: agent, role: agent, cpus: 2, memory_mib: 1536 }
+  - { name: agent2, role: agent, cpus: 2, memory_mib: 1536 }
+readiness:
+  expected_nodes: 3
+  timeout_seconds: 600

@@ -245,7 +245,7 @@ class Service:
     def template_create(self, path: Path, architecture: str, key: str | None = None, dry_run: bool = False) -> Template | dict[str, Any]:
         manifest = manifests.load(path)
         manifest.check_budget(self.policy.budget)
-        if architecture not in manifest.k3s.sha256:
+        if manifest.k3s and architecture not in manifest.k3s.sha256:
             raise Refused(f"{manifest.name} has no K3s checksum for {architecture}")
         fixture = manifests.fixture(path, manifest)
         if done := self._repeated(key, "template create", manifest.name):
@@ -258,7 +258,8 @@ class Service:
             version = self.journal.next_version(manifest.name)
             t = Template(f"{manifest.name}-v{version}", manifest.name, version, TemplateState.BUILDING,
                          manifest.model_dump(mode="json"), fixture, architecture, created_at=now(),
-                         versions={"k3s": manifest.k3s.version, "image": manifest.image, "provider": self.p.version()})
+                         versions={"k3s": manifest.k3s.version if manifest.k3s else manifest.distribution, "image": manifest.image,
+                                   "provider": self.p.version()})
             with self._operation("template create", manifest.name, key) as op:
                 op.result["template"] = t.id
                 self.journal.save_template(t)

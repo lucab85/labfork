@@ -177,13 +177,13 @@ def with_provider(args: argparse.Namespace) -> int:
             return run_doctor(provider, args)
         if args.command == "cleanup" and args.strays:
             return strays(provider, args.yes)
-        from .k3s import K3sGuest
+        from .k3s import guest_for
         from .orchestrator.service import Service
         from .store.journal import Journal
 
         journal = Journal(STATE)
         try:
-            service = Service(provider, journal, Policy.from_env(), K3sGuest, say=lambda line: print(line, file=sys.stderr))
+            service = Service(provider, journal, Policy.from_env(), guest_for, say=lambda line: print(line, file=sys.stderr))
             return dispatch(service, args)
         finally:
             journal.close()

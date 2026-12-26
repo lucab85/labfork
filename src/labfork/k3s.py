@@ -82,7 +82,7 @@ class K3sGuest:
     def install(self) -> None:
         """Checksum-verified K3s and LabFork's supervisor on every node. Needs egress."""
         token, k3s = secrets.token_hex(16), self.manifest.k3s
-        if self.architecture not in k3s.sha256:
+        if k3s is None or self.architecture not in k3s.sha256:
             raise ProviderError(f"the template has no K3s checksum for {self.architecture}")
         url = f"https://github.com/k3s-io/k3s/releases/download/{quote(k3s.version)}/{ASSET[self.architecture]}"
         roles = {n.name: n.role for n in self.manifest.nodes}
@@ -350,3 +350,12 @@ class K3sGuest:
                 return f"{type(error).__name__}: {error}"
             return re.sub(r"(?i)(token|password|bearer)([=: ]+)\S+", r"\1\2[removed]", text)[-3500:]
         return self.each(one)
+
+
+def guest_for(provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> K3sGuest:
+    """The guest code for a manifest's distribution."""
+    if manifest.distribution == "kubeadm":
+        from .kubeadm import KubeadmGuest
+
+        return KubeadmGuest(provider, manifest, architecture, machines, slow)
+    return K3sGuest(provider, manifest, architecture, machines, slow)

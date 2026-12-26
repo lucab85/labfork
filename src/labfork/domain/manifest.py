@@ -144,7 +144,10 @@ class Manifest(Strict):
     schema_version: Literal[1]
     name: Name
     image: Pinned
-    k3s: K3s
+    distribution: Literal["k3s", "kubeadm"] = "k3s"
+    """What runs Kubernetes on the nodes. `kubeadm` needs the kind project's node image (kindest/node), which carries the
+    kubelet, kubeadm and containerd of one Kubernetes version, and has one server."""
+    k3s: K3s | None = None
     bootstrap: Bootstrap = Bootstrap()
     addons: tuple[Addon, ...] = ()
     workload: Workload
@@ -156,6 +159,10 @@ class Manifest(Strict):
     @model_validator(mode="after")
     def consistent(self) -> Manifest:
         servers = [n for n in self.nodes if n.role == "server"]
+        if (self.distribution == "k3s") != (self.k3s is not None):
+            raise ValueError("k3s: is needed with distribution k3s, and only with it")
+        if self.distribution != "k3s" and len(servers) != 1:
+            raise ValueError(f"a {self.distribution} template has one server")
         if len(servers) not in (1, 3, 5):
             raise ValueError(f"one server, or three or five for a control plane that keeps its quorum, not {len(servers)}")
         if self.nodes[0].name != "server" or self.nodes[0].role != "server":
