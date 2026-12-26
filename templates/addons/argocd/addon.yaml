@@ -21,6 +21,6 @@ ready:
     equals: "1"
     within_seconds: 600
   - name: the Application kind is served
-    kubectl: get crd applications.argoproj.io -o jsonpath={.status.conditions[?(@.type=="Established")].status}
+    sh: k3s kubectl get crd applications.argoproj.io -o jsonpath='{.status.conditions[?(@.type=="Established")].status}'
     equals: "True"
     within_seconds: 120
