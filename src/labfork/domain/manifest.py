@@ -41,6 +41,11 @@ class K3s(Strict):
     connection is refused at once, as in a kind cluster, and no NetworkPolicy is enforced."""
 
 
+class K0s(Strict):
+    version: Annotated[str, StringConstraints(pattern=r"^v\d+\.\d+\.\d+\+k0s\.\d+$")]
+    sha256: dict[Architecture, Sha256] = Field(min_length=1)
+
+
 class Node(Strict):
     name: Name
     role: Literal["server", "agent"]
@@ -144,11 +149,13 @@ class Manifest(Strict):
     schema_version: Literal[1]
     name: Name
     image: Pinned
-    distribution: Literal["k3s", "kubeadm", "microshift"] = "k3s"
+    distribution: Literal["k3s", "k0s", "kubeadm", "microshift"] = "k3s"
     """What runs Kubernetes on the nodes. `kubeadm` needs the kind project's node image (kindest/node), which carries the
     kubelet, kubeadm and containerd of one Kubernetes version, and has one server. `microshift` needs MicroShift's own
-    image and is one node: the server, which also runs the workload."""
+    image and is one node: the server, which also runs the workload. `k0s` runs on the image of the K3s templates,
+    with one controller that is a worker too."""
     k3s: K3s | None = None
+    k0s: K0s | None = None
     bootstrap: Bootstrap = Bootstrap()
     addons: tuple[Addon, ...] = ()
     workload: Workload
@@ -162,6 +169,8 @@ class Manifest(Strict):
         servers = [n for n in self.nodes if n.role == "server"]
         if (self.distribution == "k3s") != (self.k3s is not None):
             raise ValueError("k3s: is needed with distribution k3s, and only with it")
+        if (self.distribution == "k0s") != (self.k0s is not None):
+            raise ValueError("k0s: is needed with distribution k0s, and only with it")
         if self.distribution != "k3s" and len(servers) != 1:
             raise ValueError(f"a {self.distribution} template has one server")
         if len(servers) not in (1, 3, 5):
@@ -238,3 +247,5 @@ def fixture(path: Path, manifest: Manifest) -> str:
     """The workload's Kubernetes YAML, filled in. `path` is the template file."""
     text = (path.parent / manifest.workload.manifest).read_text()
     return re.sub(r"\bAGENT\b", manifest.workers[0], re.sub(r"\bIMAGE\b", manifest.workload.image, text))
+
+

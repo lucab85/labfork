@@ -361,6 +361,10 @@ class K3sGuest:
 
 def guest_for(provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> K3sGuest:
     """The guest code for a manifest's distribution."""
+    if manifest.distribution == "k0s":
+        from .k0s import K0sGuest
+
+        return K0sGuest(provider, manifest, architecture, machines, slow)
     if manifest.distribution != "k3s":
         from .kubeadm import KubeadmGuest, MicroShiftGuest
 

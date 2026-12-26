@@ -1,0 +1,26 @@
+schema_version: 1
+name: k0s-three-node
+# Alpine 3.25.1
+image: docker.io/library/alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+distribution: k0s
+# Kubernetes v1.37.4 as k0s runs it: etcd, containerd 2.3, kube-router, konnectivity
+k0s:
+  version: v1.37.4+k0s.0
+  sha256:
+    arm64: 852866515e79f82405b902f798b62eaac37fa694cc60a0add995a2094827740f
+    x86-64: db366ea4f8b0a36e1e55f64d76e5a42f2f33ac4c4e419e9811060ea420121cb4
+bootstrap:
+  packages: [iproute2, iptables, ip6tables, iptables-legacy, ca-certificates]
+workload:
+  manifest: fixtures/demo.yaml
+  # busybox 1.37
+  image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+lab_egress: none
+# One controller, which is a worker too, and two workers. Together they are the default budget.
+nodes:
+  - { name: server, role: server, cpus: 2, memory_mib: 3072 }
+  - { name: agent, role: agent, cpus: 2, memory_mib: 1536 }
+  - { name: agent2, role: agent, cpus: 2, memory_mib: 1536 }
+readiness:
+  expected_nodes: 3
+  timeout_seconds: 600

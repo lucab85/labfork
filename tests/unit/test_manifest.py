@@ -32,6 +32,7 @@ def test_the_shipped_templates_are_valid_and_within_budget(path):
     (lambda m: m["readiness"].update(expected_nodes=3), "must equal"),
     (lambda m: m.update(nodes=m["nodes"][:1]), "at least one agent"),
     (lambda m: m.update(distribution="kubeadm"), "only with it"),
+    (lambda m: (m.pop("k3s"), m.update(distribution="k0s")), "k0s: is needed"),
     (lambda m: (m.pop("k3s"), m.update(distribution="microshift")), "is one node"),
     (lambda m: m["k3s"].update(version="latest"), "pattern"),
     (lambda m: m["k3s"].update(sha256={}), "at least 1"),
@@ -61,5 +62,7 @@ def test_the_fixture_is_filled_in():
 def test_the_templates_of_other_distributions_are_valid() -> None:
     kubeadm = load(Path("templates/kubeadm-three-node.yaml"))
     assert kubeadm.distribution == "kubeadm" and kubeadm.k3s is None and kubeadm.workers == ("agent", "agent2")
+    k0s = load(Path("templates/k0s-three-node.yaml"))
+    assert k0s.distribution == "k0s" and k0s.k0s is not None and k0s.k3s is None
     microshift = load(Path("templates/microshift.yaml"))
     assert microshift.workers == ("server",) and "nodeName: server" in fixture(Path("templates/microshift.yaml"), microshift)
