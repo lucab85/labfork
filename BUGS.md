@@ -155,4 +155,5 @@ Raw evidence: `docs/evidence/virtax-report/`.
   "Operation not supported", with the legacy and with the nft back end. Istio's CNI agent needs both for its default rules.
 - **Workaround:** install the `cni` chart with `--set ambient.ipv6=false --set ambient.dnsCapture=false`. With them the pods are in
   the mesh: ztunnel's log shows the caller's identity, and an AuthorizationPolicy refuses a pod with another identity. Cilium 1.20.5 with Hubble needs no workaround.
-- **Status:** open, reported as https://github.com/boxd-sh/virtax/issues/2371.
+- **Status:** reported as https://github.com/boxd-sh/virtax/issues/2371 and confirmed. By the maintainers' answer 0.1.22 has the IPv6
+  policy routing (no `ambient.ipv6=false` from there on), and conntrack zones follow in the release after it. Not run here on 0.1.22.
