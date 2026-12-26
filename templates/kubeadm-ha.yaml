@@ -1,0 +1,20 @@
+schema_version: 1
+name: kubeadm-ha
+# Kubernetes v1.37.0 as kubeadm installs it: the kind project's node image (kubelet, kubeadm, containerd 2.3, systemd)
+image: docker.io/kindest/node@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+distribution: kubeadm
+workload:
+  manifest: fixtures/demo.yaml
+  # busybox 1.37
+  image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+lab_egress: none
+# A control plane of three servers, each a member of etcd, and one worker. The others join the first, on its address.
+# Needs LABFORK_BUDGET_NODES=4 LABFORK_BUDGET_CPUS=8 LABFORK_BUDGET_MEMORY_MIB=8192.
+nodes:
+  - { name: server, role: server, cpus: 2, memory_mib: 2048 }
+  - { name: server2, role: server, cpus: 2, memory_mib: 2048 }
+  - { name: server3, role: server, cpus: 2, memory_mib: 2048 }
+  - { name: agent, role: agent, cpus: 2, memory_mib: 1536 }
+readiness:
+  expected_nodes: 4
+  timeout_seconds: 900

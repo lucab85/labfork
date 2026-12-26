@@ -119,6 +119,7 @@ class KubeadmGuest(SystemdGuest):
     def install(self) -> None:
         """systemd and containerd up on every node, `kubeadm init` on the server, then the others join. Needs egress."""
         token = f"{secrets.token_hex(3)}.{secrets.token_hex(8)}"
+        key = secrets.token_hex(32)  # more servers fetch the control plane's certificates with it; kubeadm keeps them two hours
         self.each(self.prepare)
         self.each(lambda node: self.inside(node, "sysctl -qw net.ipv4.ip_forward=1"))
         version = self.sh("server", "kubeadm version -o short")
@@ -126,6 +127,7 @@ class KubeadmGuest(SystemdGuest):
         self.put("server", "/root/kubeadm.yaml", f"""apiVersion: kubeadm.k8s.io/v1beta4
 kind: InitConfiguration
 bootstrapTokens: [{{token: "{token}", ttl: 2h0m0s}}]
+certificateKey: "{key}"
 localAPIEndpoint: {{advertiseAddress: {me}}}
 nodeRegistration:
   name: server
@@ -139,15 +141,19 @@ apiServer: {{certSANs: [server, {me}, 127.0.0.1]}}
 networking: {{podSubnet: {POD_SUBNET}}}
 """.encode())
         log = "/var/log/kubeadm.log"
-        self.inside("server", f"kubeadm init --config /root/kubeadm.yaml --ignore-preflight-errors=all >{log} 2>&1 || "
+        self.inside("server", f"kubeadm init --config /root/kubeadm.yaml --upload-certs --ignore-preflight-errors=all >{log} 2>&1 || "
                               f"{{ grep -i '^error\\|\\[ERROR' {log} | tail -5; exit 1; }}", 420)
         # kind's own CNI: it routes each node's pod subnet through the node's address, which here is the one on lab0
         cni = f"sed 's#{{{{ .PodSubnet }}}}#{POD_SUBNET}#' /kind/manifests/default-cni.yaml"
         self.sh("server", f"{cni} | k3s kubectl apply -f - >/dev/null", 60)
 
+        servers = self.manifest.servers
+
         def join(node: str) -> None:
             if node == "server":
                 return
+            plane = (f'controlPlane:\n  localAPIEndpoint: {{advertiseAddress: {self.inner[node]}}}\n  certificateKey: "{key}"\n'
+                     if node in servers else "")
             self.put(node, "/root/kubeadm.yaml", f"""apiVersion: kubeadm.k8s.io/v1beta4
 kind: JoinConfiguration
 discovery:
@@ -155,11 +161,13 @@ discovery:
 nodeRegistration:
   name: {node}
   kubeletExtraArgs: [{{name: node-ip, value: {self.inner[node]}}}]
-""".encode())
+{plane}""".encode())
             self.inside(node, f"kubeadm join --config /root/kubeadm.yaml --ignore-preflight-errors=all >{log} 2>&1 || "
                               f"{{ grep -i '^error\\|\\[ERROR' {log} | tail -5; exit 1; }}", 300)
 
-        self.each(join)
+        for node in servers:  # etcd takes one new member at a time
+            join(node)
+        self.each(lambda node: None if node in servers else join(node))
 
 
 class MicroShiftGuest(SystemdGuest):

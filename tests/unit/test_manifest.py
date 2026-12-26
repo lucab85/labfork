@@ -62,6 +62,8 @@ def test_the_fixture_is_filled_in():
 def test_the_templates_of_other_distributions_are_valid() -> None:
     kubeadm = load(Path("templates/kubeadm-three-node.yaml"))
     assert kubeadm.distribution == "kubeadm" and kubeadm.k3s is None and kubeadm.workers == ("agent", "agent2")
+    ha = load(Path("templates/kubeadm-ha.yaml"))
+    assert ha.servers == ("server", "server2", "server3") and ha.workers == ("agent",)
     k0s = load(Path("templates/k0s-three-node.yaml"))
     assert k0s.distribution == "k0s" and k0s.k0s is not None and k0s.k3s is None
     microshift = load(Path("templates/microshift.yaml"))

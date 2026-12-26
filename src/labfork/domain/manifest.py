@@ -151,7 +151,7 @@ class Manifest(Strict):
     image: Pinned
     distribution: Literal["k3s", "k0s", "kubeadm", "microshift"] = "k3s"
     """What runs Kubernetes on the nodes. `kubeadm` needs the kind project's node image (kindest/node), which carries the
-    kubelet, kubeadm and containerd of one Kubernetes version, and has one server. `microshift` needs MicroShift's own
+    kubelet, kubeadm and containerd of one Kubernetes version; of three servers each is in etcd. `microshift` needs MicroShift's own
     image and is one node: the server, which also runs the workload. `k0s` runs on the image of the K3s templates,
     with one controller that is a worker too."""
     k3s: K3s | None = None
@@ -171,7 +171,7 @@ class Manifest(Strict):
             raise ValueError("k3s: is needed with distribution k3s, and only with it")
         if (self.distribution == "k0s") != (self.k0s is not None):
             raise ValueError("k0s: is needed with distribution k0s, and only with it")
-        if self.distribution != "k3s" and len(servers) != 1:
+        if self.distribution in ("k0s", "microshift") and len(servers) != 1:
             raise ValueError(f"a {self.distribution} template has one server")
         if len(servers) not in (1, 3, 5):
             raise ValueError(f"one server, or three or five for a control plane that keeps its quorum, not {len(servers)}")
