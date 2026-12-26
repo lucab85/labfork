@@ -173,8 +173,10 @@ class MicroShiftGuest(SystemdGuest):
         self.p.write_file(self.machines[node].id, "/etc/containers/registries.conf.d/labfork-mirror.conf", conf.encode(), 0o644)
 
     def _configure(self, node: str) -> None:
-        # the node's name and address as LabFork knows them; no storage driver: TopoLVM wants a volume group
-        self.sh(node, "mkdir -p /etc/microshift")
+        # the node's name and address as LabFork knows them. No TopoLVM: it wants a volume group and crash-loops without one;
+        # this build ships it as manifests of its own, which `storage.driver: none` does not stop.
+        self.sh(node, "mkdir -p /etc/microshift; d=/usr/lib/microshift; "
+                      "if [ -d $d/manifests.d/001-microshift-topolvm ]; then mv $d/manifests.d/001-microshift-topolvm $d/topolvm.off; fi")
         self.p.write_file(self.machines[node].id, "/etc/microshift/config.yaml", (
             f"node:\n  hostnameOverride: {node}\n  nodeIP: {self.inner[node]}\n"
             f"apiServer:\n  subjectAltNames: [{node}, {self.inner[node]}]\nstorage:\n  driver: none\n").encode(), 0o644)
