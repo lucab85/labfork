@@ -1,5 +1,5 @@
 title: Names do not resolve in the cluster
-source: Kubernetes Troubleshooting (CopyPasteLearn), the cluster DNS lesson
+source: An example on the demo workload of k3s-two-node
 task: |
   Pods can reach each other by IP address, but no name resolves: `web.demo.svc.cluster.local` gives
   "bad address".

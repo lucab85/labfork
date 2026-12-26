@@ -1,5 +1,5 @@
 title: A pod that never starts - the image cannot be pulled
-source: Kubernetes Troubleshooting (CopyPasteLearn), the ImagePullBackOff lesson
+source: An example on the demo workload of k3s-two-node
 task: |
   The new Deployment `shop` in namespace `demo` has no running pod.
 

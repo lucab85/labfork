@@ -1,5 +1,5 @@
 title: A Service that selects no pod
-source: Kubernetes Troubleshooting (CopyPasteLearn), the Service and endpoints lesson
+source: An example on the demo workload of k3s-two-node
 task: |
   The page of the `web` Deployment in namespace `demo` no longer answers through its Service.
   The pod is running and Ready.
