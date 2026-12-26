@@ -56,7 +56,14 @@ Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_FORK_WIDTH` (
 - **Isolation** is Virtax's network, tested on every fork and reset against a positive control: other labs, the template source, the
   control API, cloud metadata and the internet must be out of reach.
 - **Not for hostile tenants yet:** labs of one template share K3s's certificate authority and token. Only the network keeps them apart.
-- One server node, embedded SQLite, no ingress, no service load balancer.
+- The default template has one server node with embedded SQLite. No ingress, no service load balancer.
+
+## More than two nodes: templates, add-ons, exercises
+A template can have three servers with etcd, and add-ons that every fork then has running: Argo CD, Headlamp (a web
+UI), KWOK (simulated nodes), Ollama with a small model. An exercise puts a fault into a lab and a validator says
+whether it is solved; `labfork exercise test` proves the validator in a new lab. On the cloud machine a fork of five
+nodes (three servers, two agents) was ready in 5.0 s, one run. [docs/templates.md](docs/templates.md) has the formats,
+what was tested and what was not.
 
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
