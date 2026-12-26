@@ -1,0 +1,9 @@
+{
+  "lab": "t-microshift",
+  "template": "microshift-v3",
+  "state": "ready",
+  "generation": 4,
+  "nodes": {
+    "server": "10.64.0.2"
+  }
+}

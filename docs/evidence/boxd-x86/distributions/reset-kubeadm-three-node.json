@@ -1,0 +1,16 @@
+lab reset t-kubeadm-three-node: copying disks
+lab reset t-kubeadm-three-node: starting machines
+lab reset t-kubeadm-three-node: waiting for the cluster to be healthy
+lab reset t-kubeadm-three-node: checking isolation
+lab reset t-kubeadm-three-node: removing generation 1
+{
+  "lab": "t-kubeadm-three-node",
+  "template": "kubeadm-three-node-v3",
+  "state": "ready",
+  "generation": 2,
+  "nodes": {
+    "server": "10.64.0.5",
+    "agent": "10.64.0.6",
+    "agent2": "10.64.0.7"
+  }
+}

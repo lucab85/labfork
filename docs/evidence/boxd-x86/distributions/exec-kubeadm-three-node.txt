@@ -1,0 +1,19 @@
+NAME     STATUS   ROLES           AGE     VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION    CONTAINER-RUNTIME
+agent    Ready    <none>          2m28s   v1.37.0   172.31.255.2   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+agent2   Ready    <none>          2m27s   v1.37.0   172.31.255.3   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+server   Ready    control-plane   2m46s   v1.37.0   172.31.255.1   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+NAMESPACE     NAME                             READY   STATUS    RESTARTS   AGE     IP             NODE     NOMINATED NODE   READINESS GATES
+demo          web-59457fcd4-v2chp              1/1     Running   0          2m18s   10.244.1.2     agent    <none>           <none>
+kube-system   coredns-559f6c778d-2xrgh         1/1     Running   0          2m33s   10.244.0.2     server   <none>           <none>
+kube-system   coredns-559f6c778d-g9pfh         1/1     Running   0          2m33s   10.244.0.3     server   <none>           <none>
+kube-system   etcd-server                      1/1     Running   0          2m39s   172.31.255.1   server   <none>           <none>
+kube-system   kindnet-j4jfl                    1/1     Running   0          2m33s   172.31.255.1   server   <none>           <none>
+kube-system   kindnet-lb6vv                    1/1     Running   0          2m28s   172.31.255.2   agent    <none>           <none>
+kube-system   kindnet-zplf7                    1/1     Running   0          2m27s   172.31.255.3   agent2   <none>           <none>
+kube-system   kube-apiserver-server            1/1     Running   0          2m39s   172.31.255.1   server   <none>           <none>
+kube-system   kube-controller-manager-server   1/1     Running   0          2m39s   172.31.255.1   server   <none>           <none>
+kube-system   kube-proxy-56v5h                 1/1     Running   0          2m33s   172.31.255.1   server   <none>           <none>
+kube-system   kube-proxy-7cbhb                 1/1     Running   0          2m27s   172.31.255.3   agent2   <none>           <none>
+kube-system   kube-proxy-p7wkk                 1/1     Running   0          2m28s   172.31.255.2   agent    <none>           <none>
+kube-system   kube-scheduler-server            1/1     Running   0          2m39s   172.31.255.1   server   <none>           <none>
+0

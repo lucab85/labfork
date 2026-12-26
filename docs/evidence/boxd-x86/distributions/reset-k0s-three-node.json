@@ -1,0 +1,16 @@
+lab reset t-k0s-three-node: copying disks
+lab reset t-k0s-three-node: starting machines
+lab reset t-k0s-three-node: waiting for the cluster to be healthy
+lab reset t-k0s-three-node: checking isolation
+lab reset t-k0s-three-node: removing generation 1
+{
+  "lab": "t-k0s-three-node",
+  "template": "k0s-three-node-v1",
+  "state": "ready",
+  "generation": 2,
+  "nodes": {
+    "server": "10.64.0.5",
+    "agent": "10.64.0.6",
+    "agent2": "10.64.0.7"
+  }
+}

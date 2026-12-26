@@ -1,0 +1,11 @@
+{
+  "lab": "t-kubeadm-three-node",
+  "template": "kubeadm-three-node-v3",
+  "state": "ready",
+  "generation": 1,
+  "nodes": {
+    "server": "10.64.0.2",
+    "agent": "10.64.0.4",
+    "agent2": "10.64.0.3"
+  }
+}

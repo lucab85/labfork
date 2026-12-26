@@ -1,0 +1,14 @@
+lab reset t-microshift: copying disks
+lab reset t-microshift: starting machines
+lab reset t-microshift: waiting for the cluster to be healthy
+lab reset t-microshift: checking isolation
+lab reset t-microshift: removing generation 4
+{
+  "lab": "t-microshift",
+  "template": "microshift-v3",
+  "state": "ready",
+  "generation": 5,
+  "nodes": {
+    "server": "10.64.0.3"
+  }
+}

@@ -1,0 +1,13 @@
+NAME     STATUS   ROLES                         AGE   VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                      KERNEL-VERSION    CONTAINER-RUNTIME
+server   Ready    control-plane,master,worker   26m   v1.36.5   172.31.255.1   <none>        CentOS Stream 10 (Coughlan)   6.18.66 (amd64)   cri-o://1.36.8-202611041759.p2.g0d163d6.assembly.stream.el9
+NAMESPACE              NAME                                       READY   STATUS      RESTARTS   AGE   IP             NODE     NOMINATED NODE   READINESS GATES
+demo                   check-405ce1                               0/1     Completed   0          14s   10.42.0.11     server   <none>           <none>
+demo                   web-7d98f49bfb-6sd27                       1/1     Running     0          26m   10.42.0.6      server   <none>           <none>
+kube-kindnet           kube-kindnet-ds-w8xrw                      1/1     Running     0          26m   172.31.255.1   server   <none>           <none>
+kube-proxy             kube-proxy-7kvnm                           1/1     Running     0          26m   172.31.255.1   server   <none>           <none>
+kube-system            csi-snapshot-controller-5dc5674858-k8694   1/1     Running     0          26m   10.42.0.4      server   <none>           <none>
+openshift-dns          dns-default-4lhmt                          2/2     Running     0          24m   10.42.0.5      server   <none>           <none>
+openshift-dns          node-resolver-mrdcc                        1/1     Running     0          26m   172.31.255.1   server   <none>           <none>
+openshift-ingress      router-default-79dbcb8599-szdwz            2/2     Running     0          26m   10.42.0.2      server   <none>           <none>
+openshift-service-ca   service-ca-6b546fddb8-nbdmc                1/1     Running     0          26m   10.42.0.3      server   <none>           <none>
+/dev/vda         20G  3.9G   16G  20% /

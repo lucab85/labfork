@@ -103,7 +103,8 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Seen (2026-12-26):** after four templates on a 64 GiB pool, a fork hung for 40 min. The worker's journal: `no segment granted … the
   pool has 434 segments free and keeps 512 for what is new` (`docs/evidence/boxd-x86/templates/pool-full-worker.log`).
 - **Cause:** Virtax keeps half of the pool for new disks; a disk that exists gets no segment and its machine waits. Nothing in the API says so.
-- **Status:** boxd-sh/virtax#2210. Workaround: keep few templates; removing points frees room at once.
+- **Status:** boxd-sh/virtax#2210, confirmed by the maintainers: the next release keeps a quarter of a pool, not half, and says the
+  figures in the machine's `waiting`. LabFork reads `cluster.pool()` and refuses a build or a fork without room (B19).
 
 ## B15: a node's disk fills and the kubelet evicts every pod
 - **Seen (2026-12-26):** `k3s-ai` with Ollama and Open WebUI. Pods could not reach each other (timeouts), then `web` of the demo was gone.
@@ -124,3 +125,20 @@ Raw evidence: `docs/evidence/virtax-report/`.
 ## B18: one build of `k3s-kwok` in three stopped at 49 of 50 simulated pods
 - **Seen (2026-12-26):** `kwok: fifty simulated pods run: got '49'` after 300 s. The builds before and after it passed.
 - **Cause:** not known. **Status:** open.
+
+## B19: after the pool filled, LabFork refused every command, the one that frees room included
+- **Seen (2026-12-26):** four templates, eight points. A fork hung; its machine could not be stopped (`Conflict: the machine cannot do
+  this in the phase it is in`), so `lab destroy` failed. Every later command first tried to finish that delete and failed with it:
+  `template delete` too. The points had to be removed with the SDK.
+- **Cause:** ours. The reconcile step raised on a lab that it could not delete yet. And nothing checked the pool before a build.
+- **Fix:** such a lab stays `deleting` and blocks nothing; a build or a fork is refused when the pool has no room for it; a stop
+  that times out says the machine's `waiting`.
+
+## B20: k0s stops after a minute with "context canceled"
+- **Seen (2026-12-26):** six runs of `k0s controller --single` on Alpine in a machine.
+- **Cause:** k0s writes the kubelet's first kubeconfig under `/run/user/0`; without an init system the folder is not there. Not
+  Virtax's fault. **Fix:** the boot script makes it (`templates/node-boot-k0s.sh`).
+
+## B21: MicroShift's forks waited for pods that never start
+- **Seen (2026-12-26):** TopoLVM's pods crash-loop in the OKD build: no volume group. `storage.driver: none` did not stop them.
+- **Fix:** the driver moves TopoLVM's manifests away before the first start. Build 195 s (was 522), fork 15.5 s (was 29.2).

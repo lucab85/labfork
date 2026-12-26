@@ -1,0 +1,17 @@
+13:05:12 build kubeadm-three-node 1 40 s
+13:13:06 build kubeadm-three-node 0 267 s
+13:13:23 fork kubeadm-three-node 0 16.954378080 s
+13:13:41 reset kubeadm-three-node 0 16.568690013 s
+13:21:30 build microshift 1 181 s
+13:24:53 build kubeadm-three-node 0 203 s
+13:25:05 fork kubeadm-three-node 0 12.098331429 s
+13:25:23 reset kubeadm-three-node 0 15.428284460 s
+13:35:37 build microshift 0 522 s
+13:36:06 fork microshift 0 29.159120631 s
+13:36:49 reset microshift 0 39.887048693 s
+13:40:40 build microshift 0 195 s
+14:04:24 fork microshift 0 15.532584776 s
+14:04:41 reset microshift 0 15.934390121 s
+14:10:21 build k0s-three-node 0 137 s
+14:10:28 fork k0s-three-node 0 6.526718527 s
+14:10:37 reset k0s-three-node 0 7.594223340 s

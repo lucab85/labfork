@@ -1,0 +1,3 @@
+Two templates in the pool (k0s-three-node, microshift), then k3s-kwok and kubeadm-three-node built: 30.62 of 64 GiB used, 32 kept.
+$ labfork template create templates/k3s-three-node.yaml --architecture x86-64
+refused: the storage pool has room for 1408 MiB before machines that exist must wait, and about 7168 are needed: delete templates that are not used (labfork template prune)
