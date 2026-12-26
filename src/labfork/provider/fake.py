@@ -59,7 +59,9 @@ class FakeProvider:
         self._answer("network")
         return id
 
-    def create_boot_disk(self, image: str, architecture: str, name: str, labels: Labels, deadline: float) -> str:
+    def create_boot_disk(
+        self, image: str, architecture: str, name: str, labels: Labels, deadline: float, size_gib: int | None = None,
+    ) -> str:
         id = self._make("disk", name, labels)
         self.contents[id] = {}
         return id

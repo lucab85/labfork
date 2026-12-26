@@ -59,9 +59,14 @@ class VirtaxProvider:
     def create_network(self, name: str, labels: Labels) -> str:
         return str(self.client.network.create(name=name, labels=dict(labels)).id)
 
-    def create_boot_disk(self, image: str, architecture: str, name: str, labels: Labels, deadline: float) -> str:
+    def create_boot_disk(
+        self, image: str, architecture: str, name: str, labels: Labels, deadline: float, size_gib: int | None = None,
+    ) -> str:
         disk = self.client.disk.from_image(image, architecture=architecture, name=name, labels=dict(labels))  # type: ignore[arg-type]
-        return self._disk_ready(str(disk.id), deadline)
+        ready = self._disk_ready(str(disk.id), deadline)
+        if size_gib is not None and size_gib * virtax.GiB > self.client.disk.get(ready).size:
+            self.client.disk.grow(ready, size_gib * virtax.GiB)  # the guest's file system grows at its first boot
+        return ready
 
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,

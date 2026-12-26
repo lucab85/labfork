@@ -1,5 +1,5 @@
 # Open WebUI (the slim image: chat only, it never downloads a model), talking to the ollama add-on. No sign-in: a lab
-# has one user. On the agent, beside Ollama: with K3s, a server of 2 GiB has no room for it.
+# has one user. On the agent, beside Ollama. Its image is large: give that node a disk of 24 GiB (`disk_gib`).
 apiVersion: apps/v1
 kind: Deployment
 metadata: {name: open-webui}

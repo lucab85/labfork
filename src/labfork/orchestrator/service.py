@@ -278,7 +278,7 @@ class Service:
 
         def one(node: str) -> Machine:
             disk = self._make(op, owner, SOURCE, "disk", f"{node}-boot", lambda name, labels: self.p.create_boot_disk(
-                mirrored(manifest.image), t.architecture, name, labels, 180 * self.slow))
+                mirrored(manifest.image), t.architecture, name, labels, 180 * self.slow, shape[node].disk_gib))
             return self._make(op, owner, SOURCE, "machine", node, lambda name, labels: self.p.create_machine(
                 name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,)),
                 lambda m: m.id)

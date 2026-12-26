@@ -46,6 +46,8 @@ class Node(Strict):
     role: Literal["server", "agent"]
     cpus: int = Field(ge=1, le=8)
     memory_mib: int = Field(ge=512, le=16384, multiple_of=128)
+    # The boot disk is as large as the provider makes it (10 GiB on Virtax) unless this says more: large images need it.
+    disk_gib: int | None = Field(default=None, ge=10, le=64)
 
 
 class Bootstrap(Strict):

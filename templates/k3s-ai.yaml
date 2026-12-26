@@ -15,10 +15,11 @@ workload:
   # busybox 1.37
   image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
 lab_egress: none
-# The agent runs the model and Open WebUI: it has the memory and the CPUs.
+# The agent runs the model and Open WebUI: it has the memory, the CPUs and the disk. Their images do not fit in the
+# 10 GiB of a default disk: the kubelet then reports disk pressure and evicts every pod of the node.
 nodes:
   - { name: server, role: server, cpus: 2, memory_mib: 2048 }
-  - { name: agent, role: agent, cpus: 4, memory_mib: 4096 }
+  - { name: agent, role: agent, cpus: 4, memory_mib: 4096, disk_gib: 24 }
 readiness:
   expected_nodes: 2
   timeout_seconds: 900
