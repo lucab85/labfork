@@ -14,9 +14,7 @@ ready:
     matches: "true"
     within_seconds: 120
   - name: its pod reaches the model of ollama
-    sh: >-
-      k3s kubectl -n open-webui exec deploy/open-webui -- python3 -c
-      "import os, urllib.request; print(urllib.request.urlopen(os.environ['OLLAMA_BASE_URL'] + '/api/tags', timeout=10).read().decode())"
+    sh: k3s kubectl -n open-webui exec deploy/open-webui -- sh -c 'curl -sS -m 10 $OLLAMA_BASE_URL/api/tags 2>&1'
     matches: smollm2
     within_seconds: 180
   - name: the page needs no sign-in
