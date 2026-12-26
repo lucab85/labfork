@@ -10,7 +10,7 @@ workload:
 lab_egress: none
 # One node: MicroShift has no second node. No storage driver: its TopoLVM wants a volume group.
 nodes:
-  - { name: server, role: server, cpus: 4, memory_mib: 6144 }
+  - { name: server, role: server, cpus: 4, memory_mib: 6144, disk_gib: 20 }
 readiness:
   expected_nodes: 1
   timeout_seconds: 900
