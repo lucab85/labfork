@@ -13,7 +13,13 @@ ready:
     sh: wget -q -T 10 -O - http://172.31.255.1:30082/health
     matches: "true"
     within_seconds: 120
-  - name: it sees the model of ollama
-    sh: wget -q -T 20 -O - http://172.31.255.1:30082/ollama/api/tags
+  - name: its pod reaches the model of ollama
+    sh: >-
+      k3s kubectl -n open-webui exec deploy/open-webui -- python3 -c
+      "import os, urllib.request; print(urllib.request.urlopen(os.environ['OLLAMA_BASE_URL'] + '/api/tags', timeout=10).read().decode())"
     matches: smollm2
     within_seconds: 180
+  - name: the page needs no sign-in
+    sh: wget -q -T 10 -O - http://172.31.255.1:30082/api/config
+    matches: '"auth":\s*false'
+    within_seconds: 60
