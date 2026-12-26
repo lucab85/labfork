@@ -174,7 +174,7 @@ class FakeGuest:
         for node in self.machines:
             self._disk(node).pop("held", None)
 
-    def health(self, mark: Mark = lambda _: None, deadline: float | None = None) -> Health:
+    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True) -> Health:
         for node, machine in self.machines.items():
             if self.p.computers[machine.id].machine.phase != "running" or self._disk(node).get("held"):
                 raise Unhealthy(f"{node} is down")
@@ -183,6 +183,8 @@ class FakeGuest:
         if wrong := [k for k in ("deployment", "selector", "dns") if not server.get(k)]:
             raise Unhealthy(f"broken: {wrong}")
         mark("workload_ready")
+        if self.manifest.addons and addons and not server.get("addons"):
+            raise Unhealthy("the add-ons are not installed")
         return Health({n: m.address or "" for n, m in self.machines.items()},
                       {"page": server["page"], "record": self._disk(self.manifest.agents[0])["record"]})
 
@@ -206,6 +208,7 @@ class FakeGuest:
         return there.network == here.network if there else here.egress
 
     def addons(self) -> dict[str, list[str]]:
+        self._disk("server")["addons"] = True
         return {a.name: [c.name for c in a.ready] for a in self.manifest.addons}
 
     def put(self, node: str, path: str, data: bytes, mode: int = 0o600) -> None:

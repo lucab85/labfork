@@ -275,7 +275,7 @@ class K3sGuest:
         page = json.loads(self.api("/api/v1/namespaces/demo/configmaps/state"))["data"]["index.html"].strip()
         return {"deployments": deployments, "page in the API": page}
 
-    def health(self, mark: Mark = lambda _: None, deadline: float | None = None) -> Health:
+    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True) -> Health:
         most = deadline or self.manifest.readiness.timeout_seconds
         self.eventually("the API is ready", most, lambda: self.api("/readyz"))
         nodes = self.eventually("every node alive and Ready", most, self._nodes)
@@ -288,7 +288,7 @@ class K3sGuest:
             answers = dict(zip(agents, pool.map(lambda node: self.eventually(
                 f"{node} reaches the workload", most, lambda: self._ask(node), 1), agents), strict=True))
         mark("workload_ready")
-        if self.manifest.addons:
+        if self.manifest.addons and addons:  # a template's first check comes before they are installed
             workload["addons"] = {a.name: self._expected(a.name, a.ready) for a in self.manifest.addons}
             mark("addons_ready")
         return Health(nodes, workload | {"answers": answers})
