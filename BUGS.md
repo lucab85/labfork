@@ -98,3 +98,29 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Cause:** nft iptables turns `-j NFLOG` into an nft log expression, and the guest kernel has `# CONFIG_NFT_LOG is not set`.
 - **Workaround:** Alpine's `iptables-legacy` first in K3s's PATH. Then: reachable before the policy, refused with it, reachable after.
 - **First test was worthless:** its pod could not start on either side, so "denied" meant nothing. The control before the policy showed it.
+
+## B14: a full storage pool makes machines wait without a word
+- **Seen (2026-12-26):** after four templates on a 64 GiB pool, a fork hung for 40 min. The worker's journal: `no segment granted … the
+  pool has 434 segments free and keeps 512 for what is new` (`docs/evidence/boxd-x86/templates/pool-full-worker.log`).
+- **Cause:** Virtax keeps half of the pool for new disks; a disk that exists gets no segment and its machine waits. Nothing in the API says so.
+- **Status:** boxd-sh/virtax#2210. Workaround: keep few templates; removing points frees room at once.
+
+## B15: a node's disk fills and the kubelet evicts every pod
+- **Seen (2026-12-26):** `k3s-ai` with Ollama and Open WebUI. Pods could not reach each other (timeouts), then `web` of the demo was gone.
+  Events: `The node was low on resource: ephemeral-storage`, `NodeHasDiskPressure`; the kubelet had also deleted images.
+- **Cause:** a boot disk made from an image is 10 GiB; the two images do not fit. Our fault, not Virtax's: the size was never asked for.
+- **Fix:** `disk_gib` on a node (the provider grows the disk; the guest's file system grows at its first boot). Built and forked after it.
+
+## B16: a system pod of K3s that moves to another node cannot start
+- **Seen (2026-12-26):** after `kubectl rollout restart deployment/coredns` in a lab the new pod stayed in ImagePullBackOff.
+- **Cause:** only the node that first ran CoreDNS had its image, and a lab has no internet.
+- **Fix:** a build pulls the images of every `kube-system` pod on every node. The exercise that found it passed after it.
+
+## B17: an add-on's checks passed and its page did not work
+- **Seen (2026-12-26):** Open WebUI answered `/health` and reached Ollama, but a chat in the page gave "does not support tools".
+- **Cause:** Open WebUI sends its built-in tools with every chat; `smollm2:135m` takes none. Found only by opening the page in a browser.
+- **Fix:** the add-on pulls `qwen2.5:0.5b` and has a check that sends a chat with a tool.
+
+## B18: one build of `k3s-kwok` in three stopped at 49 of 50 simulated pods
+- **Seen (2026-12-26):** `kwok: fifty simulated pods run: got '49'` after 300 s. The builds before and after it passed.
+- **Cause:** not known. **Status:** open.
