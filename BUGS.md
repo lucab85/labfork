@@ -124,7 +124,11 @@ Raw evidence: `docs/evidence/virtax-report/`.
 
 ## B18: one build of `k3s-kwok` in three stopped at 49 of 50 simulated pods
 - **Seen (2026-12-26):** `kwok: fifty simulated pods run: got '49'` after 300 s. The builds before and after it passed.
-- **Cause:** not known. **Status:** open.
+- **Cause:** KWOK's, not Virtax's. Pods that are made while the KWOK controller starts stay Pending until its next pass. Provoked in a
+  lab (delete the controller's pod, scale `fleet` to 50 at once): in round 4 of 12, 0 of 50 pods ran after 90 s, and all 50 four
+  minutes later. Without the restart, 20 rounds of scaling had 50 pods after 1 to 2 s each. A build applied the fleet with the controller.
+- **Fix:** the add-on applies the fleet after the controller is available and the ten nodes are Ready. **Status:** fixed; three builds
+  in a row are in `docs/evidence/boxd-x86/distributions/kwok-builds.txt`.
 
 ## B19: after the pool filled, LabFork refused every command, the one that frees room included
 - **Seen (2026-12-26):** four templates, eight points. A fork hung; its machine could not be stopped (`Conflict: the machine cannot do

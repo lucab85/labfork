@@ -15,3 +15,7 @@
 14:10:21 build k0s-three-node 0 137 s
 14:10:28 fork k0s-three-node 0 6.526718527 s
 14:10:37 reset k0s-three-node 0 7.594223340 s
+14:21:00 guard build kubeadm-three-node 0 141 s
+14:37:27 build kubeadm-ha 0 233 s
+14:37:36 fork kubeadm-ha 0 9.372233650 s
+14:37:49 reset kubeadm-ha 0 11.898318913 s

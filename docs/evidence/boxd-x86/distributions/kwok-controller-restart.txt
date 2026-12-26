@@ -1,0 +1,9 @@
+round 1: 50 available after 2 s
+round 2: 50 available after 1 s
+round 3: 50 available after 2 s
+round 4: 0 available after 90 s
+fleet-6db4b84fc7-28c56   0/1   Pending   0     100s   <none>   kwok-node-8   <none>   <none>
+fleet-6db4b84fc7-2fg2p   0/1   Pending   0     100s   <none>   kwok-node-4   <none>   <none>
+fleet-6db4b84fc7-2flhz   0/1   Pending   0     100s   <none>   kwok-node-6   <none>   <none>
+...
+four minutes later: 50

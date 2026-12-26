@@ -1,0 +1,12 @@
+NAME      STATUS   ROLES           AGE     VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION    CONTAINER-RUNTIME
+agent     Ready    <none>          96s     v1.37.0   172.31.255.4   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+server    Ready    control-plane   3m12s   v1.37.0   172.31.255.1   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+server2   Ready    control-plane   2m19s   v1.37.0   172.31.255.2   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+server3   Ready    control-plane   98s     v1.37.0   172.31.255.3   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4
+NAMESPACE     NAME                              READY   STATUS    RESTARTS   AGE     IP             NODE      NOMINATED NODE   READINESS GATES
+kube-system   etcd-server                       1/1     Running   0          3m9s    172.31.255.1   server    <none>           <none>
+kube-system   etcd-server2                      1/1     Running   0          2m12s   172.31.255.2   server2   <none>           <none>
+kube-system   etcd-server3                      1/1     Running   0          94s     172.31.255.3   server3   <none>           <none>
+kube-system   kube-apiserver-server             1/1     Running   0          3m9s    172.31.255.1   server    <none>           <none>
+kube-system   kube-apiserver-server2            1/1     Running   0          2m12s   172.31.255.2   server2   <none>           <none>
+kube-system   kube-apiserver-server3            1/1     Running   0          94s     172.31.255.3   server3   <none>           <none>

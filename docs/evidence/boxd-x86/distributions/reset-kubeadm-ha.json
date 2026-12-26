@@ -1,0 +1,17 @@
+lab reset t-kubeadm-ha: copying disks
+lab reset t-kubeadm-ha: starting machines
+lab reset t-kubeadm-ha: waiting for the cluster to be healthy
+lab reset t-kubeadm-ha: checking isolation
+lab reset t-kubeadm-ha: removing generation 1
+{
+  "lab": "t-kubeadm-ha",
+  "template": "kubeadm-ha-v1",
+  "state": "ready",
+  "generation": 2,
+  "nodes": {
+    "server": "10.64.0.6",
+    "server2": "10.64.0.7",
+    "server3": "10.64.0.9",
+    "agent": "10.64.0.8"
+  }
+}

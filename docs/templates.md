@@ -14,6 +14,7 @@ what a template can hold, what was tested on a real Virtax host, and what was no
 | `k3s-ai` | 1 server, 1 agent (4 CPUs, 4 GiB, a disk of 24 GiB) | add-ons `ollama`, `headlamp` and `openwebui` |
 | `k3s-localai` | 1 server, 1 agent (4 CPUs, 4 GiB) | add-on `localai` |
 | `kubeadm-three-node` | 1 control plane, 2 workers | Kubernetes v1.37.0 as kubeadm installs it, containerd, kindnet |
+| `kubeadm-ha` | 3 control planes (each a member of etcd), 1 worker | the same, with a control plane that survives the loss of one server |
 | `k0s-three-node` | 1 controller that is a worker too, 2 workers | k0s v1.37.4: etcd, kube-router, konnectivity |
 | `microshift` | 1 node (4 CPUs, 6 GiB, a disk of 20 GiB) | the OpenShift API: routes, security context constraints, `oc` (OKD build) |
 
@@ -31,7 +32,7 @@ distribution has a command `k3s` that hands `kubectl`, `crictl` and `ctr` on, be
 | `distribution` | Image | How it runs in a Virtax machine | Limits |
 |---|---|---|---|
 | `k3s` | Alpine | one process, stopped with a signal for a capture | 1, 3 or 5 servers |
-| `kubeadm` | the kind project's `kindest/node` (kubelet, kubeadm, containerd, systemd) | systemd in namespaces of its own under a cgroup, which is frozen for a capture; `kubeadm init` and `kubeadm join` on `lab0` | one control plane; x86-64 only |
+| `kubeadm` | the kind project's `kindest/node` (kubelet, kubeadm, containerd, systemd) | systemd in namespaces of its own under a cgroup, which is frozen for a capture; `kubeadm init` and `kubeadm join` on `lab0` | 1 or 3 control planes; x86-64 only |
 | `k0s` | Alpine, the k0s program with a checksum (`k0s:` in the manifest) | k0s and what it starts in a cgroup, which is frozen for a capture; the API and etcd on `lab0`; workers join with a token | one controller |
 | `microshift` | MicroShift's own image (CentOS Stream, CRI-O, systemd) | as kubeadm; MicroShift is a unit of the image | one node; x86-64 only; no storage add-on (TopoLVM is moved away: it needs a volume group) |
 
@@ -173,9 +174,11 @@ Same kind of host, 26 December 2026, branch `more-templates`. Evidence in `docs/
 | What | Result |
 |---|---|
 | `kubeadm-three-node` through the engine, two builds | built and captured in 267 s and 203 s; forks ready in 17.0 s and 12.1 s, three nodes Ready on their `lab0` addresses; resets in 16.6 s and 15.4 s |
+| `kubeadm-ha` through the engine, one build | built and captured in 233 s; fork of all four nodes ready in 9.4 s, three etcd members and three API servers running; reset in 11.9 s |
 | `k0s-three-node` through the engine, one build | built and captured in 137 s; fork ready in 6.5 s, three nodes Ready; reset in 7.6 s |
 | `microshift` through the engine, with TopoLVM | built in 522 s; fork 29.2 s; reset 39.9 s; OpenShift DNS, router and service-ca running |
 | `microshift` through the engine, without TopoLVM | built in 195 s; fork 15.5 s; reset 15.9 s; the same pods running |
+| `k3s-kwok` after the add-on's fix, three builds in a row | all three built, 66 to 68 s each (`kwok-builds.txt`); before it one build in three stopped at 49 of 50 simulated pods |
 | k0s by hand, after the cause below was found | installed in 45.5 s; a copy on another address healthy after 6.2 s (`distro-k0s.log`) |
 
 What these runs found:
@@ -185,6 +188,9 @@ What these runs found:
   the log says only "context canceled". That was the six failed runs.
 - **MicroShift's `storage.driver: none` does not stop TopoLVM in the OKD build**, which ships it as manifests of its
   own. Its pods crash-loop without a volume group and made every fork wait. The driver moves those manifests away.
+- **KWOK leaves pods Pending when they are made while its controller starts.** Provoked in a lab, 0 of 50 simulated
+  pods ran after 90 s and all 50 four minutes later (`kwok-controller-restart.txt`). A build applied the fleet together
+  with the controller. The add-on now applies it after the controller works.
 - **The pool filled again** (four templates, eight points). A machine that waits for room cannot be stopped either
   ("the machine cannot do this in the phase it is in"), so the delete of its lab failed, and LabFork then refused
   every later command, the delete of a template included: the one thing that frees room. A lab that cannot be
@@ -195,7 +201,8 @@ What these runs found:
 - **OpenShift or OKD with its full control plane.** It needs Red Hat CoreOS nodes and about 16 GiB each; not tried.
   MicroShift is the OpenShift API that fits, and is a template now. Storage in it (TopoLVM) and a multi-node
   MicroShift were not tried.
-- **More than one control plane with kubeadm or k0s.** Only K3s has templates of three servers (`k3s-ha`).
+- **More than one controller with k0s.** K3s and kubeadm have templates of three servers (`k3s-ha`, `kubeadm-ha`).
+  In `kubeadm-ha` the loss of a server was not tried: only build, fork and reset.
 - **Add-ons, exercises, hibernate and the integration checks on kubeadm, k0s and MicroShift.** Build, capture, fork,
   health and reset ran; nothing else. NetworkPolicy on them was not checked.
 - **The `openwebui` and `localai` add-ons after a reset or a hibernate**, and Open WebUI's page beyond one chat.
