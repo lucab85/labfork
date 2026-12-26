@@ -11,11 +11,15 @@ what a template can hold, what was tested on a real Virtax host, and what was no
 | `k3s-ha` | 3 servers (embedded etcd), 2 agents | a control plane that survives the loss of one server |
 | `k3s-argocd` | 1 server, 1 agent | add-on `argocd` |
 | `k3s-kwok` | 1 server, 1 agent, 10 simulated nodes | add-on `kwok` |
-| `k3s-ai` | 1 server, 1 agent (4 CPUs, 4 GiB) | add-ons `ollama` and `headlamp` |
+| `k3s-ai` | 1 server, 1 agent (4 CPUs, 4 GiB, a disk of 24 GiB) | add-ons `ollama`, `headlamp` and `openwebui` |
+| `k3s-localai` | 1 server, 1 agent (4 CPUs, 4 GiB) | add-on `localai` |
 
 A manifest may have 1, 3 or 5 servers. The first node is the server named `server`; the others join it. A template
 larger than the default budget (3 nodes, 6 CPUs, 6 GiB) needs `LABFORK_BUDGET_NODES`, `LABFORK_BUDGET_CPUS` and
 `LABFORK_BUDGET_MEMORY_MIB`.
+
+A node's boot disk is as large as the provider makes it (10 GiB on Virtax). `disk_gib` on a node asks for more, up to
+64: large images need it.
 
 `k3s.network_policy: false` starts K3s without its NetworkPolicy controller. With the controller, a pod that calls a
 Service without endpoints waits for a timeout, because the controller accepts the packet before kube-proxy's rule can
@@ -43,6 +47,8 @@ running. A lab has no internet, so an add-on pulls everything it will ever need 
 | `headlamp` | Headlamp v0.47.0, a web UI, on port 30081 of every node; `kubectl create token headlamp-admin -n kube-system` signs in |
 | `kwok` | KWOK v0.8.0, ten simulated nodes (32 CPUs, 256 GiB, three zones) and a Deployment `fleet` of fifty simulated pods |
 | `ollama` | Ollama 0.40.26 with the model `smollm2:135m`, on port 31434 and as `http://ollama.ollama:11434` |
+| `openwebui` | Open WebUI v0.14.3 (slim), a chat page for Ollama's models on port 30082, without sign-in; it adds the model `qwen2.5:0.5b`, which takes the tools that Open WebUI sends. After `ollama`, on a node with `disk_gib: 24` |
+| `localai` | LocalAI v5.3.1 with the model `lfm2.5-230m`, an OpenAI-compatible API on port 31808 |
 
 ## Expected states
 
@@ -115,16 +121,38 @@ Two things the tests found:
 - The host's storage pool (64 GiB as installed) was full after four templates. Virtax then lets machines that exist
   wait for room without saying so: boxd-sh/virtax#2210. Until a pool's free room can be read, keep few templates.
 
+## What was tested later the same day
+
+Same host, branch `more-templates`. One run each unless it says more.
+
+| What | Result |
+|---|---|
+| `k3s-localai` | built in about 1.8 min; fork 4.4 s; a chat completion answered in the fork, without internet |
+| `k3s-ai` with `openwebui` | built in 3.4 min; forks in 8.6 s and 11.9 s; a chat in the page answered in the fork (seen in a browser) |
+| kubeadm, Kubernetes v1.37.0, in one Virtax machine, by hand | node Ready; a copy started from a point on another address was healthy after 5.5 s (`distro-kubeadm.log`, `experiments/distros`) |
+| k0s v1.37.4 in one Virtax machine, by hand | did not work in six runs (`distro-k0s.log`) |
+| Six more course exercises (private repository) | all proved; one needed a change of its validator, one found the second fault below |
+
+Three more things these tests found:
+
+- Two large images (Ollama, Open WebUI) fill the 10 GiB of a default boot disk. The kubelet then reports disk
+  pressure and evicts every pod of the node; the symptom was a timeout between pods. A node can ask for more:
+  `disk_gib`.
+- After `kubectl rollout restart`, CoreDNS moved to a node that did not have its image, and stayed in
+  ImagePullBackOff, since a lab has no internet. A build now pulls K3s's own images on every node.
+- Open WebUI sends its built-in tools with every chat. A model that does not take tools (`smollm2:135m`) answers
+  with an error in the page, while the API checks of the add-on passed. The add-on now has a check with a tool.
+
 ## What was not
 
 - **OpenShift or OKD with its full control plane.** It needs Red Hat CoreOS nodes and about 16 GiB each; not tried.
-  MicroShift is the OpenShift API that fits: it worked by hand on one node. It is not a template yet: the engine's guest
-  is K3s only (`src/labfork/k3s.py`), MicroShift's storage add-on (TopoLVM) had no volume group and did not start, and
-  a multi-node MicroShift was not tried.
-- **k0s.** Tried four times on Alpine without an init system: `k0s controller --single` starts its components and
-  shuts down after about a minute. The cause was not found.
-- **kubeadm.** Not tried.
-- **LocalAI and Open WebUI.** Not built: their images are several GiB. The `ollama` add-on shows the pattern.
+  MicroShift is the OpenShift API that fits: it worked by hand on one node. MicroShift's storage add-on (TopoLVM) had
+  no volume group and did not start, and a multi-node MicroShift was not tried.
+- **k0s.** Tried six times on Alpine without an init system: `k0s controller --single` starts its components and
+  shuts down after about a minute ("context canceled"). The cause was not found.
+- **kubeadm and MicroShift as templates.** Each ran by hand on one node (`experiments/distros`). The engine has no
+  guest driver for them: install, join of more nodes, health, baseline and reset are written for K3s only.
+- **The `openwebui` and `localai` add-ons after a reset or a hibernate**, and Open WebUI's page beyond one chat.
 - **Argo CD, Headlamp and Ollama add-ons after a reset or a hibernate.** Only build, capture and one fork were run.
 - **Many labs of the large templates at once.** One lab at a time was forked.
 - **arm64.** Everything here ran on x86-64.

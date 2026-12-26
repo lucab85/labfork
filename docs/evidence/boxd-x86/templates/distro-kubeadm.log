@@ -1,0 +1,13 @@
+{"step": "network", "ok": true, "seconds": 0.0, "seen": "net_d6a4b920ff0f52acbbd5"}
+{"step": "boot disk from the image", "ok": true, "seconds": 25.4, "seen": "dsk_dfca36ea2d7e138bfa27"}
+{"step": "machine", "ok": true, "seconds": 4.4, "seen": "Machine(id='mch_6759819b100f143c85e5', name='x-kubeadm-1e8b67', phase='running', address='10.64.0.4', disks={'boot': 'dsk_dfca36ea2d7e138bfa27'})"}
+{"step": "install", "ok": true, "seconds": 74.5, "seen": "Waiting for deployment \"hello\" rollout to finish: 0 of 2 updated replicas are available...\nWaiting for deployment \"hello\" rollout to finish: 1 of 2 updated replicas are available...\ndeployment \"hello\" successfully rolled out\nNAME               STATUS   ROLES           AGE   VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION    CONTAINER-RUNTIME\nx-kubeadm-1e8b67   Ready    control-plane   55s   v1.37.0   172.31.255.1   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4\n      1 ContainerCreating\n      9 Running"}
+{"step": "check on the source", "ok": true, "seconds": 3.5, "seen": "deployment \"hello\" successfully rolled out\nx-kubeadm-1e8b67   Ready    control-plane   58s   v1.37.0   172.31.255.1   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4\n     10 Running\neth0 10.64.0.4/32\nlab0 172.31.255.1/24"}
+{"step": "egress off", "ok": true, "seconds": 0.0, "seen": "None"}
+{"step": "capture a point", "ok": true, "seconds": 0.0, "seen": "pnt_23045d7edb1d9cb65e3b"}
+{"step": "point ready", "ok": true, "seconds": 3.5, "seen": "Point(id='pnt_23045d7edb1d9cb65e3b', ready=True, failed=None, disks={'boot': 'dsk_fb6c6f671e0f2f60d7fc'})"}
+{"step": "second network", "ok": true, "seconds": 0.0, "seen": "net_1e00efbfbf037e5084e5"}
+{"step": "copy disks", "ok": true, "seconds": 0.0, "seen": "{'boot': 'dsk_d34c17f849bad2725682'}"}
+{"step": "start a copy from the point", "ok": true, "seconds": 0.2, "seen": "Machine(id='mch_03cd73453360e957cd78', name='x-kubeadm-1e8b67-copy', phase='running', address='10.64.0.5', disks={'boot': 'dsk_d34c17f849bad2725682'})"}
+{"step": "check on the copy", "ok": true, "seconds": 5.3, "seen": "Waiting for deployment \"hello\" rollout to finish: 0 of 2 updated replicas are available...\nWaiting for deployment \"hello\" rollout to finish: 1 of 2 updated replicas are available...\ndeployment \"hello\" successfully rolled out\nx-kubeadm-1e8b67   Ready    control-plane   67s   v1.37.0   172.31.255.1   <none>        Debian GNU/Linux 13 (trixie)   6.18.66 (amd64)   containerd://2.3.4\n     10 Running\neth0 10.64.0.5/32\nlab0 172.31.255.1/24"}
+copy healthy after 5.5 s {'source': '10.64.0.4', 'copy': '10.64.0.5'}
