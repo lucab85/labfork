@@ -204,8 +204,11 @@ What these runs found:
   MicroShift were not tried.
 - **More than one controller with k0s.** K3s and kubeadm have templates of three servers (`k3s-ha`, `kubeadm-ha`).
   In `kubeadm-ha` the loss of a server was not tried: only build, fork and reset.
-- **Add-ons, exercises, hibernate and the integration checks on kubeadm, k0s and MicroShift.** Build, capture, fork,
-  health and reset ran; nothing else. NetworkPolicy on them was not checked.
+- **Hibernate and the integration checks on kubeadm, k0s and MicroShift; add-ons and exercises on k0s and MicroShift.**
+  On a kubeadm template, add-ons (files, images, `tree`, `setup`, `ready`) and exercises with start, checks, solution and
+  reset work without a change to the engine: a private template with four add-ons built in about 390 s and its
+  exercises ran on forks, Cilium 1.20.5 in place of kindnet among them. Istio ambient needs two chart options there
+  (B22 in `BUGS.md`). NetworkPolicy on k0s and MicroShift was not checked.
 - **The `openwebui` and `localai` add-ons after a reset or a hibernate**, and Open WebUI's page beyond one chat.
 - **Argo CD, Headlamp and Ollama add-ons after a reset or a hibernate.** Only build, capture and one fork were run.
 - **Many labs of the large templates at once.** One lab at a time was forked.

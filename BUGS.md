@@ -146,3 +146,13 @@ Raw evidence: `docs/evidence/virtax-report/`.
 ## B21: MicroShift's forks waited for pods that never start
 - **Seen (2026-12-26):** TopoLVM's pods crash-loop in the OKD build: no volume group. `storage.driver: none` did not stop them.
 - **Fix:** the driver moves TopoLVM's manifests away before the first start. Build 195 s (was 522), fork 15.5 s (was 29.2).
+
+## B22: Istio ambient takes no pod into the mesh (Virtax's guest kernel)
+- **Seen (2026-12-26):** Istio 1.32.1 in ambient mode on a kubeadm template, Virtax 0.1.21, guest kernel 6.18.66. The charts install,
+  ztunnel and the CNI agent run, the namespace has its label, and no pod is captured: traffic stays plain.
+- **Cause:** Virtax's. The guest kernel has no IPv6 policy routing and no conntrack zones. Proof, in a machine:
+  `ip -6 rule add fwmark 1 lookup 100` gives "Rule family not supported"; `iptables -t raw -A PREROUTING -j CT --zone 1` gives
+  "Operation not supported", with the legacy and with the nft back end. Istio's CNI agent needs both for its default rules.
+- **Workaround:** install the `cni` chart with `--set ambient.ipv6=false --set ambient.dnsCapture=false`. With them the pods are in
+  the mesh: ztunnel's log shows the caller's identity, and an AuthorizationPolicy refuses a pod with another identity. Cilium 1.20.5 with Hubble needs no workaround.
+- **Status:** open, reported as https://github.com/boxd-sh/virtax/issues/2371.
