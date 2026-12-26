@@ -1,0 +1,26 @@
+about: >
+  KWOK v0.8.0: ten simulated nodes (32 CPUs and 256 GiB each, three zones) and a Deployment of fifty simulated pods,
+  for scheduling, scaling and capacity exercises that real nodes of this size would not fit. Nothing runs on them.
+sources:
+  - url: https://github.com/kubernetes-sigs/kwok/releases/download/v0.8.0/kwok.yaml
+    sha256: a4c16e6431e382dcb5c1903139344b7a68652f16a6460337fe17a678a426f405
+  - url: https://github.com/kubernetes-sigs/kwok/releases/download/v0.8.0/stage-fast.yaml
+    sha256: 2f28d95564ec43056c0873f7a25ac7d2a5bba4c8496c72f8b3ee73fd4f54ee24
+files: [nodes.yaml]
+images: [registry.k8s.io/kwok/kwok:v0.8.0]
+ready:
+  - name: the KWOK controller is available
+    kubectl: get deployment kwok-controller -n kube-system -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: ten simulated nodes are Ready
+    sh: k3s kubectl get nodes -l type=kwok --no-headers | grep -c " Ready "
+    equals: "10"
+    within_seconds: 180
+  - name: fifty simulated pods run
+    kubectl: get deployment fleet -n default -o jsonpath={.status.availableReplicas}
+    equals: "50"
+    within_seconds: 300
+  - name: no simulated pod is on a real node
+    sh: k3s kubectl get pods -n default -l app=fleet -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | grep -vc kwok-node || true
+    equals: "0"

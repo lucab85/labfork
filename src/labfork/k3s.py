@@ -213,6 +213,8 @@ class K3sGuest:
                 raise Unhealthy(f"not heard from: {node} ({error})") from error
         seen = {}
         for node in json.loads(self.api("/api/v1/nodes"))["items"]:
+            if node["metadata"].get("annotations", {}).get("kwok.x-k8s.io/node") == "fake":
+                continue  # simulated by the kwok add-on: no machine, and its own expected states
             status = node["status"]
             ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
             address = next((a["address"] for a in status.get("addresses", []) if a["type"] == "InternalIP"), "no address")

@@ -1,0 +1,25 @@
+about: >
+  Ollama 0.40.26 with the model smollm2:135m (about 270 MB, answers on a CPU), on port 31434 of every node and as
+  http://ollama.ollama:11434 in the cluster. The model is pulled while the template is built.
+namespace: ollama
+files: [ollama.yaml]
+setup: |
+  k3s kubectl -n ollama rollout status deployment/ollama --timeout=900s
+  k3s kubectl -n ollama exec deploy/ollama -- ollama pull smollm2:135m
+ready:
+  - name: ollama is available
+    kubectl: get deployment ollama -n ollama -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 900
+  - name: the model is on the node
+    sh: k3s kubectl -n ollama exec deploy/ollama -- ollama list
+    matches: smollm2:135m
+    within_seconds: 120
+  - name: the model answers a prompt
+    sh: >-
+      wget -q -T 170 -O - --header 'Content-Type: application/json'
+      --post-data '{"model":"smollm2:135m","prompt":"Say hello in one word.","stream":false}'
+      http://172.31.255.2:31434/api/generate
+    matches: '"done":\s*true'
+    within_seconds: 300
+    takes_seconds: 180

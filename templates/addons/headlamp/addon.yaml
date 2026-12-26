@@ -1,0 +1,17 @@
+about: >
+  Headlamp v0.47.0, a web UI for the cluster, on port 30081 of every node. Sign in with the token of
+  `kubectl create token headlamp-admin -n kube-system`.
+files: [headlamp.yaml]
+images: [ghcr.io/headlamp-k8s/headlamp:v0.47.0]
+ready:
+  - name: headlamp is available
+    kubectl: get deployment headlamp -n kube-system -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 600
+  - name: the UI answers on port 30081
+    sh: wget -q -T 5 -O - http://172.31.255.1:30081/ | grep -c -i headlamp
+    at_least: 1
+    within_seconds: 120
+  - name: a token for headlamp-admin can be made
+    sh: k3s kubectl create token headlamp-admin -n kube-system | wc -c
+    at_least: 100

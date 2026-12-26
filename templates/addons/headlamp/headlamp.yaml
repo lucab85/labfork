@@ -1,0 +1,56 @@
+# Headlamp v0.47.0, from kubernetes-headlamp.yaml of its repository: the image has a tag instead of "latest", tracing
+# is off (a lab has no collector), the Service is a NodePort, and headlamp-admin is an account to sign in with.
+kind: Service
+apiVersion: v1
+metadata: {name: headlamp, namespace: kube-system}
+spec:
+  type: NodePort
+  ports: [{port: 80, targetPort: 4466, nodePort: 30081}]
+  selector: {k8s-app: headlamp}
+---
+kind: Deployment
+apiVersion: apps/v1
+metadata: {name: headlamp, namespace: kube-system}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {k8s-app: headlamp}
+  template:
+    metadata:
+      labels: {k8s-app: headlamp}
+    spec:
+      containers:
+        - name: headlamp
+          image: ghcr.io/headlamp-k8s/headlamp:v0.47.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            readOnlyRootFilesystem: true
+            runAsGroup: 101
+            runAsNonRoot: true
+            runAsUser: 100
+            seccompProfile: {type: RuntimeDefault}
+          args: ["-in-cluster", "-plugins-dir=/headlamp/plugins"]
+          env:
+            - {name: XDG_CONFIG_HOME, value: /tmp/.config}
+          ports: [{containerPort: 4466, name: http}]
+          readinessProbe:
+            httpGet: {path: /, port: 4466}
+            initialDelaySeconds: 5
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {memory: 256Mi}
+          volumeMounts: [{name: tmp, mountPath: /tmp}]
+      volumes:
+        - {name: tmp, emptyDir: {}}
+---
+kind: ServiceAccount
+apiVersion: v1
+metadata: {name: headlamp-admin, namespace: kube-system}
+---
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata: {name: headlamp-admin}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects: [{kind: ServiceAccount, name: headlamp-admin, namespace: kube-system}]
