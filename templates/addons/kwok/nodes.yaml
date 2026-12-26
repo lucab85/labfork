@@ -119,25 +119,3 @@ spec:
 status:
   allocatable: {cpu: "32", memory: 256Gi, pods: "110"}
   capacity: {cpu: "32", memory: 256Gi, pods: "110"}
----
-# A fleet to look at: fifty pods that only the simulated nodes take.
-apiVersion: apps/v1
-kind: Deployment
-metadata: {name: fleet, namespace: default}
-spec:
-  replicas: 50
-  selector:
-    matchLabels: {app: fleet}
-  template:
-    metadata:
-      labels: {app: fleet}
-    spec:
-      nodeSelector: {type: kwok}
-      tolerations: [{key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}]
-      topologySpreadConstraints:
-        - {maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: fleet}}}
-      containers:
-        - name: app
-          image: registry.example/fleet:1
-          resources:
-            requests: {cpu: "1", memory: 2Gi}

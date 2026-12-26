@@ -8,6 +8,17 @@ sources:
     sha256: 2f28d95564ec43056c0873f7a25ac7d2a5bba4c8496c72f8b3ee73fd4f54ee24
 files: [nodes.yaml]
 images: [registry.k8s.io/kwok/kwok:v0.8.0]
+tree: lab
+tree_to: /opt/kwok
+# The fleet comes after the controller works. Pods made while the KWOK controller starts stay Pending until its next
+# pass, which took between 90 s and 5 min when it was provoked in a lab: one build in three failed on it (BUGS.md, B18).
+setup: |
+  k3s kubectl rollout status deployment/kwok-controller -n kube-system --timeout=600s
+  i=0
+  until [ "$(k3s kubectl get nodes -l type=kwok --no-headers | grep -c ' Ready ')" = 10 ]; do
+    i=$((i + 1)); [ $i -lt 300 ] || { echo "the simulated nodes are not Ready" >&2; exit 1; }; sleep 1
+  done
+  k3s kubectl apply -f /opt/kwok/fleet.yaml
 ready:
   - name: the KWOK controller is available
     kubectl: get deployment kwok-controller -n kube-system -o jsonpath={.status.availableReplicas}
