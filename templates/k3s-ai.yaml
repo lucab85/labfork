@@ -15,9 +15,9 @@ workload:
   # busybox 1.37
   image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
 lab_egress: none
-# The agent runs the model: it has the memory and the CPUs.
+# The agent runs the model: it has the memory and the CPUs. The server runs Open WebUI, which takes about 1 GiB.
 nodes:
-  - { name: server, role: server, cpus: 2, memory_mib: 2048 }
+  - { name: server, role: server, cpus: 2, memory_mib: 4096 }
   - { name: agent, role: agent, cpus: 4, memory_mib: 4096 }
 readiness:
   expected_nodes: 2
