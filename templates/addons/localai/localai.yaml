@@ -1,0 +1,38 @@
+# LocalAI on the first agent; model, backend and data on that node's disk, so that a fork has them without internet.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: localai}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: localai}
+  template:
+    metadata:
+      labels: {app: localai}
+    spec:
+      nodeSelector: {kubernetes.io/hostname: agent}
+      containers:
+        - name: localai
+          image: quay.io/go-skynet/local-ai:v5.3.1
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - {name: store, mountPath: /models, subPath: models}
+            - {name: store, mountPath: /backends, subPath: backends}
+            - {name: store, mountPath: /data, subPath: data}
+      volumes:
+        - name: store
+          hostPath: {path: /var/lib/localai, type: DirectoryOrCreate}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: localai}
+spec:
+  type: NodePort
+  selector: {app: localai}
+  ports: [{name: http, port: 8080, targetPort: http, nodePort: 31808}]

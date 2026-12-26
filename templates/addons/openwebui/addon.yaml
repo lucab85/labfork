@@ -1,0 +1,19 @@
+about: >
+  Open WebUI v0.14.3 (slim), a chat page for the models of the ollama add-on, on port 30082 of every node, without
+  sign-in. Put it after ollama in a template's add-ons.
+namespace: open-webui
+files: [openwebui.yaml]
+images: [ghcr.io/open-webui/open-webui:v0.14.3-slim]
+ready:
+  - name: open-webui is available
+    kubectl: get deployment open-webui -n open-webui -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 900
+  - name: the page answers on port 30082
+    sh: wget -q -T 10 -O - http://172.31.255.1:30082/health
+    matches: "true"
+    within_seconds: 120
+  - name: it sees the model of ollama
+    sh: wget -q -T 20 -O - http://172.31.255.1:30082/ollama/api/tags
+    matches: smollm2
+    within_seconds: 180

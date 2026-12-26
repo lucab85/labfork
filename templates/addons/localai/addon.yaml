@@ -1,0 +1,31 @@
+about: >
+  LocalAI v5.3.1 with the model lfm2.5-230m (about 150 MB, answers on a CPU): an OpenAI-compatible API on port 31808
+  of every node and as http://localai.localai:8080 in the cluster. Model and backend are installed while the template
+  is built.
+namespace: localai
+files: [localai.yaml]
+setup: |
+  k3s kubectl -n localai rollout status deployment/localai --timeout=900s
+  # the image's entrypoint runs local-ai as the user the server runs as; the model brings its backend (llama-cpp)
+  k3s kubectl -n localai exec deploy/localai -- /entrypoint.sh models install lfm2.5-230m
+  # the gallery asks for a context of 128000 tokens: too much memory for a lab node
+  k3s kubectl -n localai exec deploy/localai -- sh -c 'sed -i "s/context_size: .*/context_size: 4096/" /models/*.yaml; ls -la /models /backends'
+  k3s kubectl -n localai rollout restart deployment/localai
+  k3s kubectl -n localai rollout status deployment/localai --timeout=600s
+ready:
+  - name: localai is available
+    kubectl: get deployment localai -n localai -o jsonpath={.status.availableReplicas}
+    equals: "1"
+    within_seconds: 900
+  - name: the model is listed
+    sh: wget -q -T 20 -O - http://172.31.255.2:31808/v1/models
+    matches: lfm2\.5-230m
+    within_seconds: 180
+  - name: the model answers a chat
+    sh: >-
+      wget -q -T 170 -O - --header 'Content-Type: application/json'
+      --post-data '{"model":"lfm2.5-230m","messages":[{"role":"user","content":"Say hello in one word."}],"max_tokens":20}'
+      http://172.31.255.2:31808/v1/chat/completions
+    matches: '"content"'
+    within_seconds: 400
+    takes_seconds: 180
