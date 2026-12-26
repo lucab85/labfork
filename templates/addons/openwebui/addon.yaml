@@ -1,9 +1,13 @@
 about: >
   Open WebUI v0.14.3 (slim), a chat page for the models of the ollama add-on, on port 30082 of every node, without
-  sign-in. Put it after ollama in a template's add-ons.
+  sign-in. Put it after ollama in a template's add-ons. Open WebUI sends its built-in tools with every chat, and
+  smollm2:135m of the ollama add-on refuses them ("does not support tools"), so this add-on pulls qwen2.5:0.5b
+  (about 400 MB), a model that takes tools, and makes it the default of the page.
 namespace: open-webui
 files: [openwebui.yaml]
 images: [ghcr.io/open-webui/open-webui:v0.14.3-slim]
+setup: |
+  k3s kubectl -n ollama exec deploy/ollama -- ollama pull qwen2.5:0.5b
 ready:
   - name: open-webui is available
     kubectl: get deployment open-webui -n open-webui -o jsonpath={.status.availableReplicas}
@@ -21,3 +25,11 @@ ready:
     sh: wget -q -T 10 -O - http://172.31.255.1:30082/api/config
     matches: '"auth":\s*false'
     within_seconds: 60
+  - name: the page's default model answers a chat that carries a tool
+    sh: >-
+      wget -q -T 170 -O - --header 'Content-Type: application/json'
+      --post-data '{"model":"qwen2.5:0.5b","stream":false,"messages":[{"role":"user","content":"Say hello in one word."}],"tools":[{"type":"function","function":{"name":"now","description":"The time","parameters":{"type":"object","properties":{}}}}]}'
+      http://172.31.255.2:31434/api/chat
+    matches: '"done":\s*true'
+    within_seconds: 300
+    takes_seconds: 180
