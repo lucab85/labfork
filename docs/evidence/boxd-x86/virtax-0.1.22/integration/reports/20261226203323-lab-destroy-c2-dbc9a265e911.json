@@ -1,0 +1,17 @@
+{
+  "id": "dbc9a265e911",
+  "kind": "lab destroy",
+  "target": "c2",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-26T20:33:23.086+00:00",
+  "finished_at": "2026-12-26T20:33:23.727+00:00",
+  "error": "",
+  "timings": {
+    "finished": 0.641
+  },
+  "result": {},
+  "real_provider": true,
+  "slow": 1
+}

@@ -19,6 +19,9 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 | B11 | LabFork, check pods | `wget`'s retries on stderr came back with `kubectl logs` and changed the baseline checksum | Fixed: stderr is dropped |
 | B12 | LabFork, template create | Egress was taken away before K3s had pulled its own images: CoreDNS never started | Fixed: K3s's deployments must be available first, then egress goes, then the baseline is proved again offline |
 
+| B23 | Virtax 0.1.21, `efi` machines | A machine started from a point has its network card twice, and loses about half of its new connections | Fixed in 0.1.22: seen with 0.1.21, gone with 0.1.22, same probe |
+| B24 | Virtax 0.1.21 and 0.1.22, storage | The cleaner of a disk's log fails for ever on some segments, so a busy disk keeps far more of the pool than its data | **Open.** Reported as [virtax #2407](https://github.com/boxd-sh/virtax/issues/2407), confirmed there, fix announced for 0.1.23 |
+
 Raw evidence: `docs/evidence/virtax-report/`.
 
 ## B01: cache maintenance on read-only guest memory
@@ -156,4 +159,19 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Workaround:** install the `cni` chart with `--set ambient.ipv6=false --set ambient.dnsCapture=false`. With them the pods are in
   the mesh: ztunnel's log shows the caller's identity, and an AuthorizationPolicy refuses a pod with another identity. Cilium 1.20.5 with Hubble needs no workaround.
 - **Status:** reported as https://github.com/boxd-sh/virtax/issues/2371 and confirmed. By the maintainers' answer 0.1.22 has the IPv6
-  policy routing (no `ambient.ipv6=false` from there on), and conntrack zones follow in the release after it. Not run here on 0.1.22.
+  policy routing (no `ambient.ipv6=false` from there on), and conntrack zones follow in the release after it.
+- **Run on 0.1.22 (2026-12-26):** without `ambient.ipv6=false`, with `ambient.dnsCapture=false` kept, the pods are in the mesh and the
+  same policy check passes. One run.
+
+## B23: a copy of an `efi` machine has its network card twice
+- **Seen (2026-12-26):** OKD on one `efi` machine, Virtax 0.1.21. The copy was healthy for a moment, then its API came and went.
+- **Cause:** Virtax's. The copy's kernel showed two cards with one address and 16 queues; what arrived on the second was lost.
+- **Proof:** a small `efi` machine, 64 new connections: the original lost 0, its copy lost 31. On 0.1.22 the copy has one card, 8 queues, and lost 0.
+- **Status:** fixed in 0.1.22. LabFork's templates start a kernel directly, not through `efi`, and never showed it.
+
+## B24: the cleaner of a disk's log fails on the same segments for ever
+- **Seen (2026-12-26):** OKD's disk. The storage journal repeats `cleaning a segment` with an error, 22,969 times in one run on 0.1.22. The disk
+  held 51.6 GiB of a 64 GiB pool for about 25 GB of data; below the pool's reserve its writes stopped.
+- **Cause:** Virtax's. A run that is not whole 4096-byte blocks is asked of the pool as it is, and the pool takes only whole blocks.
+- **Workaround:** a larger pool. With the machine stopped, a restart of `virtax-storage` brought the disk down to 35.6 GiB.
+- **Status:** virtax #2407, confirmed by the maintainers; the fix is announced for 0.1.23.
