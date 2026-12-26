@@ -180,6 +180,7 @@ Same kind of host, 26 December 2026, branch `more-templates`. Evidence in `docs/
 | `microshift` through the engine, without TopoLVM | built in 195 s; fork 15.5 s; reset 15.9 s; the same pods running |
 | `k3s-kwok` after the add-on's fix, three builds in a row | all three built, 66 to 68 s each (`kwok-builds.txt`); before it one build in three stopped at 49 of 50 simulated pods |
 | k0s by hand, after the cause below was found | installed in 45.5 s; a copy on another address healthy after 6.2 s (`distro-k0s.log`) |
+| Integration checks of the engine on this branch, after all changes above | 71 of 71 passed (`integration-summary.txt` in that folder) |
 
 What these runs found:
 
