@@ -101,7 +101,8 @@ class K3sGuest:
             peers = " ".join(f"{n}={a}" for n, a in self.inner.items() if n != node)
             self.p.write_file(machine, "/etc/labfork/node.env", (
                 f"NAME={node}\nROLE={roles[node]}\nADDRESS={self.inner[node]}\nSERVER={self.inner['server']}\n"
-                f'PEERS="{peers}"\nK3S_TOKEN={token}\nSERVERS={len(self.manifest.servers)}\n').encode())
+                f'PEERS="{peers}"\nK3S_TOKEN={token}\nSERVERS={len(self.manifest.servers)}\n'
+                f"NETPOL={int(self.manifest.k3s.network_policy)}\n").encode())
             self.p.write_file(machine, "/opt/labfork/boot.sh", BOOT_SCRIPT.read_bytes(), 0o755)
 
         self.each(one)

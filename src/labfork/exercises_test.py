@@ -8,12 +8,13 @@ from typing import Any
 from . import exercises
 
 
-def prove(service: Any, name: str, template: str) -> dict[str, Any]:
+def prove(service: Any, name: str, template: str = "") -> dict[str, Any]:
     """A new lab, the exercise, its checks, its solution, a reset. Answers each step with what was seen."""
     exercise = exercises.find(name)
+    template = template or exercise.template or "k3s-two-node"
     lab = f"x-{name}"[:20].rstrip("-")
     began, steps = time.monotonic(), []
-    report: dict[str, Any] = {"exercise": name, "title": exercise.title, "lab": lab, "passed": False, "steps": steps}
+    report: dict[str, Any] = {"exercise": name, "title": exercise.title, "lab": lab, "template": template, "passed": False, "steps": steps}
 
     def step(what: str, ok: bool, seen: Any = None) -> bool:
         steps.append({"step": what, "ok": ok} | ({"seen": seen} if seen is not None else {}))

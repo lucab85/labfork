@@ -26,6 +26,8 @@ class Exercise(Strict):
     title: str = Field(min_length=3)
     source: str = ""
     """Where it comes from: course and lesson."""
+    template: str = ""
+    """The template it is made for. `exercise test` forks this one if no other is named."""
     needs: tuple[str, ...] = ()
     """Add-ons the template must have."""
     task: str = Field(min_length=10)

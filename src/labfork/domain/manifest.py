@@ -35,6 +35,10 @@ class Budget(Strict):
 class K3s(Strict):
     version: Annotated[str, StringConstraints(pattern=r"^v\d+\.\d+\.\d+\+k3s\d+$")]
     sha256: dict[Architecture, Sha256] = Field(min_length=1)
+    network_policy: bool = True
+    """K3s's own NetworkPolicy controller. With it a pod that calls a Service without endpoints waits for a timeout:
+    the controller accepts the packet before kube-proxy's rule can refuse it (seen with K3s v1.37.4). Without it the
+    connection is refused at once, as in a kind cluster, and no NetworkPolicy is enforced."""
 
 
 class Node(Strict):

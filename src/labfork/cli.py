@@ -74,7 +74,7 @@ def parser() -> argparse.ArgumentParser:
         one.add_argument("exercise")
     test = add(ex, "test", "prove an exercise in a new lab: not solved after the start, solved after the solution, gone after a reset")
     test.add_argument("exercise", nargs="+")
-    test.add_argument("--template", default="k3s-two-node")
+    test.add_argument("--template", default="", help="default: the exercise's own template, or k3s-two-node")
     test.add_argument("--report", type=Path)
     add(lab, "status", "ask the lab's machines how they are now").add_argument("name")
     run = add(lab, "exec", "run a command on a node: labfork lab exec NAME -- k3s kubectl get nodes")
@@ -233,7 +233,7 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
             from .exercises_test import prove
 
             results = [prove(s, name, args.template) for name in args.exercise]
-            write(args.report, {"report": "exercise test", "template": args.template, "exercises": results})
+            write(args.report, {"report": "exercise test", "exercises": results})
             show([{k: r[k] for k in ("exercise", "passed", "seconds", "failed_at") if k in r} for r in results])
             return 0 if all(r["passed"] for r in results) else 1
         case "lab", "list":
