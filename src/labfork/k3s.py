@@ -123,6 +123,12 @@ class K3sGuest:
         self.eventually("K3s's own deployments are available", 300, lambda: self.kubectl(
             "get deployment coredns -n kube-system -o name >/dev/null && "
             "k3s kubectl wait --for=condition=Available deployment --all -n kube-system --timeout=10s"))
+        # A pod of K3s that moves to another node (a rollout restart of CoreDNS, a drain) must start there without internet
+        images = sorted(set(self.kubectl("get pods -n kube-system -o jsonpath='{..image}'").split()))
+        if images:
+            pulls = " && ".join(f"k3s crictl pull {shlex.quote(i)} >/dev/null" for i in images)
+            self.each(lambda node: self.eventually(
+                f"{node} has K3s's own images", 300, lambda: self.sh(node, f"{pulls} && echo ok", 240)))
 
     def addons(self) -> dict[str, list[str]]:
         """Install every add-on of the manifest and wait for its expected states. Needs egress."""
