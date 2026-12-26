@@ -1,0 +1,225 @@
+{
+  "report": "exercise test",
+  "template": "k3s-two-node",
+  "exercises": [
+    {
+      "exercise": "dns-down",
+      "title": "Names do not resolve in the cluster",
+      "lab": "x-dns-down",
+      "passed": true,
+      "steps": [
+        {
+          "step": "the template has what the exercise needs",
+          "ok": true
+        },
+        {
+          "step": "a new lab is in a known state before the start",
+          "ok": true,
+          "seen": {
+            "solved": true
+          }
+        },
+        {
+          "step": "the start puts the fault in",
+          "ok": true,
+          "seen": [
+            {
+              "name": "no DNS pod runs",
+              "ok": true,
+              "got": "",
+              "wanted": "equals ''"
+            }
+          ]
+        },
+        {
+          "step": "the validator says not solved",
+          "ok": true,
+          "seen": [
+            {
+              "name": "CoreDNS is available",
+              "ok": false,
+              "got": "",
+              "wanted": "at least 1"
+            },
+            {
+              "name": "a new pod resolves the Service's name",
+              "ok": false,
+              "got": "Failed",
+              "wanted": "equals 'Succeeded'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says solved after the solution",
+          "ok": true,
+          "seen": [
+            {
+              "name": "CoreDNS is available",
+              "ok": true,
+              "got": "1",
+              "wanted": "at least 1"
+            },
+            {
+              "name": "a new pod resolves the Service's name",
+              "ok": true,
+              "got": "Succeeded",
+              "wanted": "equals 'Succeeded'"
+            }
+          ]
+        },
+        {
+          "step": "a reset gives the first state back",
+          "ok": true,
+          "seen": {
+            "healthy": true,
+            "at_baseline": true,
+            "why": null
+          }
+        }
+      ],
+      "seconds": 25.4
+    },
+    {
+      "exercise": "image-typo",
+      "title": "A pod that never starts - the image cannot be pulled",
+      "lab": "x-image-typo",
+      "passed": true,
+      "steps": [
+        {
+          "step": "the template has what the exercise needs",
+          "ok": true
+        },
+        {
+          "step": "a new lab is in a known state before the start",
+          "ok": true,
+          "seen": {
+            "solved": false
+          }
+        },
+        {
+          "step": "the start puts the fault in",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the pod waits for its image",
+              "ok": true,
+              "got": "ErrImagePull",
+              "wanted": "matches /^(ErrImagePull|ImagePullBackOff)$/"
+            }
+          ]
+        },
+        {
+          "step": "the validator says not solved",
+          "ok": true,
+          "seen": [
+            {
+              "name": "shop has an available replica",
+              "ok": false,
+              "got": "",
+              "wanted": "equals '1'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says solved after the solution",
+          "ok": true,
+          "seen": [
+            {
+              "name": "shop has an available replica",
+              "ok": true,
+              "got": "1",
+              "wanted": "equals '1'"
+            }
+          ]
+        },
+        {
+          "step": "a reset gives the first state back",
+          "ok": true,
+          "seen": {
+            "healthy": true,
+            "at_baseline": true,
+            "why": null
+          }
+        }
+      ],
+      "seconds": 12.8
+    },
+    {
+      "exercise": "service-selector",
+      "title": "A Service that selects no pod",
+      "lab": "x-service-selector",
+      "passed": true,
+      "steps": [
+        {
+          "step": "the template has what the exercise needs",
+          "ok": true
+        },
+        {
+          "step": "a new lab is in a known state before the start",
+          "ok": true,
+          "seen": {
+            "solved": true
+          }
+        },
+        {
+          "step": "the start puts the fault in",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Service has no endpoint",
+              "ok": true,
+              "got": "",
+              "wanted": "equals ''"
+            }
+          ]
+        },
+        {
+          "step": "the validator says not solved",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Service has an endpoint",
+              "ok": false,
+              "got": "",
+              "wanted": "matches /^\\d+\\.\\d+\\.\\d+\\.\\d+$/"
+            },
+            {
+              "name": "the Deployment was not changed",
+              "ok": true,
+              "got": "web",
+              "wanted": "equals 'web'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says solved after the solution",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Service has an endpoint",
+              "ok": true,
+              "got": "10.42.1.2",
+              "wanted": "matches /^\\d+\\.\\d+\\.\\d+\\.\\d+$/"
+            },
+            {
+              "name": "the Deployment was not changed",
+              "ok": true,
+              "got": "web",
+              "wanted": "equals 'web'"
+            }
+          ]
+        },
+        {
+          "step": "a reset gives the first state back",
+          "ok": true,
+          "seen": {
+            "healthy": true,
+            "at_baseline": true,
+            "why": null
+          }
+        }
+      ],
+      "seconds": 10.8
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+NAME          STATUS   ROLES           AGE   VERSION
+agent         Ready    <none>          45s   v1.37.4+k3s1
+kwok-node-0   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-1   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-2   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-3   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-4   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-5   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-6   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-7   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-8   Ready    <none>          34s   kwok-v0.8.0
+kwok-node-9   Ready    <none>          34s   kwok-v0.8.0
+server        Ready    control-plane   53s   v1.37.4+k3s1
+NAME    READY   UP-TO-DATE   AVAILABLE   AGE
+fleet   50/50   50           50          33s
+deployment.apps/fleet scaled
+NAME    READY     UP-TO-DATE   AVAILABLE   AGE
+fleet   200/200   200          200         53s

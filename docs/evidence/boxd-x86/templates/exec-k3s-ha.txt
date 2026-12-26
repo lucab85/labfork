@@ -1,0 +1,10 @@
+NAME      STATUS   ROLES                AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION    CONTAINER-RUNTIME
+agent     Ready    <none>               50s   v1.37.4+k3s1   172.31.255.4   <none>        Alpine Linux v3.25   6.18.66 (amd64)   containerd://2.3.8-k3s1
+agent2    Ready    <none>               53s   v1.37.4+k3s1   172.31.255.5   <none>        Alpine Linux v3.25   6.18.66 (amd64)   containerd://2.3.8-k3s1
+server    Ready    control-plane,etcd   60s   v1.37.4+k3s1   172.31.255.1   <none>        Alpine Linux v3.25   6.18.66 (amd64)   containerd://2.3.8-k3s1
+server2   Ready    control-plane,etcd   42s   v1.37.4+k3s1   172.31.255.2   <none>        Alpine Linux v3.25   6.18.66 (amd64)   containerd://2.3.8-k3s1
+server3   Ready    control-plane,etcd   26s   v1.37.4+k3s1   172.31.255.3   <none>        Alpine Linux v3.25   6.18.66 (amd64)   containerd://2.3.8-k3s1
+Name Location Size Created
+[+]poststarthook/apiservice-openapiv3-controller ok
+[+]shutdown ok
+readyz check passed

@@ -1,0 +1,75 @@
+23:52:23 two-node 0
+23:53:14 exercises 0
+23:53:14 e1-done
+23:58:27 e2 start d2cfcc7
+00:04:11 shop 1
+00:04:12 shop-exercises 1
+00:04:12 e2-done
+00:06:50 e2 start a620cc8
+00:09:17 shop 0
+00:19:22 e3 start df2c757
+00:21:22 build k3s-shop 0
+00:23:28 build k3s-shop-netpol 0
+01:03:48 e4 start df2c757
+01:15:20 shop-exercises 1
+01:15:22 templates deleted
+01:16:55 build k3s-ha 0
+01:17:00 fork k3s-ha 0 5.002726336 s
+01:17:06 exec k3s-ha 0
+01:17:09 templates deleted
+01:19:54 build k3s-argocd 0
+01:19:54 fork k3s-argocd 2 .881714250 s
+01:19:55 exec k3s-argocd 2
+01:19:58 templates deleted
+01:21:09 build k3s-kwok 0
+01:21:13 fork k3s-kwok 0 4.524898743 s
+01:21:36 exec k3s-kwok 0
+01:21:39 templates deleted
+01:24:24 build k3s-ai 0
+01:24:32 fork k3s-ai 0 8.245333595 s
+01:24:37 exec k3s-ai 0
+01:24:40 templates deleted
+01:24:40 e4-done
+01:25:09 e5 start 9f94418
+01:27:20 build k3s-argocd 0
+01:27:26 fork k3s-argocd 0 5.802630049 s
+01:27:29 exec k3s-argocd 0
+01:27:32 templates deleted
+01:29:23 build k3s-shop 0
+01:30:57 graceful 1 1
+01:32:31 graceful 2 1
+01:34:04 graceful 3 1
+01:34:05 templates deleted
+01:41:30 integration 0
+01:41:29Z PASS T10-teardown
+01:41:30Z PASS T10-nothing-left: 0
+01:41:30Z verdict: passed
+01:41:31 templates deleted
+01:41:31 e5-done
+01:41:33 e6 start
+01:51:27 k0s 0
+01:53:26 shop 0
+01:53:35 g 0
+02:00:57 grace 0
+02:00:59 e6-done
+02:02:27 e7 start
+02:04:18 graceful 1 1
+02:06:09 graceful 2 1
+02:08:00 graceful 3 1
+02:11:18 probes 0
+02:11:19 templates deleted
+02:12:34 k0s 1
+02:12:36 microshift 1
+02:12:36 e7-done
+08:00:52 e8 start
+08:02:09 k0s 1
+08:21:37 microshift 1
+08:25:31 graceful 1 0
+08:27:21 graceful 2 1
+08:29:11 graceful 3 1
+08:29:12 templates deleted
+08:29:12 e8-done
+08:29:16 e9 start
+08:30:32 k0s 1
+08:35:30 microshift 0
+08:35:30 e9-done

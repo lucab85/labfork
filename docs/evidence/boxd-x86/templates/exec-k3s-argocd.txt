@@ -1,0 +1,11 @@
+NAME                                                READY   STATUS    RESTARTS   AGE
+argocd-application-controller-0                     1/1     Running   0          83s
+argocd-applicationset-controller-84955b6657-5ljbq   1/1     Running   0          85s
+argocd-dex-server-867b98c584-cmglm                  1/1     Running   0          85s
+argocd-notifications-controller-67868999-vzzsx      1/1     Running   0          85s
+argocd-redis-7b9f7b78dd-6gwdr                       1/1     Running   0          84s
+argocd-repo-server-867cf7b956-gkkpt                 1/1     Running   0          83s
+argocd-server-854cd5596c-t5j4g                      1/1     Running   0          84s
+applications.argoproj.io          Namespaced   v1alpha1(storage)   2026-12-26T01:26:02Z
+applicationsets.argoproj.io       Namespaced   v1alpha1(storage)   2026-12-26T01:26:02Z
+appprojects.argoproj.io           Namespaced   v1alpha1(storage)   2026-12-26T01:26:03Z

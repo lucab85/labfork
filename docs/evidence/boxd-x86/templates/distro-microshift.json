@@ -1,0 +1,83 @@
+{
+ "experiment": "microshift",
+ "image": "ghcr.io/microshift-io/microshift:5.0.0_202610291612.p0_g0f0de241c_5.0.0_okd_scos.7-amd64",
+ "steps": [
+  {
+   "step": "network",
+   "ok": true,
+   "seconds": 0.0,
+   "seen": "net_92b0e4242b097fa2d286"
+  },
+  {
+   "step": "boot disk from the image",
+   "ok": true,
+   "seconds": 140.0,
+   "seen": "dsk_240d59981a9b48f7493a"
+  },
+  {
+   "step": "machine",
+   "ok": true,
+   "seconds": 4.4,
+   "seen": "Machine(id='mch_07579a83f3259c77b7db', name='x-microshift-595419', phase='running', address='10.64.0.2', disks={'boot': 'dsk_240d59981a9b48f7493a'})"
+  },
+  {
+   "step": "install",
+   "ok": true,
+   "seconds": 127.7,
+   "seen": "759.p2.g0d163d6.assembly.stream.el9\nNAMESPACE              NAME                                       READY   STATUS             RESTARTS      AGE\ndefault                hello-6dcc5f59fd-qvxjx                     1/1     Running            0             1s\nkube-kindnet           kube-kindnet-ds-hlgsk                      1/1     Running            0             101s\nkube-proxy             kube-proxy-8xfw6                           1/1     Running            0             101s\nkube-system            csi-snapshot-controller-5dc5674858-wjq7t   1/1     Running            0             102s\nopenshift-dns          dns-default-ds5nb                          1/2     Running            0             42s\nopenshift-dns          node-resolver-749c5                        1/1     Running            0             101s\nopenshift-ingress      router-default-79dbcb8599-fc8qf            2/2     Running            0             102s\nopenshift-service-ca   service-ca-6b546fddb8-bk7vf                1/1     Running            0             102s\ntopolvm-system         topolvm-controller-5677867cdc-rrnqb        4/5     Running            0             100s\ntopolvm-system         topolvm-lvmd-0-95g45                       0/1     Error              2 (20s ago)   42s\ntopolvm-system         topolvm-node-k9lgn                         2/3     CrashLoopBackOff   2 (6s ago)    42s\nClient Version: 5.0.0-202611131606.p2.g5f5d126.assembly.stream-5f5d126\nKustomize Version: v5.8.1\nKubernetes Version: v1.36.5\n3"
+  },
+  {
+   "step": "check on the source",
+   "ok": true,
+   "seconds": 3.7,
+   "seen": "deployment \"hello\" successfully rolled out\nx-microshift-595419   Ready    control-plane,master,worker   104s   v1.36.5   10.64.0.2     <none>        CentOS Stream 10 (Coughlan)   6.18.66 (amd64)   cri-o://1.36.8-202611041759.p2.g0d163d6.assembly.stream.el9\n      1 CrashLoopBackOff\n      1 Error\n      9 Running\n3\nens2 10.64.0.2/32\nvethefe095fc 10.42.0.1/32\nvethf88e9f5b 10.42.0.1/32"
+  },
+  {
+   "step": "egress off",
+   "ok": true,
+   "seconds": 0.0,
+   "seen": "None"
+  },
+  {
+   "step": "capture a point",
+   "ok": true,
+   "seconds": 0.0,
+   "seen": "pnt_8d3ad153e35ed40ff603"
+  },
+  {
+   "step": "point ready",
+   "ok": true,
+   "seconds": 4.8,
+   "seen": "Point(id='pnt_8d3ad153e35ed40ff603', ready=True, failed=None, disks={'boot': 'dsk_f25a4366ac8481c64cbe'})"
+  },
+  {
+   "step": "second network",
+   "ok": true,
+   "seconds": 0.0,
+   "seen": "net_f770eb72ba70249ca0af"
+  },
+  {
+   "step": "copy disks",
+   "ok": true,
+   "seconds": 0.0,
+   "seen": "{'boot': 'dsk_a181c2cbde0debf33280'}"
+  },
+  {
+   "step": "start a copy from the point",
+   "ok": true,
+   "seconds": 0.2,
+   "seen": "Machine(id='mch_5f42c195a62a04da241e', name='x-microshift-595419-copy', phase='running', address='10.64.0.3', disks={'boot': 'dsk_a181c2cbde0debf33280'})"
+  },
+  {
+   "step": "check on the copy",
+   "ok": true,
+   "seconds": 16.0,
+   "seen": "deployment \"hello\" successfully rolled out\nx-microshift-595419   Ready    control-plane,master,worker   2m5s   v1.36.5   10.64.0.3     <none>        CentOS Stream 10 (Coughlan)   6.18.66 (amd64)   cri-o://1.36.8-202611041759.p2.g0d163d6.assembly.stream.el9\n      1 Completed\n      1 Error\n      9 Running\n3\nens2 10.64.0.3/32\nvethefe095fc 10.42.0.1/32\nvethf88e9f5b 10.42.0.1/32"
+  }
+ ],
+ "addresses": {
+  "source": "10.64.0.2",
+  "copy": "10.64.0.3"
+ },
+ "copy_healthy_after_seconds": 16.2
+}
