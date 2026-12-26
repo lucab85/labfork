@@ -67,9 +67,11 @@ class KubeadmGuest(K3sGuest):
             # busybox's wget, nc and ping, which this image lacks, from the workload's image: pinned, and needed anyway
             self.eventually(f"{node} has the workload's image", 180,
                             lambda: self.sh(node, f"crictl pull {image} >/dev/null && echo ok", 120))
-            stored = shlex.quote(self._stored(node, image))
-            self.sh(node, f"""set -e; mkdir -p /mnt/busybox; ctr -n k8s.io images mount {stored} /mnt/busybox >/dev/null
-              cp /mnt/busybox/bin/busybox /usr/local/bin/busybox; ctr -n k8s.io images unmount /mnt/busybox >/dev/null
+            # the pull unpacked it: take the binary from containerd's snapshot, where the image's one layer lies
+            self.sh(node, """set -e
+              found=$(find /var/lib/containerd -type f -path '*/snapshots/*/fs/bin/busybox' 2>/dev/null | head -1)
+              [ -n "$found" ] || { echo "no busybox among containerd's snapshots" >&2; exit 1; }
+              cp "$found" /usr/local/bin/busybox; chmod 755 /usr/local/bin/busybox
               for tool in wget nc ping nslookup; do command -v $tool >/dev/null || ln -sf busybox /usr/local/bin/$tool; done
               /usr/local/bin/busybox true""", 60)
             self.eventually(f"{node} sees the other nodes on lab0", 120, lambda: self.sh(
@@ -116,14 +118,6 @@ nodeRegistration:
                               f"{{ grep -i '^error\\|\\[ERROR' {log} | tail -5; exit 1; }}", 300)
 
         self.each(join)
-
-    def _stored(self, node: str, image: str) -> str:
-        """The name containerd keeps for an image that was pulled by digest through a mirror."""
-        digest = image.rsplit("@", 1)[-1]
-        names = self.sh(node, "ctr -n k8s.io images ls -q").split()
-        if found := [n for n in names if n.endswith(digest) and not n.startswith("sha256:")]:
-            return found[0]
-        raise ProviderError(f"{node}: {image} is not among containerd's images")
 
     def diagnose(self) -> dict[str, str]:
         def one(node: str) -> str:
