@@ -31,6 +31,7 @@ MEMORY_GIB=16 bash openshift/install.sh
 ./openshift-install wait-for install-complete --dir sno
 bash openshift/health.sh ADDRESS                            # healthy, and for 60 s without a break
 bash openshift/fork-check.sh okd-point okd-copy hibernate   # copy it, and prove the copy
+bash openshift/open-console.sh HOST ADDRESS                 # on your own computer: the web console over SSH
 $PY openshift/vx.py clean                                   # remove all of it
 ```
 
@@ -41,10 +42,17 @@ The names `*.okd.test` must lead to the machine's address on the host; `health.s
 26 December 2026, one boxd cloud machine (8 vCPU, 32 GiB, nested KVM, not bare metal), OKD 5.0.0-okd-scos.10, the node with 8 vCPU and
 16 GiB. Raw output in `docs/evidence/boxd-x86/openshift/`.
 
-- **Install, unattended, Virtax 0.1.22:** 46 min 39 s, all 34 cluster operators settled for 60 s (one run).
-- **A copy, Virtax 0.1.22:** runs after 1.5 s, its API answers after 18 s, a new deployment is rolled out after 180 s. It was taken
-  one minute after the node's own start from disk, with most pods not up yet, and was stopped before they all were: **not a
-  proof of a healthy copy.** A run on a larger pool with the stricter check is under way.
+All on Virtax 0.1.22. The last run, with every fix below and a pool of 170 GiB, is in `0.1.22-large-pool/`; one run each.
+
+- **Install, unattended, from nothing:** 51 min 48 s; an earlier run took 46 min 39 s. All 34 cluster operators settled.
+- **A copy is healthy.** The machine runs 28 s after the request, its API answers after 137 s, and it stays settled from 207 s on.
+  At 271 s it had passed the strict check: 60 s without a break, every pod ready, a new pod started. A new deployment pulled its image
+  from the internet through the copy's own address, and the console answered.
+- **An operator from the catalog, in the copy:** 300 packages in OKD's community catalog; the Grafana operator was installed 47 s after
+  the subscription. The console was opened from another computer with `open-console.sh`, with a sign-in as kubeadmin.
+- The copy of a node that had just started from disk (`0.1.22/fork-f.txt`) is not counted: its API answered after 18 s, but its pods were
+  still starting, and it was stopped before they were up.
+- There is no StorageClass: an operator that asks for a volume waits until you add one.
 
 ## What went wrong on the way
 
@@ -65,6 +73,7 @@ The names `*.okd.test` must lead to the machine's address on the host; `health.s
   pod ready and a new pod to start.
 - **The disk's log is not cleaned (Virtax, open).** https://github.com/boxd-sh/virtax/issues/2407. The disk of an OKD node
   takes more and more of the pool. For a lab that lives for hours, watch the pool.
+  The last run, on a fresh pool of 170 GiB, had no such failure in its hour; why not is not known.
 - **The pool was too small for a copy (ours, made worse by the line above).** With 64 GiB the installed node held 51.6 GiB and Virtax
   keeps a quarter of a pool free: writes waited, the original did not hibernate, and the copy was refused. The pool was made
   84 GiB. It cannot grow while machines run.
@@ -72,7 +81,7 @@ The names `*.okd.test` must lead to the machine's address on the host; `health.s
   start CRI-O asks Multus for the state of the network; Multus is a pod and waits for CRI-O; each question ends after 60 s, which is
   also the time of CRI-O's watchdog. Here systemd killed it twice in ten minutes and the API never answered (`crio-loop.txt`).
   With a watchdog of 5 minutes, set by hand, the API answered 4 min 26 s later. Others report a loop without end. The remedy, from that issue, is a watchdog of 5
-  minutes: `ignition.py` puts it into the node now, but no install with it was run.
+  minutes: `ignition.py` puts it into the node now. The last install ran with it; the power cut was not repeated there.
 - **Two nodes do not fit 32 GiB.** A first copy ended with the host out of memory: the original must hibernate first.
 
 ## Not done

@@ -1,0 +1,82 @@
+capture: pnt_c51b7a1d83367ccf86b9 ready after 34.6 s
+original: hibernated after 7.3 s
+fork: not yet: no worker has room for the machine 0.0 s
+fork: not yet: no worker has room for the machine 2.5 s
+fork: not yet: no worker has room for the machine 5.0 s
+fork: running after 27.6 s
+fork: mch_d63234da3f1809b455e9 okd-g running waiting: None
+fork:   block boot dsk_cb26206c378ee367a718
+fork:   net eth0 net_cfa927001a864e97bd14 10.64.0.3
+fork:   block iso dsk_317b0af7d9fcf37e22c1
+23:26:38 +28s the copy runs at 10.64.0.3
+23:28:27 +137s API answers ready
+23:28:33 +143s node Ready
+23:28:33 +143s operators not settled: authentication console csi-snapshot-controller image-registry kube-storage-version-migrator node-tuning olm openshift-apiserver openshift-controller-manager operator-lifecycle-manager-packageserver service-ca (pods not ready: 4)
+23:28:40 +150s operators not settled: authentication console csi-snapshot-controller image-registry node-tuning openshift-apiserver openshift-controller-manager operator-lifecycle-manager-packageserver service-ca (pods not ready: 2)
+23:28:44 +154s operators not settled: authentication console csi-snapshot-controller openshift-controller-manager operator-lifecycle-manager-packageserver service-ca (pods not ready: 2)
+23:28:47 +157s operators not settled: authentication openshift-controller-manager (pods not ready: 2)
+23:28:51 +161s operators not settled: openshift-controller-manager (pods not ready: 1)
+23:28:54 +164s all 34 cluster operators settled
+23:28:58 +168s operators not settled: (pods not ready: 2)
+23:28:58 +168s no longer settled ((pods not ready: 2))
+23:29:01 +171s operators not settled: authentication (pods not ready: 1)
+23:29:04 +174s operators not settled: (pods not ready: 1)
+23:29:14 +184s operators not settled: openshift-controller-manager (pods not ready: 3)
+23:29:18 +188s operators not settled: openshift-controller-manager 
+23:29:24 +194s operators not settled: openshift-controller-manager (pods not ready: 1)
+23:29:34 +204s operators not settled: (pods not ready: 1)
+23:29:37 +207s all 34 cluster operators settled
+23:30:39 +269s settled for 60 s without a break
+23:30:41 +271s healthy: a new pod runs
+ 23:29:32 up 42 min,  1 user,  load average: 14.81, 26.29, 15.03
+Dec 26 22:47:06 okd-sno labnet[1958]: labnet: ens3 is w25226 in wan with 10.64.0.2, gateway 10.64.0.1, name servers 10.64.0.1
+Dec 26 23:27:16 okd-sno labnet[1958]: labnet: ens6 is w27631 in wan with 10.64.0.3, gateway 10.64.0.1, name servers 10.64.0.1
+br-ex            UNKNOWN        192.168.126.10/24 169.254.0.2/17 
+w27631           UP             10.64.0.3/32 fe80::aff:fe40:3/64 
+deployment.apps/hello-okd-g created
+Waiting for deployment "hello-okd-g" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hello-okd-g" successfully rolled out
+23:30:44 +274s a new deployment is rolled out (image pulled from the internet through the copy's own address)
+console route: HTTP 200
+NAME      STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                          KERNEL-VERSION                   CONTAINER-RUNTIME
+okd-sno   Ready    control-plane,master,worker   41m   v1.36.7   192.168.126.10   <none>        CentOS Stream CoreOS 10.0.20261125-0 (Coughlan)   6.12.0-284.el10.x86_64 (amd64)   cri-o://1.36.4
+NAME      VERSION             AVAILABLE   PROGRESSING   SINCE   STATUS
+version   5.0.0-okd-scos.10   True        False         5m50s   Cluster version is 5.0.0-okd-scos.10
+NAME                                       VERSION             AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0-okd-scos.10   True        False         False      102s    
+baremetal                                  5.0.0-okd-scos.10   True        False         False      29m     
+cloud-controller-manager                   5.0.0-okd-scos.10   True        False         False      27m     
+cloud-credential                           5.0.0-okd-scos.10   True        False         False      48m     
+cluster-autoscaler                         5.0.0-okd-scos.10   True        False         False      23m     
+config-operator                            5.0.0-okd-scos.10   True        False         False      38m     
+console                                    5.0.0-okd-scos.10   True        False         False      2m1s    
+control-plane-machine-set                  5.0.0-okd-scos.10   True        False         False      16m     
+csi-snapshot-controller                    5.0.0-okd-scos.10   True        False         False      119s    
+dns                                        5.0.0-okd-scos.10   True        False         False      29m     
+etcd                                       5.0.0-okd-scos.10   True        False         False      24m     
+image-registry                             5.0.0-okd-scos.10   True        False         False      2m3s    
+ingress                                    5.0.0-okd-scos.10   True        False         False      29m     
+insights                                   5.0.0-okd-scos.10   True        False         False      11m     
+kube-apiserver                             5.0.0-okd-scos.10   True        False         False      15m     
+kube-controller-manager                    5.0.0-okd-scos.10   True        False         False      15m     
+kube-scheduler                             5.0.0-okd-scos.10   True        False         False      16m     
+kube-storage-version-migrator              5.0.0-okd-scos.10   True        False         False      2m5s    
+machine-api                                5.0.0-okd-scos.10   True        False         False      16m     
+machine-approver                           5.0.0-okd-scos.10   True        False         False      18m     
+machine-config                             5.0.0-okd-scos.10   True        False         False      38m     
+marketplace                                5.0.0-okd-scos.10   True        False         False      38m     
+monitoring                                 5.0.0-okd-scos.10   True        False         False      6m18s   
+network                                    5.0.0-okd-scos.10   True        False         False      38m     
+node-tuning                                5.0.0-okd-scos.10   True        False         False      2m2s    
+olm                                        5.0.0-okd-scos.10   True        False         False      2m5s    
+openshift-apiserver                        5.0.0-okd-scos.10   True        False         False      2m1s    
+openshift-controller-manager               5.0.0-okd-scos.10   True        False         False      111s    
+openshift-samples                          5.0.0-okd-scos.10   True        False         False      14m     
+operator-lifecycle-manager                 5.0.0-okd-scos.10   True        False         False      29m     
+operator-lifecycle-manager-catalog         5.0.0-okd-scos.10   True        False         False      29m     
+operator-lifecycle-manager-packageserver   5.0.0-okd-scos.10   True        False         False      117s    
+service-ca                                 5.0.0-okd-scos.10   True        False         False      38m     
+storage                                    5.0.0-okd-scos.10   True        False         False      29m     
+     10 Completed
+      4 Error
+     87 Running

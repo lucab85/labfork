@@ -1,0 +1,13 @@
+22:30:41 setup start
+22:31:43 virtax up
+22:31:58 tools ready
+22:31:58 install start: Virtax 0.1.22, 8 vCPU, 16 GiB, pool 170 GiB
+22:33:05 machine up at 10.64.0.2
+23:05:06 bootstrap-complete rc 0
+23:23:46 install-complete rc 0
+23:25:27 installed and healthy, strict check
+23:30:44 fork-g rc 0
+23:30:45 copy done
+23:30:45 all done
+23:30:47 operator test start
+23:31:35 operator test end ok=1

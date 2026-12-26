@@ -1,0 +1,22 @@
+# 10.64.0.3 api.sno.okd.test oauth-openshift.apps.sno.okd.test console-openshift-console.apps.sno.okd.test
+console: HTTP 200 https://console-openshift-console.apps.sno.okd.test/
+NAME                  DISPLAY               TYPE   PUBLISHER   AGE
+community-operators   Community Operators   grpc   Red Hat     38m
+No resources found
+packages in the catalog: 300
+23:30:48 +1s grafana-operator from community-operators, channel v5
+subscription.operators.coreos.com/grafana-operator created
+23:31:34 +47s installed: grafana-operator.v5.26.0   Grafana Operator   5.26.0         grafana-operator.v5.21.2   Succeeded
+NAME                                                 PACKAGE            SOURCE                CHANNEL
+subscription.operators.coreos.com/grafana-operator   grafana-operator   community-operators   v5
+
+NAME                                             CSV                        APPROVAL    APPROVED
+installplan.operators.coreos.com/install-xw7sh   grafana-operator.v5.26.0   Automatic   true
+
+NAME                                                                  DISPLAY            VERSION   RELEASE   REPLACES                   PHASE
+clusterserviceversion.operators.coreos.com/grafana-operator.v5.26.0   Grafana Operator   5.26.0              grafana-operator.v5.21.2   Succeeded
+
+NAME                                                          READY   STATUS    RESTARTS   AGE
+pod/grafana-operator-controller-manager-v5-5bc8ff5fcc-rhp2c   1/1     Running   0          26s
+NAME      CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+okd-sno   6117m        81%      9449Mi          63%         
