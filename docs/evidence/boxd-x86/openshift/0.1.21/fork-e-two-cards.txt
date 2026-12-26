@@ -1,0 +1,3 @@
+lost of 32: 15
+after the second card is removed in the guest, lost of 32: 15 15
+numqueues 16

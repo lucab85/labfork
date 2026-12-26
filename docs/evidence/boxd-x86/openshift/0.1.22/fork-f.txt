@@ -1,0 +1,67 @@
+fork: running after 1.5 s
+fork: mch_8fd80c0065c32e3ee6a5 okd-f running waiting: None
+fork:   block boot dsk_f6cc3fefab2d0b3e2867
+fork:   net eth0 net_ff363645ba5e7a102cd3 10.64.0.3
+fork:   block iso dsk_7796b704f95beff9361c
+21:57:32 +2s the copy runs at 10.64.0.3
+21:57:48 +18s API answers ready
+21:57:49 +19s node Ready
+21:57:49 +19s all 34 cluster operators settled
+21:58:49 +79s healthy: settled for 60 s without a break
+ 21:56:47 up 17 min,  1 user,  load average: 22.48, 8.63, 3.28
+Dec 26 21:39:39 okd-sno labnet[2124]: labnet: ens3 is w21179 in wan with 10.64.0.2, gateway 10.64.0.1, name servers 10.64.0.1
+Dec 26 21:55:40 okd-sno labnet[2124]: labnet: ens6 is w22139 in wan with 10.64.0.3, gateway 10.64.0.1, name servers 10.64.0.1
+br-ex            UNKNOWN        192.168.126.10/24 
+w22139           UP             10.64.0.3/32 fe80::aff:fe40:3/64 
+deployment.apps/hello-okd-f created
+Waiting for deployment spec update to be observed...
+Waiting for deployment spec update to be observed...
+Waiting for deployment "hello-okd-f" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "hello-okd-f" rollout to finish: 0 of 1 updated replicas are available...
+deployment "hello-okd-f" successfully rolled out
+22:00:30 +180s a new deployment is rolled out (image pulled from the internet through the copy's own address)
+console route: HTTP 000
+NAME      STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                          KERNEL-VERSION                   CONTAINER-RUNTIME
+okd-sno   Ready    control-plane,master,worker   79m   v1.36.7   192.168.126.10   <none>        CentOS Stream CoreOS 10.0.20261125-0 (Coughlan)   6.12.0-284.el10.x86_64 (amd64)   cri-o://1.36.4
+NAME      VERSION             AVAILABLE   PROGRESSING   SINCE   STATUS
+version   5.0.0-okd-scos.10   True        False         49m     Cluster version is 5.0.0-okd-scos.10
+NAME                                       VERSION             AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0-okd-scos.10   True        False         False      54m     
+baremetal                                  5.0.0-okd-scos.10   True        False         False      70m     
+cloud-controller-manager                   5.0.0-okd-scos.10   True        False         False      69m     
+cloud-credential                           5.0.0-okd-scos.10   True        False         False      86m     
+cluster-autoscaler                         5.0.0-okd-scos.10   True        False         False      69m     
+config-operator                            5.0.0-okd-scos.10   True        False         False      77m     
+console                                    5.0.0-okd-scos.10   True        False         False      57m     
+control-plane-machine-set                  5.0.0-okd-scos.10   True        False         False      69m     
+csi-snapshot-controller                    5.0.0-okd-scos.10   True        False         False      70m     
+dns                                        5.0.0-okd-scos.10   True        False         False      70m     
+etcd                                       5.0.0-okd-scos.10   True        False         False      65m     
+image-registry                             5.0.0-okd-scos.10   True        False         False      54m     
+ingress                                    5.0.0-okd-scos.10   True        False         False      70m     
+insights                                   5.0.0-okd-scos.10   True        False         False      53m     
+kube-apiserver                             5.0.0-okd-scos.10   True        False         False      68m     
+kube-controller-manager                    5.0.0-okd-scos.10   True        False         False      57m     
+kube-scheduler                             5.0.0-okd-scos.10   True        False         False      59m     
+kube-storage-version-migrator              5.0.0-okd-scos.10   True        False         False      76m     
+machine-api                                5.0.0-okd-scos.10   True        False         False      70m     
+machine-approver                           5.0.0-okd-scos.10   True        False         False      69m     
+machine-config                             5.0.0-okd-scos.10   True        False         False      77m     
+marketplace                                5.0.0-okd-scos.10   True        False         False      76m     
+monitoring                                 5.0.0-okd-scos.10   True        False         False      54m     
+network                                    5.0.0-okd-scos.10   True        False         False      76m     
+node-tuning                                5.0.0-okd-scos.10   True        False         False      70m     
+olm                                        5.0.0-okd-scos.10   True        False         False      76m     
+openshift-apiserver                        5.0.0-okd-scos.10   True        False         False      54m     
+openshift-controller-manager               5.0.0-okd-scos.10   True        False         False      53m     
+openshift-samples                          5.0.0-okd-scos.10   True        False         False      65m     
+operator-lifecycle-manager                 5.0.0-okd-scos.10   True        False         False      70m     
+operator-lifecycle-manager-catalog         5.0.0-okd-scos.10   True        False         False      70m     
+operator-lifecycle-manager-packageserver   5.0.0-okd-scos.10   True        False         False      69m     
+service-ca                                 5.0.0-okd-scos.10   True        False         False      77m     
+storage                                    5.0.0-okd-scos.10   True        False         False      70m     
+      9 Completed
+     58 ContainerCreating
+      6 Error
+      7 PodInitializing
+     22 Running

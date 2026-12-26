@@ -1,0 +1,23 @@
+# after a forced stop: CRI-O is killed by its watchdog, again and again (okd-project/okd#2361)
+2026-12-26T21:40:05+00:00 okd-sno crio[4388]: time="2026-12-26T21:40:05.958811894Z" level=warning msg="Checking storage directory /var/lib/containers/storage for errors because of unclean shutdown"
+2026-12-26T21:42:06+00:00 okd-sno crio[4388]: time="2026-12-26T21:42:06.050742826Z" level=info msg="Starting systemd watchdog using interval: 30s"
+2026-12-26T21:42:36+00:00 okd-sno crio[4388]: time="2026-12-26T21:42:36.093487334Z" level=error msg="Will not notify watchdog because CRI-O is unhealthy: health checker failed: get runtime status: rpc error: code = DeadlineExceeded desc = context deadline exceeded"
+2026-12-26T21:44:06+00:00 okd-sno systemd[1]: crio.service: Watchdog timeout (limit 1min)!
+2026-12-26T21:44:06+00:00 okd-sno systemd[1]: crio.service: Killing process 6807 (multus-shim) with signal SIGABRT.
+2026-12-26T21:44:09+00:00 okd-sno systemd[1]: crio.service: Failed with result 'watchdog'.
+2026-12-26T21:44:19+00:00 okd-sno systemd[1]: crio.service: Scheduled restart job, restart counter is at 1.
+2026-12-26T21:44:19+00:00 okd-sno crio[7788]: time="2026-12-26T21:44:19.267894978Z" level=warning msg="Checking storage directory /var/lib/containers/storage for errors because of unclean shutdown"
+2026-12-26T21:46:19+00:00 okd-sno crio[7788]: time="2026-12-26T21:46:19.30053979Z" level=info msg="Starting systemd watchdog using interval: 30s"
+2026-12-26T21:46:49+00:00 okd-sno crio[7788]: time="2026-12-26T21:46:49.308538491Z" level=error msg="Will not notify watchdog because CRI-O is unhealthy: health checker failed: get runtime status: rpc error: code = DeadlineExceeded desc = context deadline exceeded"
+2026-12-26T21:49:19+00:00 okd-sno crio[7788]: time="2026-12-26T21:49:19.391059755Z" level=error msg="Will not notify watchdog because CRI-O is unhealthy: health checker failed: get runtime status: rpc error: code = DeadlineExceeded desc = context deadline exceeded"
+2026-12-26T21:49:19+00:00 okd-sno systemd[1]: crio.service: Watchdog timeout (limit 1min)!
+2026-12-26T21:49:19+00:00 okd-sno systemd[1]: crio.service: Killing process 11832 (multus-shim) with signal SIGABRT.
+2026-12-26T21:49:20+00:00 okd-sno systemd[1]: crio.service: Failed with result 'watchdog'.
+2026-12-26T21:49:30+00:00 okd-sno systemd[1]: crio.service: Scheduled restart job, restart counter is at 2.
+2026-12-26T21:49:30+00:00 okd-sno crio[13539]: time="2026-12-26T21:49:30.510357505Z" level=warning msg="Checking storage directory /var/lib/containers/storage for errors because of unclean shutdown"
+WatchdogUSec=1min
+NRestarts=2
+21:50:00 watchdog of crio set to 5 min by hand
+[Service]
+WatchdogSec=5min
+WatchdogUSec=5min

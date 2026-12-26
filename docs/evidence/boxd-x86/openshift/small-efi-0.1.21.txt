@@ -1,0 +1,35 @@
+10.64.0.2 lost 3 of 64
+tap virtax-x4541fdd numqueues 8 numdisabled 0
+lab0 lo lab1 lo w15711 
+5
+1
+0000:00:03.0 0x1041 
+pnt_e5c3ef297b8c71a38f11 ready after 4.0 s
+running after 1.5 s
+mch_1d8e9cf64905f0d1b37f e21-c running waiting: None
+  block boot dsk_106d679728c45581cddb
+  net eth0 net_5bdcf7f85a38e4b4dbf4 10.64.0.3
+  block iso dsk_88d288ac296b3825e1b0
+10.64.0.3 lost 31 of 64
+10.64.0.3 lost 31 of 64
+original again:
+10.64.0.2 lost 0 of 64
+tap virtax-x4541fdd numqueues 8 numdisabled 0
+tap virtax-x729c2aa numqueues 16 numdisabled 0
+lab0 lo lab1 lo w15714 w15720 
+6
+2
+0000:00:03.0 0x1041 
+0000:00:06.0 0x1041 
+[   31.124600] pci 0000:00:06.0: [1af4:1041] type 00 class 0x020000 PCIe Root Complex Integrated Endpoint
+[   31.129119] pci 0000:00:06.0: BAR 0 [mem 0xc0028000-0xc002ffff 64bit]
+[   31.150704] pci 0000:00:06.0: BAR 0 [mem 0x140010000-0x140017fff 64bit]: assigned
+[   31.152973] virtio-pci 0000:00:06.0: enabling device (0000 -> 0002)
+[   31.224220] virtio_net virtio2 ens6: renamed from eth0
+[   32.770920] virtio_net virtio2 w15714: renamed from ens6
+[   35.762880] pci 0000:00:03.0: [1af4:1041] type 00 class 0x020000 PCIe Root Complex Integrated Endpoint
+[   35.764346] pci 0000:00:03.0: BAR 0 [mem 0xc0010000-0xc0017fff 64bit]
+[   35.767819] pci 0000:00:03.0: BAR 0 [mem 0x140028000-0x14002ffff 64bit]: assigned
+[   35.768075] virtio-pci 0000:00:03.0: enabling device (0000 -> 0002)
+[   35.805202] virtio_net virtio5 ens3: renamed from eth0
+[   38.104998] virtio_net virtio5 w15720: renamed from ens3

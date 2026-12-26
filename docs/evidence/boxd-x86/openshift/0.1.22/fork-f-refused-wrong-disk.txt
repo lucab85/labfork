@@ -1,0 +1,38 @@
+capture: pnt_a13fb8103d5f204e55a5 ready after 11.6 s
+original: hibernated after 2.6 s
+Traceback (most recent call last):
+  File "/home/boxd/okd/openshift/vx.py", line 246, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/home/boxd/okd/openshift/vx.py", line 191, in main
+    made = placed(lambda: client.machine.create(
+        virtax.FromPoint(point=taken.id, disk=disks["boot"]), name=name, devices=devices, labels=LABELS))
+  File "/home/boxd/okd/openshift/vx.py", line 79, in placed
+    return until(ask, 180, "a worker with room")
+  File "/home/boxd/okd/openshift/vx.py", line 35, in until
+    if (seen := look()) is not None:
+                ~~~~^^
+  File "/home/boxd/okd/openshift/vx.py", line 74, in ask
+    return create()
+  File "/home/boxd/okd/openshift/vx.py", line 191, in <lambda>
+    made = placed(lambda: client.machine.create(
+                          ~~~~~~~~~~~~~~~~~~~~~^
+        virtax.FromPoint(point=taken.id, disk=disks["boot"]), name=name, devices=devices, labels=LABELS))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/boxd/v22/lib/python3.13/site-packages/virtax/_sync/machine.py", line 176, in create
+    return self._create(
+           ~~~~~~~~~~~~^
+        start,
+        ^^^^^^
+    ...<17 lines>...
+        tags=tags,
+        ^^^^^^^^^^
+    )
+    ^
+  File "/home/boxd/v22/lib/python3.13/site-packages/virtax/_sync/machine.py", line 591, in _create
+    return placed_of(self._wire.unary(CREATE, request))
+                     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/boxd/v22/lib/python3.13/site-packages/virtax/_sync/_wire.py", line 258, in unary
+    raise failure from None
+virtax._failures.Conflict: the devices do not line up with the point the machine is to start from
+21:55:41 +0s the copy runs at 

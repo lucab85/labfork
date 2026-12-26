@@ -1,0 +1,67 @@
+capture: pnt_63108e839589957cff88 ready after 39.9 s
+original: hibernated after 13.4 s
+fork: not yet: no worker has room for the machine 0.0 s
+fork: running after 28.8 s
+fork: mch_744273fe532ba3bd3064 okd-e running waiting: None
+fork:   block boot dsk_2c9be1e74b91a71fd096
+fork:   net eth0 net_59d9b3968b1493866c22 10.64.0.3
+fork:   block iso dsk_9b2ea988ae3abd614fe3
+19:38:25 +29s the copy runs at 10.64.0.3
+19:40:26 +150s API answers ready
+19:40:49 +173s node Ready
+19:40:49 +173s operators not settled: authentication console openshift-controller-manager 
+19:40:52 +176s operators not settled: openshift-controller-manager 
+19:41:31 +215s operators not settled: console openshift-controller-manager 
+19:41:57 +241s all 34 cluster operators Available, not Progressing, not Degraded
+ 19:40:37 up 52 min,  1 user,  load average: 40.43, 49.50, 25.38
+Dec 26 18:47:59 okd-sno labnet[1983]: labnet: ens3 is w10879 in wan with 10.64.0.2, gateway 10.64.0.1, name servers 10.64.0.1
+Dec 26 19:38:55 okd-sno labnet[1983]: labnet: ens3 is w13928 in wan with 10.64.0.3, gateway 10.64.0.1, name servers 10.64.0.1
+br-ex            UNKNOWN        192.168.126.10/24 169.254.0.2/17 
+w13928           UP             10.64.0.3/32 fe80::aff:fe40:3/64 
+error: failed to create deployment: Post "https://api.sno.okd.test:6443/apis/apps/v1/namespaces/default/deployments?fieldManager=kubectl-create&fieldValidation=Ignore": dial tcp 10.64.0.3:6443: i/o timeout
+Error from server (NotFound): deployments.apps "hello-okd-e" not found
+19:42:29 +273s a new deployment is rolled out (image pulled from the internet through the copy's own address)
+console route: HTTP 200
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+NAME                                       VERSION             AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0-okd-scos.10   True        False         False      2m40s   
+baremetal                                  5.0.0-okd-scos.10   True        False         False      33m     
+cloud-controller-manager                   5.0.0-okd-scos.10   True        False         False      28m     
+cloud-credential                           5.0.0-okd-scos.10   True        False         False      59m     
+cluster-autoscaler                         5.0.0-okd-scos.10   True        False         False      27m     
+config-operator                            5.0.0-okd-scos.10   True        False         False      41m     
+console                                    5.0.0-okd-scos.10   True        False         False      116s    
+control-plane-machine-set                  5.0.0-okd-scos.10   True        False         False      28m     
+csi-snapshot-controller                    5.0.0-okd-scos.10   True        False         False      2m45s   
+dns                                        5.0.0-okd-scos.10   True        False         False      33m     
+etcd                                       5.0.0-okd-scos.10   True        False         False      28m     
+image-registry                             5.0.0-okd-scos.10   True        False         False      2m49s   
+ingress                                    5.0.0-okd-scos.10   True        False         False      33m     
+insights                                   5.0.0-okd-scos.10   True        False         False      15m     
+kube-apiserver                             5.0.0-okd-scos.10   True        False         False      13m     
+kube-controller-manager                    5.0.0-okd-scos.10   True        False         False      12m     
+kube-scheduler                             5.0.0-okd-scos.10   True        False         False      15m     
+kube-storage-version-migrator              5.0.0-okd-scos.10   True        False         False      2m46s   
+machine-api                                5.0.0-okd-scos.10   True        False         False      15m     
+machine-approver                           5.0.0-okd-scos.10   True        False         False      27m     
+machine-config                             5.0.0-okd-scos.10   True        False         False      41m     
+marketplace                                5.0.0-okd-scos.10   True        False         False      40m     
+monitoring                                 5.0.0-okd-scos.10   True        False         False      8m10s   
+network                                    5.0.0-okd-scos.10   True        False         False      41m     
+node-tuning                                5.0.0-okd-scos.10   True        False         False      2m50s   
+olm                                        5.0.0-okd-scos.10   True        False         False      2m45s   
+openshift-apiserver                        5.0.0-okd-scos.10   True        False         False      2m46s   
+openshift-controller-manager               5.0.0-okd-scos.10   True        False         False      2m15s   
+openshift-samples                          5.0.0-okd-scos.10   True        False         False      13m     
+operator-lifecycle-manager                 5.0.0-okd-scos.10   True        False         False      33m     
+operator-lifecycle-manager-catalog         5.0.0-okd-scos.10   True        False         False      33m     
+operator-lifecycle-manager-packageserver   5.0.0-okd-scos.10   True        False         False      2m48s   
+service-ca                                 5.0.0-okd-scos.10   True        False         False      41m     
+storage                                    5.0.0-okd-scos.10   True        False         False      33m     
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+
+four minutes later:
+0
+NAME      STATUS   ROLES                         AGE   VERSION
+okd-sno   Ready    control-plane,master,worker   48m   v1.36.7

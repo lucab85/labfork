@@ -1,0 +1,22 @@
+22:07:26 +0s API answers ready
+22:07:27 +1s node Ready
+22:07:28 +2s all 34 cluster operators settled
+22:08:29 +63s settled for 60 s without a break
+22:08:59 +93s a new pod does not start
+22:08:59 +93s operators not settled: (pods not ready: 1)
+22:09:31 +125s operators not settled: (pods not ready: 41)
+22:09:34 +128s operators not settled: (pods not ready: 70)
+22:09:58 +152s operators not settled: (pods not ready: 68)
+22:10:34 +188s operators not settled: (pods not ready: 67)
+22:11:17 +231s operators not settled: (pods not ready: 66)
+22:11:24 +238s operators not settled: (pods not ready: 63)
+22:11:27 +241s operators not settled: (pods not ready: 61)
+22:11:31 +245s operators not settled: (pods not ready: 59)
+22:11:34 +248s operators not settled: (pods not ready: 57)
+22:11:38 +252s operators not settled: (pods not ready: 56)
+22:11:51 +265s operators not settled: (pods not ready: 55)
+22:11:55 +269s operators not settled: (pods not ready: 54)
+22:11:58 +272s operators not settled: (pods not ready: 53)
+22:12:05 +279s operators not settled: (pods not ready: 52)
+22:12:38 +312s operators not settled: (pods not ready: 51)
+22:27:40 +1214s NOT healthy within the deadline

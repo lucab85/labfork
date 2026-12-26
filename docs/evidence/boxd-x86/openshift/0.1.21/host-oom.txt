@@ -1,0 +1,4 @@
+[152331.969077] Out of memory: Killed process 935 (systemd) total-vm:19916kB, anon-rss:512kB, file-rss:92kB, shmem-rss:0kB, UID:1000 pgtables:80kB oom_score_adj:100
+[152340.819615] bash invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0
+[152340.820041] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/system.slice/virtax-worker.service,task=virtax-vmm,pid=15447,uid=0
+[152340.820261] Out of memory: Killed process 15447 (virtax-vmm) total-vm:26799032kB, anon-rss:1408kB, file-rss:1785336kB, shmem-rss:0kB, UID:0 pgtables:43824kB oom_score_adj:0

@@ -1,0 +1,4 @@
+18:32:28 second install start (16 GiB)
+18:33:42 machine up at 10.64.0.2
+19:13:45 bootstrap-complete rc 0
+19:35:59 install-complete rc 0

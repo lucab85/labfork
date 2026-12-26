@@ -1,0 +1,27 @@
+# OKD single node, installed in place by the live image (bootstrap-in-place).
+# The pull secret is OKD's placeholder: OKD's images are public. OpenShift needs a Red Hat pull secret here.
+apiVersion: v1
+baseDomain: okd.test
+metadata:
+  name: sno
+compute:
+  - name: worker
+    replicas: 0
+controlPlane:
+  name: master
+  replicas: 1
+networking:
+  networkType: OVNKubernetes
+  machineNetwork:
+    - cidr: 192.168.126.0/24
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - 172.30.0.0/16
+platform:
+  none: {}
+bootstrapInPlace:
+  installationDisk: /dev/disk/by-id/virtio-boot
+pullSecret: '{"auths":{"fake":{"auth":"aWQ6cGFzcwo="}}}'
+sshKey: SSH_PUBLIC_KEY

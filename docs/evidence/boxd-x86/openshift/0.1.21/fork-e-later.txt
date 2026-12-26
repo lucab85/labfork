@@ -1,0 +1,53 @@
+19:43:53
+Dec 26 18:47:59 okd-sno labnet[1983]: labnet: ens3 is w10879 in wan with 10.64.0.2, gateway 10.64.0.1, name servers 10.64.0.1
+Dec 26 19:38:55 okd-sno labnet[1983]: labnet: ens3 is w13928 in wan with 10.64.0.3, gateway 10.64.0.1, name servers 10.64.0.1
+br-ex            UNKNOWN        192.168.126.10/24 169.254.0.2/17 
+w13928           UP             10.64.0.3/32 fe80::aff:fe40:3/64 
+error: failed to create deployment: Post "https://api.sno.okd.test:6443/apis/apps/v1/namespaces/default/deployments?fieldManager=kubectl-create&fieldV
+Error from server (NotFound): deployments.apps "hello-okd-e" not found
+19:42:29 +273s a new deployment is rolled out (image pulled from the internet through the copy's own address)
+console route: HTTP 200
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+NAME                                       VERSION             AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0-okd-scos.10   True        False         False      2m40s   
+baremetal                                  5.0.0-okd-scos.10   True        False         False      33m     
+cloud-controller-manager                   5.0.0-okd-scos.10   True        False         False      28m     
+cloud-credential                           5.0.0-okd-scos.10   True        False         False      59m     
+cluster-autoscaler                         5.0.0-okd-scos.10   True        False         False      27m     
+config-operator                            5.0.0-okd-scos.10   True        False         False      41m     
+console                                    5.0.0-okd-scos.10   True        False         False      116s    
+control-plane-machine-set                  5.0.0-okd-scos.10   True        False         False      28m     
+csi-snapshot-controller                    5.0.0-okd-scos.10   True        False         False      2m45s   
+19:43:53 +0s API answers ready
+19:44:06 +13s node Ready
+19:44:29 +36s all 34 cluster operators settled
+19:44:52 +59s no longer settled (the API does not answer)
+19:44:55 +62s all 34 cluster operators settled
+19:45:56 +123s no longer settled (the API does not answer)
+19:46:22 +149s all 34 cluster operators settled
+19:46:51 +178s no longer settled (the API does not answer)
+19:46:54 +181s all 34 cluster operators settled
+19:47:21 +208s no longer settled (the API does not answer)
+19:48:10 +257s all 34 cluster operators settled
+19:48:33 +280s no longer settled (the API does not answer)
+19:48:36 +283s all 34 cluster operators settled
+19:48:59 +306s no longer settled (the API does not answer)
+19:49:02 +309s NOT healthy within the deadline
+deployment.apps/hello-later created
+Unable to connect to the server: dial tcp 10.64.0.3:6443: i/o timeout
+      9 Completed
+      6 Error
+     87 Running
+openshift-apiserver-operator                       9m3s        Normal    OperatorStatusChanged                             deployment/openshift-apiserver-operator                           Status for 
+openshift-apiserver-operator                       9m2s        Normal    OperatorStatusChanged                             deployment/openshift-apiserver-operator                           Status for 
+openshift-apiserver-operator                       9m1s        Normal    OperatorStatusChanged                             deployment/openshift-apiserver-operator                           Status for 
+openshift-authentication-operator                  9m1s        Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  9m          Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  9m          Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  9m          Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  9m          Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  8m59s       Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-authentication-operator                  8m59s       Normal    OperatorStatusChanged                             deployment/authentication-operator                                Status for 
+openshift-network-diagnostics                      6m51s       Normal    ConnectivityRestored                              node/okd-sno                                                      Connectivit
+openshift-network-diagnostics                      6m51s       Warning   ConnectivityOutageDetected                        node/okd-sno                                                      Connectivit

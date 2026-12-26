@@ -1,0 +1,11 @@
+22:00:33 +0s API answers ready
+22:00:33 +0s node Ready
+22:00:34 +1s operators not settled: (pods not ready: 66)
+22:01:34 +61s operators not settled: (pods not ready: 62)
+22:01:41 +68s operators not settled: (pods not ready: 59)
+22:01:44 +71s operators not settled: (pods not ready: 57)
+22:02:01 +88s operators not settled: (pods not ready: 56)
+22:02:11 +98s operators not settled: (pods not ready: 53)
+22:02:18 +105s operators not settled: (pods not ready: 52)
+22:02:53 +140s operators not settled: (pods not ready: 51)
+stopped by hand at pool 61 of 63 GiB: pods were still settling

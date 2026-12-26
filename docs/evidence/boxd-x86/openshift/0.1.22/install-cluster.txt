@@ -1,0 +1,42 @@
+NAME      VERSION             AVAILABLE   PROGRESSING   SINCE   STATUS
+version   5.0.0-okd-scos.10   True        False         60s     Cluster version is 5.0.0-okd-scos.10
+NAME      STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                          KERNEL-VERSION                   CONTAINER-RUNTIME
+okd-sno   Ready    control-plane,master,worker   31m   v1.36.7   192.168.126.10   <none>        CentOS Stream CoreOS 10.0.20261125-0 (Coughlan)   6.12.0-284.el10.x86_64 (amd64)   cri-o://1.36.4
+NAME                                       VERSION             AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.0-okd-scos.10   True        False         False      6m10s   
+baremetal                                  5.0.0-okd-scos.10   True        False         False      22m     
+cloud-controller-manager                   5.0.0-okd-scos.10   True        False         False      21m     
+cloud-credential                           5.0.0-okd-scos.10   True        False         False      38m     
+cluster-autoscaler                         5.0.0-okd-scos.10   True        False         False      21m     
+config-operator                            5.0.0-okd-scos.10   True        False         False      28m     
+console                                    5.0.0-okd-scos.10   True        False         False      8m45s   
+control-plane-machine-set                  5.0.0-okd-scos.10   True        False         False      21m     
+csi-snapshot-controller                    5.0.0-okd-scos.10   True        False         False      21m     
+dns                                        5.0.0-okd-scos.10   True        False         False      22m     
+etcd                                       5.0.0-okd-scos.10   True        False         False      17m     
+image-registry                             5.0.0-okd-scos.10   True        False         False      6m39s   
+ingress                                    5.0.0-okd-scos.10   True        False         False      22m     
+insights                                   5.0.0-okd-scos.10   True        False         False      4m59s   
+kube-apiserver                             5.0.0-okd-scos.10   True        False         False      20m     
+kube-controller-manager                    5.0.0-okd-scos.10   True        False         False      9m1s    
+kube-scheduler                             5.0.0-okd-scos.10   True        False         False      10m     
+kube-storage-version-migrator              5.0.0-okd-scos.10   True        False         False      28m     
+machine-api                                5.0.0-okd-scos.10   True        False         False      22m     
+machine-approver                           5.0.0-okd-scos.10   True        False         False      21m     
+machine-config                             5.0.0-okd-scos.10   True        False         False      29m     
+marketplace                                5.0.0-okd-scos.10   True        False         False      28m     
+monitoring                                 5.0.0-okd-scos.10   True        False         False      6m24s   
+network                                    5.0.0-okd-scos.10   True        False         False      28m     
+node-tuning                                5.0.0-okd-scos.10   True        False         False      21m     
+olm                                        5.0.0-okd-scos.10   True        False         False      27m     
+openshift-apiserver                        5.0.0-okd-scos.10   True        False         False      6m41s   
+openshift-controller-manager               5.0.0-okd-scos.10   True        False         False      4m47s   
+openshift-samples                          5.0.0-okd-scos.10   True        False         False      16m     
+operator-lifecycle-manager                 5.0.0-okd-scos.10   True        False         False      22m     
+operator-lifecycle-manager-catalog         5.0.0-okd-scos.10   True        False         False      22m     
+operator-lifecycle-manager-packageserver   5.0.0-okd-scos.10   True        False         False      20m     
+service-ca                                 5.0.0-okd-scos.10   True        False         False      28m     
+storage                                    5.0.0-okd-scos.10   True        False         False      22m     
+      9 Completed
+      6 Error
+     86 Running

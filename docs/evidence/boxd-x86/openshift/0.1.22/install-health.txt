@@ -1,0 +1,4 @@
+21:09:10 +0s API answers ready
+21:09:10 +0s node Ready
+21:09:10 +0s all 34 cluster operators settled
+21:10:10 +60s healthy: settled for 60 s without a break

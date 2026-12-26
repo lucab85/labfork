@@ -1,0 +1,52 @@
+virtio5-input.0=576 virtio5-input.1=711 virtio5-input.2=540 virtio5-input.3=553 virtio5-input.4=828 virtio5-input.5=805 virtio5-input.6=829 virtio5-input.7=597 
+lost of 32: 14 14
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+kex_exchange_identification: read: Connection reset by peer
+kex_exchange_identification: read: Connection reset by peer
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+kex_exchange_identification: read: Connection reset by peer
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+virtio5-input.0=601 virtio5-input.1=726 virtio5-input.2=548 virtio5-input.3=560 virtio5-input.4=850 virtio5-input.5=816 virtio5-input.6=881 virtio5-input.7=626 
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+     rx0_kicks: 1      rx1_kicks: 1      rx2_kicks: 1      rx3_kicks: 1      rx4_kicks: 1      rx5_kicks: 1      rx6_kicks: 1      rx7_kicks: 1 
+Connection timed out during banner exchange
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+Connection timed out during banner exchange
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+Connection timed out during banner exchange
+Connection timed out during banner exchange
+Connection timed out during banner exchange
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+one queue, lost of 32: 14 14
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+kex_exchange_identification: read: Connection reset by peer
+kex_exchange_identification: read: Connection reset by peer
+Connection timed out during banner exchange
+Connection timed out during banner exchange
+Connection timed out during banner exchange
+kex_exchange_identification: read: Connection reset by peer
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+eight again, lost of 32: 14 14
+Connection timed out during banner exchange
+kex_exchange_identification: read: Connection reset by peer
+kex_exchange_identification: read: Connection reset by peer
+kex_exchange_identification: read: Connection reset by peer
+Connection timed out during banner exchange
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+Connection timed out during banner exchange
+kex_exchange_identification: read: Connection reset by peer
+ssh: connect to host 10.64.0.3 port 22: Connection timed out
+kex_exchange_identification: read: Connection reset by peer
+one queue, lost of 32: 14

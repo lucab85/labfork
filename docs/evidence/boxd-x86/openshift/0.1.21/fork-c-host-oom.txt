@@ -1,0 +1,2 @@
+[152035.914685] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/system.slice/virtax-worker.service,task=virtax-vmm,pid=12533,uid=0
+[152035.915004] Out of memory: Killed process 12533 (virtax-vmm) total-vm:26866632kB, anon-rss:1408kB, file-rss:8673856kB, shmem-rss:0kB, UID:0 pgtables:45844kB oom_score_adj:0
