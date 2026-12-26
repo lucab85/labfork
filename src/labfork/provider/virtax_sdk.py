@@ -1,4 +1,4 @@
-"""The real provider: the official Virtax Python SDK, pinned to 0.1.20.
+"""The real provider: the official Virtax Python SDK, pinned to 0.1.22.
 
 The SDK's own waits have no time limit, so this module polls with a deadline instead.
 """

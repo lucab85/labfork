@@ -1,0 +1,42 @@
+{
+  "id": "d6412da47df5",
+  "kind": "lab fork",
+  "target": "c1",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-26T20:33:05.821+00:00",
+  "finished_at": "2026-12-26T20:33:11.797+00:00",
+  "error": "",
+  "timings": {
+    "disks_copied": 0.026,
+    "machines_running": 0.244,
+    "kubernetes_ready": 4.366,
+    "workload_ready": 5.975,
+    "isolation_checked": 5.975,
+    "finished": 5.975
+  },
+  "result": {
+    "template": "k3s-two-node-v1",
+    "generation": 1,
+    "nodes": {
+      "agent": "172.31.255.2",
+      "server": "172.31.255.1"
+    },
+    "checksum": "23dee94f92c7ce1ad3c10579b8d3c2b44e18934754004f2fa7ae8abed0c3ca86",
+    "isolation": {
+      "its own API": "reached",
+      "lab a's API": "denied",
+      "from lab a, this API": "denied",
+      "the provider's control API": "denied",
+      "cloud metadata from server": "denied",
+      "the internet from server": "denied",
+      "cloud metadata from agent": "denied",
+      "the internet from agent": "denied",
+      "lab c2's API": "denied",
+      "lab c3's API": "denied"
+    }
+  },
+  "real_provider": true,
+  "slow": 1
+}

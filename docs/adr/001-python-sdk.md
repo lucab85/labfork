@@ -2,7 +2,8 @@
 
 **Status:** accepted, 24 December 2026.
 
-**Decision.** The orchestrator is Python 3.13 on the official `virtax` SDK, pinned to 0.1.20, the release of the cluster.
+**Decision.** The orchestrator is Python 3.13 on the official `virtax` SDK, pinned to the release of the cluster: 0.1.20 at first, 0.1.22 since
+26 December 2026.
 
 **Why.** The PRD left Python or TypeScript to what works. The Python SDK 0.1.20 has every operation LabFork needs, and
 the doctor ran them on a real cluster: networks, disks from images, machines, exec, file writes, points, disk copies,

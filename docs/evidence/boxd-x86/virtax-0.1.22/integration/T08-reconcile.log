@@ -1,0 +1,8 @@
+reconcile: lab fork a: interrupted while: starting machines
+reconcile: lab a: interrupted while provisioning, now failed
+reconcile: lab-a generation 2: leftovers removed
+[
+  "lab fork a: interrupted while: starting machines",
+  "lab a: interrupted while provisioning, now failed",
+  "lab-a generation 2: leftovers removed"
+]

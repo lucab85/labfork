@@ -1,0 +1,17 @@
+{
+  "id": "4e13135d4b73",
+  "kind": "lab destroy",
+  "target": "c1",
+  "phase": "done",
+  "key": null,
+  "attempts": 1,
+  "created_at": "2026-12-26T20:33:21.541+00:00",
+  "finished_at": "2026-12-26T20:33:22.194+00:00",
+  "error": "",
+  "timings": {
+    "finished": 0.652
+  },
+  "result": {},
+  "real_provider": true,
+  "slow": 1
+}

@@ -3,7 +3,7 @@ From the packages' own metadata, 25 December 2026. Versions are locked in `uv.lo
 
 | What | Version | Licence | Used |
 | - | - | - | - |
-| virtax (SDK) | 0.1.20 | Apache-2.0 | run |
+| virtax (SDK) | 0.1.22 | Apache-2.0 | run |
 | grpcio, protobuf | 1.86.1, 7.37.1 | Apache-2.0, BSD-3-Clause | run, through virtax |
 | pydantic, pydantic-core, annotated-types, typing-inspection | 2.14.4, … | MIT | run |
 | typing-extensions | 4.16.0 | PSF-2.0 | run |

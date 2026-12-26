@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 ## Run the demo
-Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.20 or 0.1.21 cluster on a KVM host, and about 9 GiB of free worker memory
+Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.22 cluster (the SDK is pinned to it) on a KVM host, and about 9 GiB of free worker memory
 (two labs of 3 GiB, and a third beside them during the reset).
 
 ```bash
@@ -73,7 +73,8 @@ ready in 12 to 17 s (kubeadm, three nodes), 9.4 s (kubeadm, three control planes
 ## What was proved, and where
 [docs/test-matrix.md](docs/test-matrix.md) lists every requirement and test with its evidence. Unit tests use a fake provider and
 prove only LabFork's own logic. The real run is `scripts/integration.sh`, with steps made to fail and the process killed on
-purpose. Every check passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/evidence/integration-5`, 67 of 67), and a
+purpose. Every check passed on Virtax 0.1.22 (`docs/evidence/boxd-x86/virtax-0.1.22`, 71 of 71, a cloud machine with nested KVM, x86-64). Before
+that it passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/evidence/integration-5`, 67 of 67), and a
 cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/class`, 71 of 71 with the default
 settings; `direct-peers`, 67 of 67 with the paused copy). **Neither is bare metal**, so no timing here is a benchmark of Virtax.
 
