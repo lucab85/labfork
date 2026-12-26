@@ -9,7 +9,7 @@
 # machine's real top cgroup. So systemd gets a PID, a mount and a cgroup namespace, rooted in the cgroup "node". That cgroup is also
 # the handle for the hold: its freezer stops systemd, the kubelet, containerd and every container at once.
 set -eu
-. /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") ENTRY
+. /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") ENTRY ADMIN
 mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup
 mount --make-rshared /
 mount -t tmpfs tmpfs /run; mount -t tmpfs tmpfs /tmp
@@ -43,15 +43,15 @@ follow() { # send lab0's traffic to where the peers are now
   ip neigh flush dev lab0 2>/dev/null || true
   known=$now; say "peers are at$now"
 }
-# busybox comes with the install; before it nothing is held
-met() { for peer in $PEERS; do /usr/local/bin/busybox ping -c 1 -W 1 "${peer##*=}" >/dev/null 2>&1 || return 1; done; }
+# ping comes with the install where the image lacks it; before it nothing is held
+met() { for peer in $PEERS; do ping -c 1 -W 1 "${peer##*=}" >/dev/null 2>&1 || return 1; done; }
 
 known=none frozen= waited=0 proxy=
 while true; do
   if [ -z "$frozen" ] || [ ! -f /run/labfork/hold ] || [ -f /run/labfork/peers ]; then inner && follow || true; fi
   # The API for `wget`, on this machine only, outside the frozen cgroup: it holds no state.
-  if [ "$ROLE" = server ] && [ -s /etc/kubernetes/admin.conf ] && ! { [ -n "$proxy" ] && kill -0 "$proxy" 2>/dev/null; }; then
-    kubectl --kubeconfig /etc/kubernetes/admin.conf proxy --address=127.0.0.1 --port=8001 >/dev/null 2>&1 &
+  if [ "$ROLE" = server ] && [ -s "$ADMIN" ] && ! { [ -n "$proxy" ] && kill -0 "$proxy" 2>/dev/null; }; then
+    kubectl --kubeconfig "$ADMIN" proxy --address=127.0.0.1 --port=8001 >/dev/null 2>&1 &
     proxy=$!
   fi
   if [ -f /run/labfork/hold ]; then

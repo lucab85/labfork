@@ -41,7 +41,7 @@ Way = tuple[str, Guest, str, str, int]
 
 
 def agent_of(nodes: Mapping[str, NodeRef]) -> str:
-    return next(n for n in nodes if n != "server")
+    return next((n for n in nodes if n != "server"), "server")  # a template of one node asks from its server
 
 
 class Refused(ValueError):

@@ -136,7 +136,7 @@ class Addon(Strict):
 
 
 class Readiness(Strict):
-    expected_nodes: int = Field(ge=2)
+    expected_nodes: int = Field(ge=1)
     timeout_seconds: int = Field(default=300, ge=10, le=1800)
 
 
@@ -144,16 +144,17 @@ class Manifest(Strict):
     schema_version: Literal[1]
     name: Name
     image: Pinned
-    distribution: Literal["k3s", "kubeadm"] = "k3s"
+    distribution: Literal["k3s", "kubeadm", "microshift"] = "k3s"
     """What runs Kubernetes on the nodes. `kubeadm` needs the kind project's node image (kindest/node), which carries the
-    kubelet, kubeadm and containerd of one Kubernetes version, and has one server."""
+    kubelet, kubeadm and containerd of one Kubernetes version, and has one server. `microshift` needs MicroShift's own
+    image and is one node: the server, which also runs the workload."""
     k3s: K3s | None = None
     bootstrap: Bootstrap = Bootstrap()
     addons: tuple[Addon, ...] = ()
     workload: Workload
     lab_egress: Literal["none"] = "none"
     """What a lab may send out. Only the bootstrap of a template gets egress."""
-    nodes: tuple[Node, ...] = Field(min_length=2)
+    nodes: tuple[Node, ...] = Field(min_length=1)
     readiness: Readiness
 
     @model_validator(mode="after")
@@ -167,7 +168,9 @@ class Manifest(Strict):
             raise ValueError(f"one server, or three or five for a control plane that keeps its quorum, not {len(servers)}")
         if self.nodes[0].name != "server" or self.nodes[0].role != "server":
             raise ValueError('the first node must be a server named "server": the others join it')
-        if not self.agents:
+        if self.distribution == "microshift" and len(self.nodes) != 1:
+            raise ValueError("a microshift template is one node, the server: MicroShift has no second node")
+        if not self.agents and self.distribution != "microshift":
             raise ValueError("at least one agent node is needed: the workload that proves a lab runs on it")
         if len({a.name for a in self.addons}) != len(self.addons):
             raise ValueError("an add-on is named twice")
@@ -180,6 +183,11 @@ class Manifest(Strict):
     @property
     def agents(self) -> tuple[str, ...]:
         return tuple(n.name for n in self.nodes if n.role == "agent")
+
+    @property
+    def workers(self) -> tuple[str, ...]:
+        """The nodes that run the workload: the agents, or the server of a template that is one node."""
+        return self.agents or self.servers[:1]
 
     @property
     def servers(self) -> tuple[str, ...]:
@@ -229,4 +237,4 @@ def load_addon(folder: Path) -> dict[str, object]:
 def fixture(path: Path, manifest: Manifest) -> str:
     """The workload's Kubernetes YAML, filled in. `path` is the template file."""
     text = (path.parent / manifest.workload.manifest).read_text()
-    return re.sub(r"\bAGENT\b", manifest.agents[0], re.sub(r"\bIMAGE\b", manifest.workload.image, text))
+    return re.sub(r"\bAGENT\b", manifest.workers[0], re.sub(r"\bIMAGE\b", manifest.workload.image, text))

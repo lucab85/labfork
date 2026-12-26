@@ -30,7 +30,9 @@ def test_the_shipped_templates_are_valid_and_within_budget(path):
     (lambda m: m["nodes"][1].update(name="server"), "names must be unique"),
     (lambda m: m["nodes"][0].update(name="main"), "first node must be a server"),
     (lambda m: m["readiness"].update(expected_nodes=3), "must equal"),
-    (lambda m: m.update(nodes=m["nodes"][:1]), "at least 2"),
+    (lambda m: m.update(nodes=m["nodes"][:1]), "at least one agent"),
+    (lambda m: m.update(distribution="kubeadm"), "only with it"),
+    (lambda m: (m.pop("k3s"), m.update(distribution="microshift")), "is one node"),
     (lambda m: m["k3s"].update(version="latest"), "pattern"),
     (lambda m: m["k3s"].update(sha256={}), "at least 1"),
     (lambda m: m["bootstrap"].update(packages=["curl; reboot"]), "pattern"),
@@ -54,3 +56,10 @@ def test_the_fixture_is_filled_in():
     text = fixture(path, Manifest.model_validate(GOOD))
     assert "IMAGE" not in text and "AGENT" not in text and "nodeName: agent" in text
     assert [d["kind"] for d in yaml.safe_load_all(text)] == ["Namespace", "ConfigMap", "Deployment", "Service"]
+
+
+def test_the_templates_of_other_distributions_are_valid() -> None:
+    kubeadm = load(Path("templates/kubeadm-three-node.yaml"))
+    assert kubeadm.distribution == "kubeadm" and kubeadm.k3s is None and kubeadm.workers == ("agent", "agent2")
+    microshift = load(Path("templates/microshift.yaml"))
+    assert microshift.workers == ("server",) and "nodeName: server" in fixture(Path("templates/microshift.yaml"), microshift)

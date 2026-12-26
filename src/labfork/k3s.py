@@ -107,19 +107,26 @@ class K3sGuest:
 
         self.each(one)
 
+    def _before_workload(self) -> None:
+        """What a distribution needs before the workload's YAML is applied."""
+
     def seed(self, fixture: str) -> None:
         """Wait for the API and every node, then put the workload in."""
         self.eventually("the API answers", 240, lambda: self.kubectl("get --raw /readyz"))
         image = self.manifest.workload.image
         for node in self.machines:
             self.eventually(f"{node} is registered", 180, lambda n=node: self.kubectl(f"get node {n} -o name"))
-        for node in self.manifest.agents:
+        for node in self.manifest.workers:
             self.eventually(f"{node} has the workload's image", 180, lambda n=node: self.sh(
                 n, f"k3s crictl pull {image} >/dev/null && echo ok", 120))  # crictl, unlike ctr, follows registries.yaml
-        self.sh(self.manifest.agents[0], f"mkdir -p /var/lib/labfork-demo && echo {RECORD} > /var/lib/labfork-demo/record && sync")
+        self.sh(self.manifest.workers[0], f"mkdir -p /var/lib/labfork-demo && echo {RECORD} > /var/lib/labfork-demo/record && sync")
+        self._before_workload()
         self.p.write_file(self.machines["server"].id, "/root/fixture.yaml", fixture.encode())
         self.kubectl("apply -f /root/fixture.yaml")
-        # K3s's own images come from the internet, and after this step the machines have none
+        self._system_ready()
+
+    def _system_ready(self) -> None:
+        """Kubernetes's own pods run, and every node has their images: after this step the machines have no internet."""
         self.eventually("K3s's own deployments are available", 300, lambda: self.kubectl(
             "get deployment coredns -n kube-system -o name >/dev/null && "
             "k3s kubectl wait --for=condition=Available deployment --all -n kube-system --timeout=10s"))
@@ -292,7 +299,7 @@ class K3sGuest:
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:
             raise Unhealthy("the workload's deployment is gone")
-        agents = self.manifest.agents
+        agents = self.manifest.workers
         with ThreadPoolExecutor(len(agents)) as pool:
             answers = dict(zip(agents, pool.map(lambda node: self.eventually(
                 f"{node} reaches the workload", most, lambda: self._ask(node), 1), agents), strict=True))
@@ -321,9 +328,9 @@ class K3sGuest:
                 self.kubectl("scale deployment coredns -n kube-system --replicas=0")
                 self.kubectl("wait --for=delete pod -l k8s-app=kube-dns -n kube-system --timeout=60s", 90)
             case "worker":
-                self.p.stop(self.machines[self.manifest.agents[0]].id, 60 * self.slow)
+                self.p.stop(self.machines[self.manifest.workers[0]].id, 60 * self.slow)
             case "data":
-                self.sh(self.manifest.agents[0], "echo damaged > /var/lib/labfork-demo/record && sync")
+                self.sh(self.manifest.workers[0], "echo damaged > /var/lib/labfork-demo/record && sync")
             case _:
                 raise ValueError(f"no scenario {scenario!r}")
 
@@ -354,8 +361,9 @@ class K3sGuest:
 
 def guest_for(provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> K3sGuest:
     """The guest code for a manifest's distribution."""
-    if manifest.distribution == "kubeadm":
-        from .kubeadm import KubeadmGuest
+    if manifest.distribution != "k3s":
+        from .kubeadm import KubeadmGuest, MicroShiftGuest
 
-        return KubeadmGuest(provider, manifest, architecture, machines, slow)
+        kind = KubeadmGuest if manifest.distribution == "kubeadm" else MicroShiftGuest
+        return kind(provider, manifest, architecture, machines, slow)
     return K3sGuest(provider, manifest, architecture, machines, slow)

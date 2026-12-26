@@ -166,7 +166,7 @@ class FakeGuest:
 
     def seed(self, fixture: str) -> None:
         self._disk("server").update(page="baseline", deployment=True, selector=True, dns=True)
-        self._disk(self.manifest.agents[0])["record"] = "record-0001"
+        self._disk(self.manifest.workers[0])["record"] = "record-0001"
 
     def hold(self) -> None:
         for node in self.machines:
@@ -188,7 +188,7 @@ class FakeGuest:
         if self.manifest.addons and addons and not server.get("addons"):
             raise Unhealthy("the add-ons are not installed")
         return Health({n: m.address or "" for n, m in self.machines.items()},
-                      {"page": server["page"], "record": self._disk(self.manifest.agents[0])["record"]})
+                      {"page": server["page"], "record": self._disk(self.manifest.workers[0])["record"]})
 
     def change(self, text: str) -> None:
         self._disk("server")["page"] = text
@@ -198,9 +198,9 @@ class FakeGuest:
 
     def damage(self, scenario: str) -> None:
         if scenario == "worker":
-            self.p.stop(self.machines[self.manifest.agents[0]].id, 1)
+            self.p.stop(self.machines[self.manifest.workers[0]].id, 1)
         elif scenario == "data":
-            self._disk(self.manifest.agents[0])["record"] = "damaged"
+            self._disk(self.manifest.workers[0])["record"] = "damaged"
         else:
             self._disk("server")[scenario] = False
 

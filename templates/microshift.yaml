@@ -1,0 +1,16 @@
+schema_version: 1
+name: microshift
+# MicroShift 5.0, the OKD build on CentOS Stream: the OpenShift API (routes, security context constraints, oc) in one node
+image: ghcr.io/microshift-io/microshift@sha256:01a161299598c558fef166a8b29a1198eb4183572f75190579b5c59283b5a644
+distribution: microshift
+workload:
+  manifest: fixtures/demo.yaml
+  # busybox 1.37
+  image: docker.io/library/busybox@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028
+lab_egress: none
+# One node: MicroShift has no second node. No storage driver: its TopoLVM wants a volume group.
+nodes:
+  - { name: server, role: server, cpus: 4, memory_mib: 6144 }
+readiness:
+  expected_nodes: 1
+  timeout_seconds: 900
