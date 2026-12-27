@@ -248,3 +248,12 @@ Raw evidence: `docs/evidence/virtax-report/`.
   class of 100 that is 10,000 probes, also from labs that were asleep and could not answer.
 - **Status:** fixed: `LABFORK_ISOLATION_NEIGHBOURS=2` probes two others, chosen at random among those that run. The default is still all, and
   `labfork verify` always probes all.
+
+## B34: copies of a copy got their address 10 s late after an upgrade of Virtax
+- **Seen (2026-12-27, Virtax 0.1.23, upgraded from 0.1.22):** an "exercise that is ready" had its cluster and its workload after 2.4 s, and was
+  finished after 16 s, with any number of copies at the same time. LabFork's positive control could not reach the lab's own address.
+- **Cause:** Virtax. In a copy of a point from an older release init is replaced after a few seconds, and the new init does not know its
+  network interface. Whatever is captured from that machine then keeps the source's address for 10 s. Points of 0.1.22: 3 of 3 late (10.4 s);
+  points of 0.1.23: 6 of 6 in time (0.2 to 0.6 s). Reported: https://github.com/boxd-sh/virtax/issues/2454
+- **Status:** worked around: a template is made from a lab only if the lab's own template was captured with this same Virtax. After an upgrade,
+  make the templates again.
