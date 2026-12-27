@@ -184,6 +184,7 @@ def with_provider(args: argparse.Namespace) -> int:
         journal = Journal(STATE)
         try:
             service = Service(provider, journal, Policy.from_env(), guest_for, say=lambda line: print(line, file=sys.stderr))
+            service.patience = 60.0  # another process may make a copy just now
             return dispatch(service, args)
         finally:
             journal.close()

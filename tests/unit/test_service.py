@@ -1,6 +1,7 @@
 """The orchestrator against the in-memory provider. T-numbers are those of docs/test-matrix.md."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import pytest
@@ -350,6 +351,64 @@ def test_two_processes_do_not_work_at_the_same_time(ready):
     other = Service(ready.p, Journal(ready.folder), ready.policy, FakeGuest)
     with ready.s.journal.lock("all"), pytest.raises(Busy):
         other.lab_fork("a", "k3s-two-node")
+
+
+def test_a_change_waits_for_the_other_process_if_it_has_patience(ready):
+    other = Service(ready.p, Journal(ready.folder), ready.policy, FakeGuest)
+    other.patience = 10
+    with ThreadPoolExecutor(1) as pool:
+        with ready.s.journal.lock("all"):
+            lab = pool.submit(other.lab_fork, "a", "k3s-two-node")
+            assert not wait([lab], timeout=0.3).done
+        assert lab.result(10).state == LabState.READY
+
+
+def while_it_builds(w, monkeypatch, do):
+    """Runs do(another process) while a template's guests install K3s."""
+    install, answers = FakeGuest.install, []
+
+    def slow_install(guest):
+        monkeypatch.setattr(FakeGuest, "install", install)
+        answers.append(do(Service(w.p, Journal(w.folder), w.policy, FakeGuest, clock=lambda: w.time)))
+        install(guest)
+
+    monkeypatch.setattr(FakeGuest, "install", slow_install)
+    built = w.s.template_create(MANIFEST, "arm64")
+    return built, answers[0]
+
+
+def test_labs_start_and_end_while_a_template_is_built(ready, monkeypatch):
+    def do(other):
+        assert not other.reconcile()  # what the build has made is not a leftover
+        lab = other.lab_fork("a", "k3s-two-node-v1")
+        other.lab_destroy("a")
+        return lab
+
+    built, lab = while_it_builds(ready, monkeypatch, do)
+    assert (built.state, lab.state) == (TemplateState.PREPARED, LabState.READY)
+    assert [op.phase for op in ready.s.journal.operations() if op.kind == "template create"] == ["done", "done"]
+    assert ready.s.template_capture("k3s-two-node").version == 2
+
+
+def test_nobody_removes_a_template_that_is_being_built(ready, monkeypatch):
+    def do(other):
+        for change in (lambda: other.template_delete("k3s-two-node-v2"), other.teardown):
+            with pytest.raises(Refused, match="being built"):
+                change()
+
+    built, _ = while_it_builds(ready, monkeypatch, do)
+    assert built.state == TemplateState.PREPARED
+
+
+def test_the_memory_of_a_template_that_is_being_built_counts(tmp_path, monkeypatch):
+    w = World(tmp_path, max_total_memory_mib=3072)  # one cluster
+    w.template()
+
+    def do(other):
+        with pytest.raises(LimitReached, match="in use"):
+            other.lab_fork("a", "k3s-two-node-v1")
+
+    while_it_builds(w, monkeypatch, do)
 
 
 def test_a_neighbour_whose_machine_is_down_does_not_block_a_reset(ready, monkeypatch):
