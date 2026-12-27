@@ -635,6 +635,22 @@ def test_a_copy_starts_a_pod_of_its_own_unless_the_operator_says_no(tmp_path, mo
     assert asked and all(asked)
 
 
+def test_a_copy_has_its_own_time_to_be_ready(tmp_path, monkeypatch):
+    given, health = [], FakeGuest.health
+
+    def noted(self, mark=lambda _: None, deadline=None, **kw):
+        given.append(deadline)
+        return health(self, mark, deadline, **kw)
+
+    monkeypatch.setattr(FakeGuest, "health", noted)
+    w = World(tmp_path, copy_ready_seconds=60)
+    w.template()
+    assert set(given) == {None}  # a template starts from nothing and has its own time
+    given.clear()
+    w.s.lab_fork("a", "k3s-two-node")
+    assert given == [60]
+
+
 def test_a_batch_may_mix_templates(ready):
     ready.s.lab_fork("a", "k3s-two-node")
     ready.s.template_from_lab("a", "ready-broken")
