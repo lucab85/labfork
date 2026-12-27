@@ -599,6 +599,13 @@ def test_a_template_from_a_lab_that_cannot_be_captured_leaves_nothing(ready, fau
         ready.s.template_from_lab("a", "k3s-two-node")
 
 
+def test_a_template_captured_with_another_virtax_makes_no_template_from_its_labs(ready, monkeypatch):  # noqa: F811
+    ready.s.lab_fork("a", "k3s-two-node")
+    monkeypatch.setattr(ready.p, "version", lambda: "newer")
+    with pytest.raises(Refused, match="captured with fake, and this is newer"):
+        ready.s.template_from_lab("a", "ready-broken")
+
+
 def test_a_class_is_probed_against_a_few_neighbours_if_the_operator_says_so(tmp_path):
     w = World(tmp_path, max_labs=8, max_total_memory_mib=3072 * 9, isolation_neighbours=2)
     w.template()

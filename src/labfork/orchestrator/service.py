@@ -421,6 +421,8 @@ class Service:
             base = self._template(lab.template)
             if any(t.name == name and not t.manifest.get("made_from") for t in self.journal.templates()):
                 raise Refused(f"{name} is the name of a template with a file of its own")
+            if (then := base.versions.get("provider")) != (today := self.p.version()):  # B34: copies would be 10 s late
+                raise Refused(f"{base.id} was captured with {then}, and this is {today}: make {base.name} again first")
             self._room(0, new_lab=False, pool_mib=1024 * len(lab.nodes))
             version = self.journal.next_version(name)
             manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id}
