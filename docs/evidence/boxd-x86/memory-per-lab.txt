@@ -1,0 +1,8 @@
+docker (2 nodes, 3840 MiB) | start 28646 | lab1 -3379 MiB (7 s done) | lab2 -184 MiB (4 s done) | lab3 -211 MiB (4 s done) | after 15 s -70 | end 28656
+ansible (2 nodes, 3840 MiB) | start 28658 | lab1 -3147 MiB (13 s done) | lab2 -406 MiB (11 s done) | after 15 s -35 | end 28668
+k3s (3 nodes, 5120 MiB) | start 28673 | lab1 -5869 MiB (21 s done) | lab2 -758 MiB (16 s done) | lab3 -781 MiB (18 s done) | after 15 s -40 | end 28671
+k3s with GitOps add-ons (3 nodes, 6144 MiB) | start 28678 | lab1 -6732 MiB (19 s done) | lab2 -533 MiB (8 s done) | lab3 -723 MiB (10 s done) | after 15 s -118 | end 28659
+kubeadm (3 nodes, 8192 MiB) | start 28657 | lab1 -8842 MiB (16 s done) | lab2 -800 MiB (11 s done) | lab3 -801 MiB (12 s done) | after 15 s -125 | end 28367
+k3s with NetworkPolicy (3 nodes, 5120 MiB) | start 28367 | lab1 -5253 MiB (13 s done) | lab2 -518 MiB (8 s done) | after 15 s -78 | end 28533
+k3s with a gateway (3 nodes, 6144 MiB) | start 28535 | lab1 -7142 MiB (56 s done) | lab2 -1186 MiB (42 s done) | after 15 s -17 | end 28681
+docker and a running app (2 nodes, 3840 MiB) | start 28675 | lab1 -3840 MiB (19 s done) | lab2 -425 MiB (15 s done) | after 15 s -59 | end 23454
