@@ -1,0 +1,19 @@
+prepared, waiting for a jump
+clock jumped 75.6 s
+  0.02 Exhausted no worker has room for the machine | NoRoom(why=None, lacks=()) {'failure': NoRoom(why=None, lacks=()), 'reason': 'no worker has room for the machine'}
+        Worker(name='worker-0', at='10.255.255.249', cpus=8, memory_total=33678483456, memory_in_use=3594399744, memory_reclaimable=21133373440, memory_given=0, pool=182536110080, pool_free=67779952640, disk=105089261568, disk_used=8894988288, disk_unpushed=0, disk_cached=0, memory_put_away=0, put_away_room=17179869184, overcommit=2.0, endpoint=None, has=Has(architecture='x86-64', interrupt_controllers=()), membership='serving', placement='included', health='dead', build='4340e19acf016aa9', applies=Applies(from_=5, to=11), held=None)
+  1.06 Exhausted no worker has room for the machine | NoRoom(why=None, lacks=()) {'failure': NoRoom(why=None, lacks=()), 'reason': 'no worker has room for the machine'}
+        Worker(name='worker-0', at='10.255.255.249', cpus=8, memory_total=33678483456, memory_in_use=3594399744, memory_reclaimable=21133373440, memory_given=0, pool=182536110080, pool_free=67779952640, disk=105089261568, disk_used=8894988288, disk_unpushed=0, disk_cached=0, memory_put_away=0, put_away_room=17179869184, overcommit=2.0, endpoint=None, has=Has(architecture='x86-64', interrupt_controllers=()), membership='serving', placement='included', health='dead', build='4340e19acf016aa9', applies=Applies(from_=5, to=11), held=None)
+  1.32 Exhausted no worker has room for the machine | NoRoom(why=None, lacks=()) {'failure': NoRoom(why=None, lacks=()), 'reason': 'no worker has room for the machine'}
+        Worker(name='worker-0', at='10.255.255.249', cpus=8, memory_total=33678483456, memory_in_use=3594399744, memory_reclaimable=21133373440, memory_given=0, pool=182536110080, pool_free=67779952640, disk=105089261568, disk_used=8894988288, disk_unpushed=0, disk_cached=0, memory_put_away=0, put_away_room=17179869184, overcommit=2.0, endpoint=None, has=Has(architecture='x86-64', interrupt_controllers=()), membership='serving', placement='included', health='dead', build='4340e19acf016aa9', applies=Applies(from_=5, to=11), held=None)
+  1.58 created
+        Worker(name='worker-0', at='10.255.255.249', cpus=8, memory_total=33678483456, memory_in_use=3594399744, memory_reclaimable=21133373440, memory_given=0, pool=182536110080, pool_free=67779952640, disk=105089261568, disk_used=8894988288, disk_unpushed=0, disk_cached=0, memory_put_away=0, put_away_room=17179869184, overcommit=2.0, endpoint=None, has=Has(architecture='x86-64', interrupt_controllers=()), membership='serving', placement='included', health='alive', build='4340e19acf016aa9', applies=Applies(from_=5, to=11), held=None)
+Traceback (most recent call last):
+  File "/home/boxd/afterwake.py", line 22, in <module>
+    if m: c.machine.remove(m.id); time.sleep(5)
+          ~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/boxd/labfork/.venv/lib/python3.13/site-packages/virtax/_sync/machine.py", line 656, in remove
+    answer = self._wire.unary(REMOVE, machine_pb2.RemoveRequest(machine=ref(machine, "machine")))
+  File "/home/boxd/labfork/.venv/lib/python3.13/site-packages/virtax/_sync/_wire.py", line 258, in unary
+    raise failure from None
+virtax._failures.Conflict: the machine cannot do this in the phase it is in

@@ -221,3 +221,10 @@ Raw evidence: `docs/evidence/virtax-report/`.
   one 0.2 to 1.2 GiB at its start (Virtax 0.1.22, 32 GiB, eight templates).
 - **Workaround:** a service that knows its labs can count this itself. It must also count what labs write later.
 - **Status:** open. The check is on the safe side: it refuses labs that would fit.
+
+## B30: after the host slept, Virtax has "no worker" for about 1.5 s
+- **Seen (2026-12-27, Virtax 0.1.22):** the first fork after a wake fails with "no worker has room for the machine", with 28 GiB free.
+- **Cause:** the wall clock jumps, and the control node counts its worker as dead until the next heartbeat.
+- **Proof:** `docs/evidence/boxd-x86/after-wake.txt`: `health='dead'`, `NoRoom(why=None, lacks=())`; a machine is created after 1.58 s.
+- **Workaround:** try again on this message. LabFork itself does not yet.
+- **Status:** reported, boxd-sh/virtax#2416.
