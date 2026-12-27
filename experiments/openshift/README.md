@@ -1,8 +1,8 @@
 # OKD with its full control plane in one Virtax machine
 
 The question: does OpenShift, not only MicroShift, run in a Virtax machine, and does a copy of it work? OKD is the open
-build of OpenShift; this uses OKD and its public images. Red Hat's OpenShift was **not** run: it needs a Red Hat pull
-secret, which is the owner's step.
+build of OpenShift; this uses OKD and its public images. Red Hat's OpenShift 5.0.6 was run the same way with a pull secret of
+the owner's (`PULL_SECRET=FILE` for `install.sh`).
 
 This is an experiment, not a template of LabFork. The engine makes `oci` machines and runs commands inside them; an OKD
 node is an `efi` machine, and nothing of Virtax runs in it (no `lab exec`, so no exercises yet).
@@ -54,6 +54,38 @@ All on Virtax 0.1.22. The last run, with every fix below and a pool of 170 GiB, 
   still starting, and it was stopped before they were up.
 - There is no StorageClass: an operator that asks for a volume waits until you add one.
 
+## Red Hat OpenShift, and a faster copy
+
+27 December 2026, Red Hat OpenShift 5.0.6, Virtax 0.1.22, the same kind of host. Installed in 46 min; healthy; a copy passed the strict
+check, and OpenShift GitOps from the catalog was ready in it. Raw output in `docs/evidence/boxd-x86/openshift/redhat-5.0.6/`.
+
+In a copy everything goes on at once: 88 pods, each touching memory that has to be copied first, and the network and the API wait their
+turn. `hold.sh` freezes the pods and the kubelet (cgroup v2) just before the capture. In the copy it lets them go in order: etcd
+and the API, then the network, then the console and sign-in, then the rest. `fork-check.sh` does this now.
+
+Seconds from the request for the copy, on one host of 32 GiB. "Layers" is how many layers of memory the point had: one for each time
+the machine, or the machine it was forked from, had been captured since it last started from disk.
+
+| | held | not held | held, by `fork-check.sh` |
+| --- | --- | --- | --- |
+| layers | 1 | 2 | 3 |
+| the machine runs | 13.3 / 24.3 | 21.8 / 22.9 | 34.6 / 37.9 |
+| the API answers | 16.7 / 28.2 | 59.1 / 58.9 | 43 / 47 |
+| the console answers | 22.0 / 33.4 | 60.3 / 60.0 | not timed |
+| healthy by the strict check | 245 / 356 | never: killed at 237 / not in 418 | **never: the API was lost at 89 / 85** |
+
+- From the moment the machine runs, the API takes 3-9 s held and 36-37 s not held. That is what the hold gives.
+- **The hold does not make a copy healthy.** With three layers the host had under 1 GiB left within about a minute and the copy lost its API. The
+  likely reason is the memory of the layers; the rows differ in more than one thing, and a larger host was not tried.
+- So: take the point from a node that has just started from disk and settled (one layer), and use a host with much more than 32 GiB.
+- The console answers long before the strict check passes: one or two pods become ready again only after some minutes. Work in the
+  console in those minutes was not tried.
+- The first two copies of that night, not held and made from a node that had been up longer, needed 107 and 144 s for the API. They are
+  not in the table: their base was another one.
+- **A copy can take twice its memory or more on the host**, and one was killed for it (https://github.com/boxd-sh/virtax/issues/2413).
+  After that `put_away` was on in the worker's configuration (20 GiB): nothing was killed, but it did not make a starved copy healthy.
+- A part of the slowness is in how the memory is copied: https://github.com/boxd-sh/virtax/issues/2412.
+
 ## What went wrong on the way
 
 - **The name server lost its listener (ours).** dnsmasq was bound to the inner address alone. When OVN's bridge `br-ex`
@@ -86,6 +118,6 @@ All on Virtax 0.1.22. The last run, with every fix below and a pool of 170 GiB, 
 
 ## Not done
 
-- Red Hat OpenShift. More than one node. arm64.
+- More than one node. arm64.
 - A template of the engine: `efi` machines, checks without `exec` (over the API or SSH), one node's 16 GiB in the budget.
 - Certificates: a node that sleeps longer than its certificates live (the first ones last 24 hours) was not tried.

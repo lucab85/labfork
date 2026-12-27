@@ -1,0 +1,4 @@
++24.3s the machine runs
++25.4s SSH answers
++28.2s the API answers from outside
++33.4s console HTTP 200

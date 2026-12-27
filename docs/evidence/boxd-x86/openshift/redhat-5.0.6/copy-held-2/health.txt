@@ -1,0 +1,28 @@
+01:52:45 +34s API answers ready
+01:52:45 +34s node Ready
+01:52:46 +35s all 34 cluster operators settled
+01:53:39 +88s operators not settled: (pods not ready: 1)
+01:53:39 +88s no longer settled ((pods not ready: 1))
+01:53:43 +92s operators not settled: olm (pods not ready: 1)
+01:53:52 +101s operators not settled: olm (pods not ready: 2)
+01:54:03 +112s operators not settled: olm (pods not ready: 4)
+01:54:07 +116s operators not settled: olm (pods not ready: 6)
+01:54:32 +141s operators not settled: olm (pods not ready: 5)
+01:54:35 +144s operators not settled: olm (pods not ready: 6)
+01:54:39 +148s operators not settled: authentication olm (pods not ready: 4)
+01:54:42 +151s operators not settled: authentication olm (pods not ready: 6)
+01:54:49 +158s operators not settled: authentication olm (pods not ready: 7)
+01:54:53 +162s operators not settled: authentication olm (pods not ready: 8)
+01:54:56 +165s operators not settled: authentication olm (pods not ready: 4)
+01:55:03 +172s operators not settled: olm (pods not ready: 6)
+01:55:07 +176s operators not settled: olm (pods not ready: 5)
+01:55:14 +183s operators not settled: olm (pods not ready: 3)
+01:55:21 +190s operators not settled: olm (pods not ready: 2)
+01:55:24 +193s operators not settled: console (pods not ready: 2)
+01:55:31 +200s operators not settled: (pods not ready: 1)
+01:56:01 +230s all 34 cluster operators settled
+01:56:33 +262s operators not settled: (pods not ready: 1)
+01:56:33 +262s no longer settled ((pods not ready: 1))
+01:57:03 +292s all 34 cluster operators settled
+01:58:05 +354s settled for 60 s without a break
+01:58:07 +356s healthy: a new pod runs

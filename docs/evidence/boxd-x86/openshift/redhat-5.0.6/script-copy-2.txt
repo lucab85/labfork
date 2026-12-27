@@ -1,0 +1,48 @@
+fork: not yet: no worker has room for the machine 0.0 s
+fork: not yet: no worker has room for the machine 2.5 s
+fork: not yet: no worker has room for the machine 5.0 s
+fork: running after 37.9 s
+fork: mch_8935203ccc757d331ef2 okd-p running waiting: None
+fork:   block boot dsk_ee1e364b14eb62c767f7
+fork:   net eth0 net_78595416195dfbdc21d8 10.64.0.3
+fork:   block iso dsk_27f253b950391c9d070a
+02:27:00 +39s the copy runs at 10.64.0.3
+02:27:08 +47s API answers ready
+02:27:08 +47s node Ready
+02:27:10 +49s all 34 cluster operators settled
+copy: hold: +138 ms rank 1 goes on
+copy: hold: +1953 ms API ready
+copy: hold: +2384 ms rank 2 goes on
+copy: hold: +2487 ms kubelet goes on
+copy: hold: +5821 ms rank 3 goes on
+copy: hold: +10833 ms rank 4 goes on
+copy: hold: +21809 ms rank 5 goes on
+02:27:46 +85s no longer settled (the API does not answer)
+02:29:49 +208s all 34 cluster operators settled
+02:30:18 +237s operators not settled: authentication (pods not ready: ?)
+02:30:18 +237s no longer settled (authentication (pods not ready: ?))
+02:31:50 +329s operators not settled: authentication console operator-lifecycle-manager-packageserver 
+02:32:10 +349s operators not settled: operator-lifecycle-manager-packageserver 
+02:32:28 +367s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 2)
+02:32:35 +374s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 3)
+02:32:38 +377s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 7)
+02:32:45 +384s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 6)
+02:32:49 +388s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 4)
+02:32:52 +391s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 3)
+02:32:59 +398s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 6)
+02:33:06 +405s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 5)
+02:33:10 +409s operators not settled: operator-lifecycle-manager-packageserver (pods not ready: 6)
+02:33:38 +437s operators not settled: olm (pods not ready: 6)
+02:33:42 +441s operators not settled: console olm (pods not ready: 6)
+02:33:53 +452s operators not settled: console olm (pods not ready: 7)
+02:34:04 +463s operators not settled: console openshift-controller-manager (pods not ready: 4)
+02:34:07 +466s operators not settled: console openshift-controller-manager (pods not ready: 6)
+02:34:11 +470s operators not settled: console openshift-controller-manager (pods not ready: 4)
+02:34:15 +474s operators not settled: console openshift-controller-manager operator-lifecycle-manager-packageserver (pods not ready: 4)
+02:34:23 +482s operators not settled: console (pods not ready: 3)
+02:34:48 +507s operators not settled: console (pods not ready: 4)
+02:34:56 +515s operators not settled: console (pods not ready: 3)
+02:35:00 +519s operators not settled: console (pods not ready: 4)
+02:35:07 +526s operators not settled: console (pods not ready: 3)
+02:35:10 +529s operators not settled: console (pods not ready: 2)
+02:35:39 +558s operators not settled: console (pods not ready: 1)

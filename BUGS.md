@@ -187,3 +187,21 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Fix:** a drop-in for its unit, `SystemCallFilter=~timerfd_settime:0`: the call that arms the watch does nothing and says it went well.
   Fork 3.5 s, reset 4.0 s (median of 10 each), a hibernated lab awake and healthy in 4.0 s (once), no restart.
 - **Not tried:** a point older than MicroShift's certificates. It renews them when it starts, and it no longer starts again in a fork.
+
+## B26: a copy of an OpenShift node is slow for its first minutes
+- **Seen (2026-12-27):** Red Hat OpenShift 5.0.6 on one `efi` machine (16 GiB, 8 vCPU), Virtax 0.1.22. The first copy's API answered after
+  107 s, the second's after 144 s; a host with no idle processor, the guest's load 73.
+- **Cause:** Virtax's, for a part. The first write to a page that the copy has only read so far copies that one 4 KiB page, and for
+  that takes it out of every processor's map: 28% of all processor time in a profile of 12 s, and more in waiting for the same lock.
+  Before that, about 28 s go by until the machine runs, while the host reads its memory from the pool.
+- **Not proved:** how much of it is nested KVM (one profile, not bare metal) and how much the host's lack of memory.
+- **Status:** reported as https://github.com/boxd-sh/virtax/issues/2412.
+- **Workaround (2026-12-27):** the pods are held before the capture and let go in order (`experiments/openshift/hold.sh`): API 3-9 s
+  after the machine runs, against 36-37 s without. It does not cure the lack of memory (B27). LabFork's K3s templates do not need it.
+
+## B27: a copy of a large machine is killed when the host runs out of memory
+- **Seen (2026-12-27):** a 16 GiB OpenShift copy alone on a 32 GiB host, Virtax 0.1.22: killed 237 s after the fork.
+- **Cause:** Virtax's. A fork holds every layer of the point and a copy of each page it writes; the check for room counts its size once.
+- **Workaround:** `put_away` in the worker's configuration: no copy was killed after that, but those with 2 and 3 layers did not
+  become healthy. Take the point from a machine that has just started from disk (one layer: healthy twice), on a larger host.
+- **Status:** reported as https://github.com/boxd-sh/virtax/issues/2413.

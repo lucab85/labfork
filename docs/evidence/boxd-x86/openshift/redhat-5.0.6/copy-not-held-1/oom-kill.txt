@@ -1,0 +1,15 @@
+Dec 27 01:46:30.198291 init invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0
+Dec 27 01:46:34.185644 Mem-Info:
+Dec 27 01:46:34.185655 active_anon:1 inactive_anon:6 isolated_anon:0
+                                           active_file:20 inactive_file:13913 isolated_file:705
+                                           unevictable:1586 dirty:7 writeback:1
+                                           slab_reclaimable:43627 slab_unreclaimable:12728
+                                           mapped:2097702 shmem:0 pagetables:15185
+                                           sec_pagetables:8029 bounce:0
+                                           kernel_misc_reclaimable:0
+                                           free:49768 free_pcp:0 free_cma:0
+Dec 27 01:46:34.185677 Node 0 active_anon:4kB inactive_anon:24kB active_file:80kB inactive_file:55652kB unevictable:6344kB isolated(anon):0kB isolated(file):2820kB mapped:8390808kB dirty:28kB writeback:4kB shmem:0kB shmem_thp:0kB 
+Dec 27 01:46:34.188524 oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/system.slice/virtax-worker.service,task=virtax-vmm,pid=10791,uid=0
+Dec 27 01:46:34.188537 Out of memory: Killed process 10791 (virtax-vmm) total-vm:18410520kB, anon-rss:0kB, file-rss:8001132kB, shmem-rss:0kB, UID:0 pgtables:32368kB oom_score_adj:0
+Dec 27 01:46:34.188549 oom_reaper: reaped process 10791 (virtax-vmm), now anon-rss:0kB, file-rss:8001132kB, shmem-rss:0kB
+Dec 27 01:46:34.188556 labfork-rh systemd[1]: virtax-worker.service: A process of this unit has been killed by the OOM killer.

@@ -1,0 +1,27 @@
+NAME                  DISPLAY               TYPE   PUBLISHER   AGE
+certified-operators   Certified Operators   grpc   Red Hat     34m
+community-operators   Community Operators   grpc   Red Hat     34m
+redhat-operators      Red Hat Operators     grpc   Red Hat     34m
+No resources found
+NAME      VERSION   AVAILABLE   PROGRESSING   SINCE   STATUS
+version   5.0.6     True        False         5m36s   Error while reconciling 5.0.6: an unknown error has occurred: MultipleErrors
+    150 certified-operators
+    300 community-operators
+    139 redhat-operators
+00:53:33 +2s openshift-gitops-operator, channel latest
+namespace/openshift-gitops-operator created
+operatorgroup.operators.coreos.com/openshift-gitops-operator created
+subscription.operators.coreos.com/openshift-gitops-operator created
+00:57:56 +265s installed: openshift-gitops-operator.v1.23.1   Red Hat OpenShift GitOps   1.23.1         openshift-gitops-operator.v1.23.0   Succeeded
+00:58:09 +278s Argo CD instance ready: 8 pods
+NAME                                                         READY   STATUS    RESTARTS   AGE
+cluster-cb588cb47-zphbm                                      1/1     Running   0          2m52s
+openshift-gitops-application-controller-0                    1/1     Running   0          73s
+openshift-gitops-applicationset-controller-c7568b577-vn949   1/1     Running   0          73s
+openshift-gitops-dex-server-7fccb586dd-kcfgv                 1/1     Running   0          2m52s
+openshift-gitops-dex-server-d69ff885b-bpsk5                  1/1     Running   0          73s
+openshift-gitops-redis-956b4c877-wz2g6                       1/1     Running   0          73s
+openshift-gitops-repo-server-56848dcb65-mxgvg                1/1     Running   0          73s
+openshift-gitops-server-589ccc7f9b-p25r8                     1/1     Running   0          73s
+NAME      CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+okd-sno   3600m        48%      12675Mi         85%         

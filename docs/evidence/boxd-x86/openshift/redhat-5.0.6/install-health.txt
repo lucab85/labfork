@@ -1,0 +1,6 @@
+00:46:57 +0s API answers ready
+00:46:57 +0s node Ready
+00:46:57 +0s operators not settled: (pods not ready: 1)
+00:47:17 +20s all 34 cluster operators settled
+00:48:19 +82s settled for 60 s without a break
+00:48:20 +83s healthy: a new pod runs

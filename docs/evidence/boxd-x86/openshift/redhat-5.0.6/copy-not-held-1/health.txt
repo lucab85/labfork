@@ -1,0 +1,10 @@
+01:43:37 +60s API answers ready
+01:43:38 +61s node Ready
+01:43:38 +61s operators not settled: (pods not ready: 1)
+01:44:04 +87s operators not settled: (pods not ready: 3)
+01:44:08 +91s operators not settled: (pods not ready: 1)
+01:44:13 +96s operators not settled: (pods not ready: 4)
+01:44:17 +100s operators not settled: (pods not ready: 3)
+01:44:38 +121s operators not settled: (pods not ready: 1)
+01:45:07 +150s operators not settled: (pods not ready: ?)
+01:51:08 +511s NOT healthy within the deadline

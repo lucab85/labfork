@@ -1,0 +1,60 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 9K of event 'cycles:P'
+# Event count (approx.): 137876019015
+#
+# Overhead  Command          Shared Object                          Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+# ........  ...............  .....................................  ..................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+     1.99%  virtax-cpu-7     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.82%  virtax-cpu-1     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.81%  virtax-cpu-0     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.74%  virtax-cpu-6     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.68%  virtax-cpu-2     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.66%  virtax-cpu-1     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.65%  virtax-cpu-3     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.63%  virtax-cpu-4     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.57%  virtax-cpu-3     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.57%  virtax-cpu-5     [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     1.53%  virtax-cpu-7     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.45%  virtax-cpu-6     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.31%  virtax-cpu-5     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.25%  virtax-cpu-4     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.23%  virtax-cpu-2     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     1.16%  virtax-cpu-0     [kernel.kallsyms]                      [k] smp_call_function_many_cond
+     0.97%  virtax-cpu-2     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.93%  virtax-cpu-4     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.90%  virtax-cpu-5     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.89%  virtax-cpu-6     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.89%  virtax-cpu-0     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.88%  virtax-cpu-5     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.86%  virtax-cpu-7     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.83%  virtax-cpu-3     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.82%  virtax-cpu-7     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.80%  virtax-cpu-1     [kernel.kallsyms]                      [k] svm_vcpu_run
+     0.74%  virtax-cpu-5     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.71%  virtax-cpu-0     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.70%  virtax-cpu-4     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.69%  virtax-cpu-3     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.67%  virtax-cpu-1     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.66%  virtax-cpu-6     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.65%  virtax-cpu-1     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.65%  virtax-cpu-3     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.65%  virtax-cpu-2     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.64%  virtax-cpu-5     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.63%  virtax-cpu-6     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.63%  virtax-cpu-3     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.62%  virtax-cpu-0     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.61%  virtax-cpu-4     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.61%  virtax-cpu-2     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.57%  virtax-cpu-6     [kernel.kallsyms]                      [k] queued_read_lock_slowpath
+     0.55%  virtax-worker    [kernel.kallsyms]                      [k] __pv_queued_spin_lock_slowpath
+     0.55%  virtax-cpu-1     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.53%  virtax-cpu-4     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.51%  virtax-cpu-0     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.51%  virtax-cpu-7     [kernel.kallsyms]                      [k] asm_sysvec_call_function
+     0.51%  virtax-cpu-7     [kernel.kallsyms]                      [k] queued_write_lock_slowpath
+     0.50%  virtax-cpu-2     [kernel.kallsyms]                      [k] queued_read_lock_slowpath

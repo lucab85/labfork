@@ -1,0 +1,22 @@
+01:38:08 +22s API answers ready
+01:38:09 +23s node Ready
+01:38:10 +24s all 34 cluster operators settled
+01:38:58 +72s operators not settled: (pods not ready: 2)
+01:38:58 +72s no longer settled ((pods not ready: 2))
+01:39:21 +95s operators not settled: (pods not ready: 1)
+01:39:25 +99s operators not settled: (pods not ready: 3)
+01:39:28 +102s operators not settled: (pods not ready: 4)
+01:39:35 +109s operators not settled: (pods not ready: 3)
+01:39:39 +113s operators not settled: (pods not ready: 5)
+01:39:43 +117s operators not settled: authentication (pods not ready: 6)
+01:39:47 +121s operators not settled: authentication (pods not ready: 8)
+01:39:51 +125s operators not settled: authentication (pods not ready: 5)
+01:39:56 +130s operators not settled: authentication openshift-controller-manager (pods not ready: 5)
+01:40:01 +135s operators not settled: authentication openshift-controller-manager (pods not ready: 4)
+01:40:04 +138s operators not settled: openshift-controller-manager (pods not ready: 4)
+01:40:11 +145s operators not settled: openshift-controller-manager (pods not ready: 2)
+01:40:15 +149s operators not settled: (pods not ready: 3)
+01:40:36 +170s operators not settled: (pods not ready: 2)
+01:40:47 +181s all 34 cluster operators settled
+01:41:49 +243s settled for 60 s without a break
+01:41:51 +245s healthy: a new pod runs

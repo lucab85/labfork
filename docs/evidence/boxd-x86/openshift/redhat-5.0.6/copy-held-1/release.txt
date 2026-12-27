@@ -1,0 +1,7 @@
+hold: +345 ms rank 1 goes on
+hold: +1786 ms API ready
+hold: +2127 ms rank 2 goes on
+hold: +2159 ms kubelet goes on
+hold: +5502 ms rank 3 goes on
+hold: +9476 ms rank 4 goes on
+hold: +19792 ms rank 5 goes on

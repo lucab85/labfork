@@ -1,0 +1,43 @@
+NAME      VERSION   AVAILABLE   PROGRESSING   SINCE   STATUS
+version   5.0.6     True        False         85s     Cluster version is 5.0.6
+NAME      STATUS   ROLES                         AGE   VERSION   INTERNAL-IP      EXTERNAL-IP   OS-IMAGE                                                     KERNEL-VERSION                          CONTAINER-RUNTIME
+okd-sno   Ready    control-plane,master,worker   33m   v1.36.7   192.168.126.10   <none>        Red Hat Enterprise Linux CoreOS 10.2.20261213-1 (Coughlan)   6.12.0-211.82.1.el10_2.x86_64 (amd64)   cri-o://1.36.9-202611252153.p2.g11aa4f0.assembly.stream.el10
+NAME                                       VERSION   AVAILABLE   PROGRESSING   DEGRADED   SINCE   MESSAGE
+authentication                             5.0.6     True        False         False      3m4s    
+baremetal                                  5.0.6     True        False         False      21m     
+cloud-controller-manager                   5.0.6     True        False         False      20m     
+cloud-credential                           5.0.6     True        False         False      15m     
+cluster-autoscaler                         5.0.6     True        False         False      15m     
+config-operator                            5.0.6     True        False         False      30m     
+console                                    5.0.6     True        False         False      3m13s   
+control-plane-machine-set                  5.0.6     True        False         False      15m     
+csi-snapshot-controller                    5.0.6     True        False         False      17m     
+dns                                        5.0.6     True        False         False      21m     
+etcd                                       5.0.6     True        False         False      8m27s   
+image-registry                             5.0.6     True        False         False      14m     
+ingress                                    5.0.6     True        False         False      21m     
+insights                                   5.0.6     True        False         False      21m     
+kube-apiserver                             5.0.6     True        False         False      14m     
+kube-controller-manager                    5.0.6     True        False         False      20m     
+kube-scheduler                             5.0.6     True        False         False      15m     
+kube-storage-version-migrator              5.0.6     True        False         False      30m     
+machine-api                                5.0.6     True        False         False      21m     
+machine-approver                           5.0.6     True        False         False      15m     
+machine-config                             5.0.6     True        False         False      31m     
+marketplace                                5.0.6     True        False         False      30m     
+monitoring                                 5.0.6     True        False         False      2m1s    
+network                                    5.0.6     True        False         False      30m     
+node-tuning                                5.0.6     True        False         False      21m     
+olm                                        5.0.6     True        False         False      29m     
+openshift-apiserver                        5.0.6     True        False         False      3m22s   
+openshift-controller-manager               5.0.6     True        False         False      16m     
+openshift-samples                          5.0.6     True        False         False      15m     
+operator-lifecycle-manager                 5.0.6     True        False         False      22m     
+operator-lifecycle-manager-catalog         5.0.6     True        False         False      22m     
+operator-lifecycle-manager-packageserver   5.0.6     True        False         False      14m     
+service-ca                                 5.0.6     True        False         False      30m     
+storage                                    5.0.6     True        False         False      29m     
+      9 Completed
+      4 Error
+     88 Running
+      1 Terminating

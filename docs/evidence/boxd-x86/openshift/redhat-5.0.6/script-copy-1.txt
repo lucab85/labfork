@@ -1,0 +1,67 @@
+hold: +990 ms 88 pods
+hold: +1259 ms held
+      2 1
+     11 2
+      9 3
+     48 4
+     18 5
+capture: pnt_3299b390078b0d8fa597 ready after 37.9 s
+original: hold: +219 ms rank 1 goes on
+original: hold: +5330 ms API ready
+original: hold: +5707 ms rank 2 goes on
+original: hold: +5751 ms kubelet goes on
+original: hold: +9060 ms rank 3 goes on
+original: hold: +14999 ms rank 4 goes on
+original: hold: +26895 ms rank 5 goes on
+original: hibernated after 9.1 s
+fork: not yet: no worker has room for the machine 0.0 s
+fork: not yet: no worker has room for the machine 2.5 s
+fork: not yet: no worker has room for the machine 5.0 s
+fork: running after 34.6 s
+fork: mch_3e3706209cc451829f56 okd-m running waiting: None
+fork:   block boot dsk_1cc4199c78fe9445c0e6
+fork:   net eth0 net_78595416195dfbdc21d8 10.64.0.3
+fork:   block iso dsk_bf2c756cd31cdeb760b2
+02:15:06 +35s the copy runs at 10.64.0.3
+02:15:14 +43s API answers ready
+02:15:14 +43s node Ready
+02:15:15 +44s all 34 cluster operators settled
+copy: hold: +105 ms rank 1 goes on
+copy: hold: +1620 ms API ready
+copy: hold: +1949 ms rank 2 goes on
+copy: hold: +2022 ms kubelet goes on
+copy: hold: +5607 ms rank 3 goes on
+copy: hold: +9757 ms rank 4 goes on
+copy: hold: +19489 ms rank 5 goes on
+02:16:00 +89s no longer settled (the API does not answer)
+02:16:36 +125s operators not settled: (pods not ready: ?)
+02:19:46 +315s operators not settled: authentication machine-config 
+02:20:21 +350s operators not settled: authentication console openshift-apiserver openshift-controller-manager 
+02:20:28 +357s operators not settled: authentication openshift-controller-manager 
+02:20:45 +374s operators not settled: authentication openshift-controller-manager (pods not ready: 2)
+02:20:49 +378s operators not settled: authentication openshift-controller-manager (pods not ready: 3)
+02:20:53 +382s operators not settled: authentication openshift-controller-manager (pods not ready: 5)
+02:20:56 +385s operators not settled: authentication openshift-controller-manager (pods not ready: 4)
+02:21:13 +402s operators not settled: authentication openshift-controller-manager (pods not ready: 6)
+02:21:21 +410s operators not settled: authentication openshift-controller-manager (pods not ready: 7)
+02:22:11 +460s operators not settled: authentication csi-snapshot-controller (pods not ready: 8)
+02:22:15 +464s operators not settled: authentication csi-snapshot-controller kube-storage-version-migrator olm openshift-controller-manager service-ca (pods not ready: 9)
+02:23:11 +520s operators not settled: authentication csi-snapshot-controller kube-storage-version-migrator olm openshift-controller-manager service-ca (pods not ready: 7)
+02:23:15 +524s operators not settled: authentication csi-snapshot-controller kube-storage-version-migrator olm service-ca (pods not ready: 9)
+02:23:18 +527s operators not settled: authentication kube-storage-version-migrator olm service-ca (pods not ready: 13)
+02:23:22 +531s operators not settled: authentication kube-storage-version-migrator olm service-ca (pods not ready: 14)
+02:23:26 +535s operators not settled: authentication (pods not ready: 5)
+02:23:31 +540s operators not settled: authentication operator-lifecycle-manager-packageserver (pods not ready: 6)
+02:24:00 +569s operators not settled: authentication operator-lifecycle-manager-packageserver (pods not ready: 7)
+02:24:04 +573s operators not settled: authentication operator-lifecycle-manager-packageserver (pods not ready: 8)
+02:24:07 +576s operators not settled: authentication openshift-controller-manager operator-lifecycle-manager-packageserver (pods not ready: 7)
+02:24:11 +580s operators not settled: authentication operator-lifecycle-manager-packageserver (pods not ready: 7)
+02:24:15 +584s operators not settled: authentication operator-lifecycle-manager-packageserver (pods not ready: 8)
+02:24:24 +593s operators not settled: authentication (pods not ready: 8)
+02:25:06 +635s operators not settled: authentication (pods not ready: 7)
+02:25:10 +639s operators not settled: authentication (pods not ready: 8)
+02:25:18 +647s operators not settled: authentication (pods not ready: 7)
+02:25:22 +651s operators not settled: authentication (pods not ready: 6)
+02:25:42 +671s operators not settled: authentication (pods not ready: 8)
+02:25:48 +677s operators not settled: authentication (pods not ready: 9)
+02:26:13 +702s operators not settled: authentication (pods not ready: 12)
