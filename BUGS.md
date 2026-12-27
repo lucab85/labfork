@@ -234,3 +234,10 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Cause:** Virtax keeps the sizes of all machines below `overcommit` (2.0) times the worker's memory, used or not. LabFork looked at
   free memory only. The refusal carries no reason: boxd-sh/virtax#2423.
 - **Status:** fixed: LabFork compares with that limit before it makes anything, and passes on `why` and `lacks` (issue #5).
+
+## B32: a template build kept every lab from starting
+- **Seen (2026-12-27, 8 vCPU, Virtax 0.1.23):** three labs asked for while another template was being built were ready after 52 s, not
+  10 to 20. The other way round, `template capture` failed at once with "all is busy" because a copy was being made.
+- **Cause:** a build held the one lock of all changes for its whole run (80 to 160 s), and nobody waits for that lock.
+- **Status:** fixed: a build holds it only until its machines run, and then a lock of its own, which the reconciliation respects. A command
+  waits up to 60 s for another process (issue #7).

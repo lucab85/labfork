@@ -11,8 +11,9 @@ import json
 import os
 import sqlite3
 import threading
+import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
@@ -89,18 +90,32 @@ class Journal:
     # -- locks: held by the operating system, so a crash lets them go ----------
 
     @contextmanager
-    def lock(self, target: str) -> Iterator[None]:
+    def lock(self, target: str, patience: float = 0.0) -> Iterator[None]:
+        """Waits up to `patience` seconds for the process that has it."""
         folder = self.directory / "locks"
         folder.mkdir(exist_ok=True)
         handle = os.open(folder / target.replace("/", "_"), os.O_RDWR | os.O_CREAT, 0o600)
         try:
-            try:
-                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                raise Busy(f"{target} is busy: another labfork process works on it") from None
+            end = time.monotonic() + patience
+            while True:
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= end:
+                        raise Busy(f"{target} is busy: another labfork process works on it") from None
+                    time.sleep(0.1)
             yield
         finally:
             os.close(handle)
+
+    def locked(self, target: str) -> bool:
+        """Whether a living process has this lock."""
+        try:
+            with self.lock(target):
+                return False
+        except Busy:
+            return True
 
     # -- templates ------------------------------------------------------------
 
@@ -159,9 +174,10 @@ class Journal:
         rows = self._all("select body from operations where key=?", key)
         return Operation(**json.loads(rows[0][0])) if rows else None
 
-    def interrupt_unfinished(self) -> list[Operation]:
-        """Mark what a process that ended left open. Only for the holder of the lock."""
-        cut = [op for op in self.operations() if op.phase not in ("done", "failed", "interrupted")]
+    def interrupt_unfinished(self, in_work: Collection[str] = ()) -> list[Operation]:
+        """Mark what a process that ended left open. Only for the holder of the lock. in_work: templates that are being built."""
+        cut = [op for op in self.operations() if op.phase not in ("done", "failed", "interrupted")
+               and op.result.get("template") not in in_work]
         for op in cut:
             op.error, op.phase = f"interrupted while: {op.phase}", "interrupted"
             self.save_operation(op)

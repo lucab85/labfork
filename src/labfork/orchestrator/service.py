@@ -14,7 +14,7 @@ import re
 import time
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, TypeVar
@@ -65,6 +65,8 @@ class Service:
                  say: Callable[[str], None] = lambda _: None, clock: Callable[[], float] = time.time) -> None:
         self.p, self.journal, self.policy, self.make_guest = provider, journal, policy, guest
         self.say, self.clock, self.slow = say, clock, policy.slow
+        self.patience = 0.0
+        """How many seconds a change waits for the one that another process makes now."""
         self._start = 0.0
         self._starts: dict[str, float] = {}
         """When an operation of a batch began, by its id: the operations of a batch run side by side."""
@@ -115,9 +117,14 @@ class Service:
     @contextmanager
     def _exclusive(self) -> Iterator[None]:
         """One mutating operation at a time, and always from a reconciled state."""
-        with self.journal.lock("all"):
+        with self.journal.lock("all", self.patience):
             self._reconcile()
             yield
+
+    def _in_work(self) -> set[str]:
+        """Templates that a living process builds now. It holds a lock of their own, and not the common one."""
+        return {t.id for t in self.journal.templates()
+                if t.state == TemplateState.BUILDING and self.journal.locked(f"building-{t.id}")}
 
     # -- resources ------------------------------------------------------------
 
@@ -165,6 +172,7 @@ class Service:
     def _wanted(self) -> set[tuple[str, str]]:
         """Every (owner, generation) that should exist. Nothing else this journal owns should."""
         wanted = {(f"lab-{lab.id}", str(lab.generation)) for lab in self.journal.labs() if lab.nodes}
+        wanted |= {(f"template-{id}", str(SOURCE)) for id in self._in_work()}
         for t in self.journal.templates():
             wanted |= {(f"template-{t.id}", str(SOURCE))} if t.source else set()
             wanted |= {(f"template-{t.id}", str(POINTS))} if t.points else set()
@@ -173,8 +181,11 @@ class Service:
 
     def _reconcile(self) -> list[str]:
         """Finish or undo whatever was cut off, then remove what nothing refers to. Answers what it did."""
-        did = [f"{op.kind} {op.target}: {op.error}" for op in self.journal.interrupt_unfinished()]
+        in_work = self._in_work()
+        did = [f"{op.kind} {op.target}: {op.error}" for op in self.journal.interrupt_unfinished(in_work)]
         for t in self.journal.templates():
+            if t.id in in_work:
+                continue
             if t.state == TemplateState.BUILDING:
                 self.journal.save_template(replace(t, state=TemplateState.FAILED, source={}, error="interrupted while building"))
                 did.append(f"template {t.id}: interrupted while building, now failed")
@@ -214,7 +225,7 @@ class Service:
         return did
 
     def reconcile(self) -> list[str]:
-        with self.journal.lock("all"):
+        with self.journal.lock("all", self.patience):
             return self._reconcile()
 
     # -- capacity -------------------------------------------------------------
@@ -230,7 +241,8 @@ class Service:
             asked = f" and {count} are asked" if count > 1 else ""
             raise LimitReached(f"{len(labs)} labs exist{asked} and the limit is {self.policy.max_labs}")
         used = sum(self._manifest(self._template(lab.template)).memory_mib for lab in labs if lab.state != LabState.HIBERNATED)
-        used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source)
+        in_work = self._in_work()
+        used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source or t.id in in_work)
         if used + more_mib * count > self.policy.max_total_memory_mib:
             raise LimitReached(f"{used} MiB in use and {more_mib * count} asked, the limit is {self.policy.max_total_memory_mib}")
         if (left := self.p.memory_to_give_mib()) is not None and left < more_mib * count:
@@ -277,26 +289,37 @@ class Service:
         if dry_run:
             return {"would create": manifest.name, "nodes": len(manifest.nodes), "memory_mib": manifest.memory_mib,
                     "egress": "during bootstrap only"}
-        with self._exclusive():
-            # a point keeps its machine's memory and what the machine wrote to its disk: about a GiB a node, as measured
-            self._room(manifest.memory_mib, new_lab=False, pool_mib=manifest.memory_mib + 1024 * len(manifest.nodes))
-            version = self.journal.next_version(manifest.name)
-            t = Template(f"{manifest.name}-v{version}", manifest.name, version, TemplateState.BUILDING,
-                         manifest.model_dump(mode="json"), fixture, architecture, created_at=now(),
-                         versions={"k3s": program.version if program else manifest.distribution, "image": manifest.image,
-                                   "provider": self.p.version()})
-            with self._operation("template create", manifest.name, key) as op:
+        with ExitStack() as until_built:
+            with self._exclusive():
+                # a point keeps its machine's memory and what the machine wrote to its disk: about a GiB a node, as measured
+                self._room(manifest.memory_mib, new_lab=False, pool_mib=manifest.memory_mib + 1024 * len(manifest.nodes))
+                version = self.journal.next_version(manifest.name)
+                t = Template(f"{manifest.name}-v{version}", manifest.name, version, TemplateState.BUILDING,
+                             manifest.model_dump(mode="json"), fixture, architecture, created_at=now(),
+                             versions={"k3s": program.version if program else manifest.distribution, "image": manifest.image,
+                                       "provider": self.p.version()})
+                until_built.enter_context(self.journal.lock(f"building-{t.id}"))
+                op = until_built.enter_context(self._operation("template create", manifest.name, key))
+                self._starts[op.id] = self._start
                 op.result["template"] = t.id
+                self.journal.save_operation(op)
                 self.journal.save_template(t)
-                try:
-                    t = self._build(op, t, manifest)
-                except Exception as error:
-                    self.journal.save_template(replace(t, state=TemplateState.FAILED, source={}, error=str(error)))
-                    op.result["left_behind"] = self._drop(f"template-{t.id}", SOURCE)
-                    raise
+                with self._or_failed(op, t):  # the machines take the room that was just counted: nobody may count it again before
+                    machines = self._source(op, t, manifest)
+            with self._or_failed(op, t):  # minutes, in which others may work
+                t = self._build(op, t, manifest, machines)
         return t
 
-    def _build(self, op: Operation, t: Template, manifest: Manifest) -> Template:
+    @contextmanager
+    def _or_failed(self, op: Operation, t: Template) -> Iterator[None]:
+        try:
+            yield
+        except Exception as error:
+            self.journal.save_template(replace(t, state=TemplateState.FAILED, source={}, error=str(error)))
+            op.result["left_behind"] = self._drop(f"template-{t.id}", SOURCE)
+            raise
+
+    def _source(self, op: Operation, t: Template, manifest: Manifest) -> dict[str, Machine]:
         owner, shape = f"template-{t.id}", {n.name: n for n in manifest.nodes}
         self._phase(op, "creating machines")
         net = self._make(op, owner, SOURCE, "network", "net", self.p.create_network)
@@ -312,6 +335,9 @@ class Service:
 
         machines = self._each(shape, one)
         self._mark(op, "machines_running")
+        return machines
+
+    def _build(self, op: Operation, t: Template, manifest: Manifest, machines: Mapping[str, Machine]) -> Template:
         source = {n: NodeRef(m.id, m.address or "") for n, m in machines.items()}
         guest = self._guest(t, source)
         try:
@@ -449,6 +475,8 @@ class Service:
             self._delete_template(self._template(id))
 
     def _delete_template(self, t: Template) -> None:
+        if t.id in self._in_work():
+            raise Refused(f"template {t.id} is being built by another process")
         if users := [lab.id for lab in self.journal.labs() if lab.template == t.id and lab.exists]:
             raise Refused(f"template {t.id} is used by {', '.join(users)}: a reset needs its points")
         with self._operation("template delete", t.id) as op:
@@ -888,7 +916,7 @@ class Service:
 
     def cleanup(self) -> list[str]:
         """Reconcile, then destroy every lab past its time."""
-        with self.journal.lock("all"):
+        with self.journal.lock("all", self.patience):
             did = self._reconcile()
             for lab in self.journal.labs():
                 if lab.exists and lab.expires_at <= self.clock():
@@ -898,7 +926,9 @@ class Service:
 
     def teardown(self) -> tuple[int, list[str]]:
         """Remove everything this journal owns, whatever state it is in."""
-        with self.journal.lock("all"), self._operation("teardown", "everything") as op:
+        with self.journal.lock("all", self.patience), self._operation("teardown", "everything") as op:
+            if in_work := self._in_work():
+                raise Refused(f"being built by another process: {', '.join(sorted(in_work))}")
             removed, left = cleanup(self.p, {"owner": "labfork", "journal": self.journal.id}, 90 * self.slow)
             if not left:
                 for lab in self.journal.labs():
