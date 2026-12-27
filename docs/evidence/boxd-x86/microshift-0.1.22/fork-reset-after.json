@@ -1,0 +1,96 @@
+{
+  "report": "bench",
+  "environment": "boxd cloud machine (nested KVM), 8 vCPU, 32 GiB, Virtax 0.1.22; NOT bare metal. MicroShift does not restart on a clock change",
+  "real_provider": true,
+  "provider": "sdk 0.1.22, cluster build 4340e19acf016aa9",
+  "slow": 1,
+  "template": "microshift",
+  "iterations": 10,
+  "raw": "bench-ms-fix2.csv",
+  "operations": {
+    "fork": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.007,
+        "min": 0.007,
+        "max": 0.012,
+        "p95": 0.012
+      },
+      "machines_running": {
+        "median": 0.322,
+        "min": 0.317,
+        "max": 0.329,
+        "p95": 0.329
+      },
+      "kubernetes_ready": {
+        "median": 1.365,
+        "min": 1.254,
+        "max": 1.517,
+        "p95": 1.517
+      },
+      "workload_ready": {
+        "median": 3.189,
+        "min": 3.13,
+        "max": 3.422,
+        "p95": 3.422
+      },
+      "total": {
+        "median": 3.491,
+        "min": 3.47,
+        "max": 3.527,
+        "p95": 3.527
+      }
+    },
+    "reset": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.009,
+        "min": 0.007,
+        "max": 0.013,
+        "p95": 0.013
+      },
+      "machines_running": {
+        "median": 0.22,
+        "min": 0.216,
+        "max": 0.224,
+        "p95": 0.224
+      },
+      "kubernetes_ready": {
+        "median": 1.976,
+        "min": 1.541,
+        "max": 2.117,
+        "p95": 2.117
+      },
+      "workload_ready": {
+        "median": 3.615,
+        "min": 3.537,
+        "max": 3.664,
+        "p95": 3.664
+      },
+      "swapped": {
+        "median": 3.617,
+        "min": 3.539,
+        "max": 3.666,
+        "p95": 3.666
+      },
+      "total": {
+        "median": 4.044,
+        "min": 3.863,
+        "max": 4.092,
+        "p95": 4.092
+      }
+    },
+    "destroy": {
+      "n": 10,
+      "failed": 0,
+      "total": {
+        "median": 0.625,
+        "min": 0.523,
+        "max": 0.63,
+        "p95": 0.63
+      }
+    }
+  }
+}

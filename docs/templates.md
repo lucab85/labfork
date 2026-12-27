@@ -178,6 +178,7 @@ Same kind of host, 26 December 2026, branch `more-templates`. Evidence in `docs/
 | `k0s-three-node` through the engine, one build | built and captured in 137 s; fork ready in 6.5 s, three nodes Ready; reset in 7.6 s |
 | `microshift` through the engine, with TopoLVM | built in 522 s; fork 29.2 s; reset 39.9 s; OpenShift DNS, router and service-ca running |
 | `microshift` through the engine, without TopoLVM | built in 195 s; fork 15.5 s; reset 15.9 s; the same pods running |
+| `microshift` on Virtax 0.1.22, 27 December, without its restart on a clock change (B25) | fork 3.5 s, reset 4.0 s (median of 10); two OpenShift exercises (a Route, a security context constraint) proved |
 | `k3s-kwok` after the add-on's fix, three builds in a row | all three built, 66 to 68 s each (`kwok-builds.txt`); before it one build in three stopped at 49 of 50 simulated pods |
 | k0s by hand, after the cause below was found | installed in 45.5 s; a copy on another address healthy after 6.2 s (`distro-k0s.log`) |
 | Integration checks of the engine on this branch, after all changes above | 71 of 71 passed (`integration-summary.txt` in that folder) |
@@ -205,7 +206,7 @@ What these runs found:
   MicroShift were not tried.
 - **More than one controller with k0s.** K3s and kubeadm have templates of three servers (`k3s-ha`, `kubeadm-ha`).
   In `kubeadm-ha` the loss of a server was not tried: only build, fork and reset.
-- **Hibernate and the integration checks on kubeadm, k0s and MicroShift; add-ons and exercises on k0s and MicroShift.**
+- **Hibernate and the integration checks on kubeadm, k0s and MicroShift; add-ons and exercises on k0s, add-ons on MicroShift.**
   On a kubeadm template, add-ons (files, images, `tree`, `setup`, `ready`) and exercises with start, checks, solution and
   reset work without a change to the engine: a private template with four add-ons built in about 390 s and its
   exercises ran on forks, Cilium 1.20.5 in place of kindnet among them. Istio ambient needs two chart options there

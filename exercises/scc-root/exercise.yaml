@@ -1,0 +1,61 @@
+title: A Deployment without pods - the security context constraint says no
+source: An example for microshift
+template: microshift
+task: |
+  The Deployment `report` in the project `team-a` has no pod at all. On another Kubernetes cluster the same file works.
+
+  Find out who refuses the pod and why. Then make the Deployment run without giving the project more rights: no new
+  permission, no other security context constraint.
+
+  Useful: `oc describe replicaset -n team-a`, `oc get events -n team-a`, `oc get scc restricted-v2 -o yaml`.
+start: |
+  image=$(k3s kubectl get deployment web -n demo -o jsonpath='{.spec.template.spec.containers[0].image}')
+  k3s kubectl create namespace team-a
+  for i in $(seq 60); do
+    [ -n "$(k3s kubectl get namespace team-a -o jsonpath='{.metadata.annotations.openshift\.io/sa\.scc\.uid-range}')" ] && break
+    sleep 1
+  done
+  k3s kubectl apply -f - <<Y
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata: {name: report, namespace: team-a}
+  spec:
+    selector: {matchLabels: {app: report}}
+    template:
+      metadata: {labels: {app: report}}
+      spec:
+        terminationGracePeriodSeconds: 0
+        containers:
+        - name: report
+          image: $image
+          imagePullPolicy: Never
+          command: [sleep, infinity]
+          securityContext: {runAsUser: 0}
+  Y
+starts_with:
+  - name: the pod is refused by the security context constraints
+    sh: |
+      k3s kubectl get events -n team-a --field-selector reason=FailedCreate -o jsonpath='{.items[*].message}' |
+        grep -q 'security context constraint' && echo refused
+    equals: refused
+    within_seconds: 60
+  - name: there is no pod
+    kubectl: get pods -n team-a -o name
+    equals: ""
+solved:
+  - name: the Deployment runs
+    kubectl: get deployment report -n team-a -o jsonpath={.status.availableReplicas}
+    at_least: 1
+    within_seconds: 90
+  - name: under the restricted constraint
+    sh: k3s kubectl get pods -n team-a -l app=report -o jsonpath='{.items[0].metadata.annotations.openshift\.io/scc}'
+    equals: restricted-v2
+  - name: not as root
+    sh: |
+      pod=$(k3s kubectl get pods -n team-a -l app=report --field-selector status.phase=Running -o name | head -1)
+      [ "$(k3s kubectl exec -n team-a "$pod" -- id -u)" -gt 0 ] && echo not-root
+    equals: not-root
+solution: |
+  k3s kubectl patch deployment report -n team-a --type json \
+    -p '[{"op":"remove","path":"/spec/template/spec/containers/0/securityContext/runAsUser"}]'
+  k3s kubectl rollout status deployment/report -n team-a --timeout=90s

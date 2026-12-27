@@ -1,0 +1,179 @@
+{
+  "report": "exercise test",
+  "exercises": [
+    {
+      "exercise": "route-no-backend",
+      "title": "A Route that answers 503",
+      "lab": "x-route-no-backend",
+      "template": "microshift",
+      "passed": true,
+      "steps": [
+        {
+          "step": "the template has what the exercise needs",
+          "ok": true
+        },
+        {
+          "step": "a new lab is in a known state before the start",
+          "ok": true,
+          "seen": {
+            "solved": false
+          }
+        },
+        {
+          "step": "the start puts the fault in",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the router answers 503",
+              "ok": true,
+              "got": "503",
+              "wanted": "equals '503'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says not solved",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Route is still there",
+              "ok": true,
+              "got": "web.demo.test",
+              "wanted": "equals 'web.demo.test'"
+            },
+            {
+              "name": "the page answers through the router",
+              "ok": false,
+              "got": "503",
+              "wanted": "equals '200'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says solved after the solution",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Route is still there",
+              "ok": true,
+              "got": "web.demo.test",
+              "wanted": "equals 'web.demo.test'"
+            },
+            {
+              "name": "the page answers through the router",
+              "ok": true,
+              "got": "200",
+              "wanted": "equals '200'"
+            }
+          ]
+        },
+        {
+          "step": "a reset gives the first state back",
+          "ok": true,
+          "seen": {
+            "healthy": true,
+            "at_baseline": true,
+            "why": null
+          }
+        }
+      ],
+      "seconds": 15.6
+    },
+    {
+      "exercise": "scc-root",
+      "title": "A Deployment without pods - the security context constraint says no",
+      "lab": "x-scc-root",
+      "template": "microshift",
+      "passed": true,
+      "steps": [
+        {
+          "step": "the template has what the exercise needs",
+          "ok": true
+        },
+        {
+          "step": "a new lab is in a known state before the start",
+          "ok": true,
+          "seen": {
+            "solved": false
+          }
+        },
+        {
+          "step": "the start puts the fault in",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the pod is refused by the security context constraints",
+              "ok": true,
+              "got": "refused",
+              "wanted": "equals 'refused'"
+            },
+            {
+              "name": "there is no pod",
+              "ok": true,
+              "got": "",
+              "wanted": "equals ''"
+            }
+          ]
+        },
+        {
+          "step": "the validator says not solved",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Deployment runs",
+              "ok": false,
+              "got": "",
+              "wanted": "at least 1"
+            },
+            {
+              "name": "under the restricted constraint",
+              "ok": false,
+              "got": "(exit 1) error: error executing jsonpath \"{.items[0].metadata.annotations.openshift\\\\.io/scc}\": Error executing template: array index out of bounds: index 0, length 0. Printing more information for debugging the template:\n\ttemplate was:\n\t\t{.items[0].metadata.annotations.openshift\\.io/scc}\n\tobject given to jsonpath engine was:\n\t\tmap[string]interface {}{\"apiVersion\":\"v1\", \"items\":[]interface {}{}, \"",
+              "wanted": "equals 'restricted-v2'"
+            },
+            {
+              "name": "not as root",
+              "ok": false,
+              "got": "(exit 2) error: pod, type/name or --filename must be specified\nsh: line 2: [: : integer expression expected",
+              "wanted": "equals 'not-root'"
+            }
+          ]
+        },
+        {
+          "step": "the validator says solved after the solution",
+          "ok": true,
+          "seen": [
+            {
+              "name": "the Deployment runs",
+              "ok": true,
+              "got": "1",
+              "wanted": "at least 1"
+            },
+            {
+              "name": "under the restricted constraint",
+              "ok": true,
+              "got": "restricted-v2",
+              "wanted": "equals 'restricted-v2'"
+            },
+            {
+              "name": "not as root",
+              "ok": true,
+              "got": "not-root",
+              "wanted": "equals 'not-root'"
+            }
+          ]
+        },
+        {
+          "step": "a reset gives the first state back",
+          "ok": true,
+          "seen": {
+            "healthy": true,
+            "at_baseline": true,
+            "why": null
+          }
+        }
+      ],
+      "seconds": 12.1
+    }
+  ]
+}

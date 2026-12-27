@@ -170,6 +170,12 @@ nodeRegistration:
         self.each(lambda node: None if node in servers else join(node))
 
 
+# MicroShift ends itself when the clock jumps more than 10 s (pkg/sysconfwatch), and a machine started from a point always sees such
+# a jump: every fork then waited for a restart of the whole control plane. The watch is a timer that the kernel cancels when the
+# clock is set. The call that arms it does nothing here and says it went well; MicroShift has no other use for it.
+CLOCK = "[Service]\nSystemCallFilter=~timerfd_settime:0\n"
+
+
 class MicroShiftGuest(SystemdGuest):
     """MicroShift: the OpenShift API (routes, security context constraints, `oc`) in one node, here the OKD build."""
 
@@ -188,6 +194,8 @@ class MicroShiftGuest(SystemdGuest):
         self.p.write_file(self.machines[node].id, "/etc/microshift/config.yaml", (
             f"node:\n  hostnameOverride: {node}\n  nodeIP: {self.inner[node]}\n"
             f"apiServer:\n  subjectAltNames: [{node}, {self.inner[node]}]\nstorage:\n  driver: none\n").encode(), 0o644)
+        self.sh(node, "mkdir -p /etc/systemd/system/microshift.service.d")
+        self.p.write_file(self.machines[node].id, "/etc/systemd/system/microshift.service.d/labfork-clock.conf", CLOCK.encode(), 0o644)
 
     def _busybox(self, node: str) -> str:
         return f"$(podman image mount {shlex.quote(self.manifest.workload.image)})/bin/busybox"

@@ -177,3 +177,13 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Cause:** Virtax's. A run that is not whole 4096-byte blocks is asked of the pool as it is, and the pool takes only whole blocks.
 - **Workaround:** a larger pool. With the machine stopped, a restart of `virtax-storage` brought the disk down to 35.6 GiB.
 - **Status:** virtax #2407, confirmed by the maintainers; the fix is announced for 0.1.23.
+
+## B25: MicroShift restarted itself in every fork
+- **Seen (2026-12-27):** a fork of `microshift` took 14.4 s (median of 5, Virtax 0.1.22), 11.5 s of it until Kubernetes was ready, against about 1 s in a K3s lab.
+- **Cause:** MicroShift ends itself when the wall clock jumps more than 10 s (its `pkg/sysconfwatch`), and systemd starts it again. A
+  machine started from a point always sees such a jump. It looks every 5 s, so a check could also have passed just before the restart.
+- **Proof:** the node's journal: "realtime clock change detected, time drifted 86 seconds, restarting MicroShift"
+  (`docs/evidence/boxd-x86/microshift-0.1.22/restart-journal.txt`).
+- **Fix:** a drop-in for its unit, `SystemCallFilter=~timerfd_settime:0`: the call that arms the watch does nothing and says it went well.
+  Fork 3.5 s, reset 4.0 s (median of 10 each), a hibernated lab awake and healthy in 4.0 s (once), no restart.
+- **Not tried:** a point older than MicroShift's certificates. It renews them when it starts, and it no longer starts again in a fork.

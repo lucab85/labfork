@@ -1,0 +1,31 @@
+iteration,operation,ok,total,disks_copied,machines_running,kubernetes_ready,workload_ready,isolation_checked,swapped,error
+1,fork,True,3.52,0.008,0.328,1.245,3.171,3.519,,
+1,reset,False,0.007,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+1,destroy,True,0.629,,,,,,,
+2,fork,True,3.482,0.008,0.326,1.195,3.164,3.481,,
+2,reset,False,0.004,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+2,destroy,True,0.526,,,,,,,
+3,fork,True,3.533,0.01,0.323,1.242,3.132,3.532,,
+3,reset,False,0.008,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+3,destroy,True,0.631,,,,,,,
+4,fork,True,3.528,0.01,0.332,1.269,3.109,3.527,,
+4,reset,False,0.004,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+4,destroy,True,0.626,,,,,,,
+5,fork,True,3.494,0.01,0.322,1.24,3.112,3.493,,
+5,reset,False,0.008,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+5,destroy,True,0.632,,,,,,,
+6,fork,True,3.505,0.012,0.329,1.288,3.128,3.505,,
+6,reset,False,0.004,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+6,destroy,True,0.524,,,,,,,
+7,fork,True,3.515,0.007,0.319,1.54,3.162,3.514,,
+7,reset,False,0.004,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+7,destroy,True,0.528,,,,,,,
+8,fork,True,3.492,0.008,0.32,1.255,3.124,3.491,,
+8,reset,False,0.004,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+8,destroy,True,0.623,,,,,,,
+9,fork,True,3.501,0.007,0.324,1.278,3.184,3.5,,
+9,reset,False,0.006,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+9,destroy,True,0.525,,,,,,,
+10,fork,True,3.512,0.008,0.321,1.258,3.107,3.511,,
+10,reset,False,0.008,,,,,,,"LimitReached: 6144 MiB in use and 6144 asked, the limit is 9216"
+10,destroy,True,0.636,,,,,,,

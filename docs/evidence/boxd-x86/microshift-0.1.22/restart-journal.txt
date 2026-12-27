@@ -1,0 +1,18 @@
+Dec 27 00:25:54.797637 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: ??? I1227 00:25:54.797505     461 startuprecorder.go:70] "MICROSHIFT STARTING"
+Dec 27 00:25:57.177058 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: ??? I1227 00:25:57.177010     461 startuprecorder.go:85] "MICROSHIFT STARTING SERVICES" since-start="2.379628231s"
+Dec 27 00:25:58.660070 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: etcd I1227 00:25:58.659345     461 startuprecorder.go:58] "SERVICE READY" service="etcd" since-start="1.481282113s"
+Dec 27 00:26:03.688172 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: kube-apiserver I1227 00:26:03.688157     461 startuprecorder.go:58] "SERVICE READY" service="kube-apiserver" since-start="5.028778397s"
+Dec 27 00:26:15.154300 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: kubelet-ca-manager I1227 00:26:15.154254     461 startuprecorder.go:58] "SERVICE READY" service="kubelet-ca-manager" since-start="119.590102ms"
+Dec 27 00:26:16.044002 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: kubelet I1227 00:26:16.043981     461 startuprecorder.go:58] "SERVICE READY" service="kubelet" since-start="1.009095825s"
+Dec 27 00:26:17.151079 lf-template-microshift-v1-g0-server-f9ce46945df3 microshift[461]: ??? I1227 00:26:17.151087     461 startuprecorder.go:77] "MICROSHIFT READY" since-start="22.35388841s"
+Dec 27 00:29:58.934262 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[461]: sysconfwatch-controller W1227 00:29:58.921483     461 sysconfwatch_linux.go:169] realtime clock change detected, time drifted 86 seconds, restarting MicroShift
+Dec 27 00:29:58.977470 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[461]: sysconfwatch-controller I1227 00:29:58.940980     461 manager.go:138] "SERVICE STOPPED" service="sysconfwatch-controller" since-start="2m35.096758829s"
+Dec 27 00:29:59.888460 lf-lab-ms-a-g1-server-65f73ffd9bc8 systemd[1]: microshift.service: Deactivated successfully.
+Dec 27 00:30:00.048509 lf-lab-ms-a-g1-server-65f73ffd9bc8 systemd[1]: microshift.service: Scheduled restart job, restart counter is at 1.
+Dec 27 00:30:00.629267 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: ??? I1227 00:30:00.628793    1700 startuprecorder.go:70] "MICROSHIFT STARTING"
+Dec 27 00:30:00.892097 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: ??? I1227 00:30:00.891996    1700 startuprecorder.go:85] "MICROSHIFT STARTING SERVICES" since-start="263.188254ms"
+Dec 27 00:30:01.964048 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: etcd I1227 00:30:01.963939    1700 startuprecorder.go:58] "SERVICE READY" service="etcd" since-start="1.068210989s"
+Dec 27 00:30:07.001123 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: kube-apiserver I1227 00:30:07.001084    1700 startuprecorder.go:58] "SERVICE READY" service="kube-apiserver" since-start="5.037098904s"
+Dec 27 00:30:10.252467 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: kubelet-ca-manager I1227 00:30:10.252333    1700 startuprecorder.go:58] "SERVICE READY" service="kubelet-ca-manager" since-start="118.165942ms"
+Dec 27 00:30:11.145130 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: kubelet I1227 00:30:11.145132    1700 startuprecorder.go:58] "SERVICE READY" service="kubelet" since-start="1.010362782s"
+Dec 27 00:30:11.329800 lf-lab-ms-a-g1-server-65f73ffd9bc8 microshift[1700]: ??? I1227 00:30:11.329756    1700 startuprecorder.go:77] "MICROSHIFT READY" since-start="10.701000252s"

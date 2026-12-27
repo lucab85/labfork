@@ -1,0 +1,39 @@
+title: A Route that answers 503
+source: An example on the demo workload of microshift
+template: microshift
+task: |
+  The page of the project `demo` should be reachable from outside the cluster at http://web.demo.test. The pod runs
+  and the Service `web` answers inside the cluster, but the Route gives "503 Service Unavailable".
+
+  Find out where the Route leads, and make it lead to the Service.
+
+  Useful: `oc get route -n demo`, `oc describe route web -n demo`, `oc get service,endpoints -n demo`.
+start: |
+  k3s kubectl apply -f - <<'Y'
+  apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata: {name: web, namespace: demo}
+  spec:
+    host: web.demo.test
+    to: {kind: Service, name: website}
+    port: {targetPort: 80}
+  Y
+starts_with:
+  - name: the router answers 503
+    sh: |
+      . /etc/labfork/node.env
+      curl -s -o /dev/null -m 5 -w '%{http_code}' --resolve "web.demo.test:80:$ADDRESS" http://web.demo.test/page/index.html
+    equals: "503"
+    within_seconds: 60
+solved:
+  - name: the Route is still there
+    kubectl: get route web -n demo -o jsonpath={.spec.host}
+    equals: web.demo.test
+  - name: the page answers through the router
+    sh: |
+      . /etc/labfork/node.env
+      curl -s -o /dev/null -m 5 -w '%{http_code}' --resolve "web.demo.test:80:$ADDRESS" http://web.demo.test/page/index.html
+    equals: "200"
+    within_seconds: 60
+solution: |
+  k3s kubectl patch route web -n demo --type merge -p '{"spec":{"to":{"name":"web"}}}'

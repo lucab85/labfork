@@ -1,0 +1,60 @@
+{
+  "report": "bench",
+  "environment": "boxd cloud machine (nested KVM), 8 vCPU, 32 GiB, Virtax 0.1.22; NOT bare metal",
+  "real_provider": true,
+  "provider": "sdk 0.1.22, cluster build 4340e19acf016aa9",
+  "slow": 1,
+  "template": "microshift",
+  "iterations": 5,
+  "raw": "bench-ms.csv",
+  "operations": {
+    "fork": {
+      "n": 5,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.008,
+        "min": 0.007,
+        "max": 0.008,
+        "p95": 0.008
+      },
+      "machines_running": {
+        "median": 0.322,
+        "min": 0.32,
+        "max": 0.325,
+        "p95": 0.325
+      },
+      "kubernetes_ready": {
+        "median": 11.495,
+        "min": 10.844,
+        "max": 13.18,
+        "p95": 13.18
+      },
+      "workload_ready": {
+        "median": 14.358,
+        "min": 13.888,
+        "max": 14.928,
+        "p95": 14.928
+      },
+      "total": {
+        "median": 14.36,
+        "min": 13.889,
+        "max": 14.93,
+        "p95": 14.93
+      }
+    },
+    "reset": {
+      "n": 5,
+      "failed": 5
+    },
+    "destroy": {
+      "n": 5,
+      "failed": 0,
+      "total": {
+        "median": 0.626,
+        "min": 0.521,
+        "max": 0.628,
+        "p95": 0.628
+      }
+    }
+  }
+}

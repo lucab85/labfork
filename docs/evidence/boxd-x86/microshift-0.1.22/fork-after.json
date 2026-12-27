@@ -1,0 +1,60 @@
+{
+  "report": "bench",
+  "environment": "boxd cloud machine (nested KVM), 8 vCPU, 32 GiB, Virtax 0.1.22; NOT bare metal. MicroShift does not restart on a clock change",
+  "real_provider": true,
+  "provider": "sdk 0.1.22, cluster build 4340e19acf016aa9",
+  "slow": 1,
+  "template": "microshift",
+  "iterations": 10,
+  "raw": "bench-ms-fix.csv",
+  "operations": {
+    "fork": {
+      "n": 10,
+      "failed": 0,
+      "disks_copied": {
+        "median": 0.008,
+        "min": 0.007,
+        "max": 0.012,
+        "p95": 0.012
+      },
+      "machines_running": {
+        "median": 0.324,
+        "min": 0.319,
+        "max": 0.332,
+        "p95": 0.332
+      },
+      "kubernetes_ready": {
+        "median": 1.256,
+        "min": 1.195,
+        "max": 1.54,
+        "p95": 1.54
+      },
+      "workload_ready": {
+        "median": 3.13,
+        "min": 3.107,
+        "max": 3.184,
+        "p95": 3.184
+      },
+      "total": {
+        "median": 3.508,
+        "min": 3.482,
+        "max": 3.533,
+        "p95": 3.533
+      }
+    },
+    "reset": {
+      "n": 10,
+      "failed": 10
+    },
+    "destroy": {
+      "n": 10,
+      "failed": 0,
+      "total": {
+        "median": 0.625,
+        "min": 0.524,
+        "max": 0.636,
+        "p95": 0.636
+      }
+    }
+  }
+}
