@@ -101,6 +101,29 @@ def solve(guest: Guest, e: Exercise) -> None:
     _run(guest, e, "solution.sh", e.solution)
 
 
+def ready_name(name: str) -> str:
+    """The template that has this exercise's fault in it already."""
+    return f"ready-{name}"
+
+
+def make_ready(service: Any, e: Exercise, lab: str = "make-ready") -> Any:
+    """Captures a lab in which the exercise has begun: a copy of it needs no start script, only the time of a copy."""
+    service.must_be_free(lab)
+    try:
+        if str(service.lab_fork(lab, e.template).state) != "ready":
+            raise RuntimeError(service.journal.lab(lab).error)
+        guest = service.guest(lab)
+        if wrong := [v.name for v in start(guest, e) if not v.ok]:
+            raise RuntimeError(f"{e.name} does not begin as it must: {', '.join(wrong)}")
+        if check(guest, e, patience=False)["solved"]:
+            raise RuntimeError(f"{e.name} counts as solved before anybody has worked on it")
+        guest.exec("server", ["rm", "-f", f"{_folder(e)}/start.sh"], 15).ok()  # it tells what the fault is
+        return service.template_from_lab(lab, ready_name(e.name))
+    finally:
+        if (made := service.journal.lab(lab)) and made.exists:
+            service.lab_destroy(lab)
+
+
 def _run(guest: Guest, e: Exercise, name: str, script: str) -> None:
     guest.put("server", f"{_folder(e)}/{name}", ("set -eu\n" + script).encode(), 0o755)
     guest.exec("server", ["sh", "-c", f"cd {shlex.quote(_folder(e))} && sh ./{name}"], 900).ok()

@@ -574,3 +574,50 @@ def test_a_class_is_refused_as_a_whole_before_anything_is_made(tmp_path):
     with pytest.raises(Refused, match="lab a exists"):
         w.s.lab_fork_many(["b", "a"], "k3s-two-node")
     assert w.s.journal.lab("b") is None and len(w.owned()) == len(before) + 5
+
+
+def test_a_template_from_a_lab_keeps_what_was_done_in_it(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    t = ready.s.template_from_lab("a", "ready-broken")
+    assert (t.id, t.state, set(t.points)) == ("ready-broken-v1", TemplateState.READY, {"server", "agent"})
+    assert t.manifest["made_from"] == "k3s-two-node-v1" and not t.manifest["addons"]
+    assert ready.s.journal.lab("a").state == LabState.READY  # the lab goes on
+    ready.s.lab_destroy("a")
+    assert ready.s.lab_fork("b", "ready-broken").state == LabState.READY
+    assert not ready.s.reconcile()
+    assert ready.s.template_from_lab("b", "ready-broken").version == 2
+
+
+def test_a_template_from_a_lab_that_cannot_be_captured_leaves_nothing(ready, fault):
+    ready.s.lab_fork("a", "k3s-two-node")
+    fault("capture.agent")
+    with pytest.raises(faults.InjectedFault):
+        ready.s.template_from_lab("a", "ready-broken")
+    assert ready.owned(**{"for": "template-ready-broken-v1"}) == []
+    assert ready.s.journal.lab("a").state == LabState.READY
+    with pytest.raises(Refused, match="file of its own"):
+        ready.s.template_from_lab("a", "k3s-two-node")
+
+
+def test_a_class_is_probed_against_a_few_neighbours_if_the_operator_says_so(tmp_path):
+    w = World(tmp_path, max_labs=8, max_total_memory_mib=3072 * 9, isolation_neighbours=2)
+    w.template()
+    for i in range(5):
+        w.s.lab_fork(f"n{i}", "k3s-two-node")
+    machine = next(iter(w.s.journal.lab("n0").nodes.values())).machine
+    w.p.hibernate(machine, 1)
+    w.s.lab_fork("last", "k3s-two-node")
+    seen = json.loads(max((w.folder / "reports").glob("*lab-fork-last*")).read_text())["result"]["isolation"]
+    asked = {way.split("lab ")[1].split("'")[0].split(",")[0] for way in seen if "lab n" in way}
+    assert len(asked) == 2 and "n0" not in asked  # a lab that sleeps cannot be asked
+    assert any("internet" in way for way in seen)
+
+
+def test_a_batch_may_mix_templates(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.template_from_lab("a", "ready-broken")
+    ready.s.lab_destroy("a")
+    made = ready.s.lab_fork_many(["x", "y"], ["k3s-two-node", "ready-broken"])
+    assert [(lab.template, lab.state) for lab in made] == [("k3s-two-node-v1", LabState.READY), ("ready-broken-v1", LabState.READY)]
+    with pytest.raises(Refused, match="2 labs and 1 templates"):
+        ready.s.lab_fork_many(["p", "q"], ["k3s-two-node"])

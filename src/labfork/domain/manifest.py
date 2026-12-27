@@ -158,6 +158,8 @@ class Manifest(Strict):
     k0s: K0s | None = None
     bootstrap: Bootstrap = Bootstrap()
     addons: tuple[Addon, ...] = ()
+    made_from: str = ""
+    """The template of the lab that this one was captured from (`Service.template_from_lab`). Never in a file."""
     workload: Workload
     lab_egress: Literal["none"] = "none"
     """What a lab may send out. Only the bootstrap of a template gets egress."""

@@ -241,3 +241,10 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Cause:** a build held the one lock of all changes for its whole run (80 to 160 s), and nobody waits for that lock.
 - **Status:** fixed: a build holds it only until its machines run, and then a lock of its own, which the reconciliation respects. A command
   waits up to 60 s for another process (issue #7).
+
+## B33: each new lab was slower than the one before
+- **Seen (2026-12-27, 8 vCPU, Virtax 0.1.23):** with 3 labs there a copy of a one-node template took 7 s, with 30 it took 25 to 30 s.
+- **Cause:** a new lab was probed against every other lab, both ways. Each probe is a command in a machine, and a denial is a timeout. For a
+  class of 100 that is 10,000 probes, also from labs that were asleep and could not answer.
+- **Status:** fixed: `LABFORK_ISOLATION_NEIGHBOURS=2` probes two others, chosen at random among those that run. The default is still all, and
+  `labfork verify` always probes all.

@@ -10,6 +10,7 @@ Three rules hold everywhere here:
 from __future__ import annotations
 
 import json
+import random
 import re
 import time
 from collections.abc import Callable, Iterator, Mapping
@@ -250,7 +251,8 @@ class Service:
                                f"{more_mib * count} are asked")
         need = more_mib
         if template:  # copies share what they have not written: only the first one brings the template into memory
-            loaded = any(lab.template == template and lab.state == LabState.READY for lab in labs)
+            root = self._root(template)
+            loaded = any(lab.state == LabState.READY and self._root(lab.template) == root for lab in labs)
             need = int((0 if loaded else more_mib) + more_mib * COPY_WRITES * (count if loaded else count - 1))
         end = time.monotonic() + self.p.memory_figure_seconds
         while (free := self.p.free_memory_mib()) < need:
@@ -269,6 +271,14 @@ class Service:
         if not (exact or usable):
             raise Refused(f"no template {id!r}")
         return (exact or sorted(usable, key=lambda t: t.version))[-1]
+
+    def _root(self, id: str) -> str:
+        """The template whose memory the copies of this one share: its own, or that of the lab it was captured from."""
+        for _ in range(8):
+            if not (before := next((t.manifest.get("made_from") for t in self.journal.templates() if t.id == id), None)):
+                break
+            id = before
+        return id
 
     def _manifest(self, t: Template) -> Manifest:
         return Manifest.model_validate(t.manifest)
@@ -399,6 +409,36 @@ class Service:
                             self._drop(f"template-{older.id}", WARM)
                     self._warm(op, t)
         return t
+
+    def template_from_lab(self, lab_id: str, name: str) -> Template:
+        """A template of a lab as it is now, with all that was done in it. Its points hold only what the lab wrote: the rest is shared
+        with the template that the lab was copied from. The lab goes on. What its add-ons must look like is not checked in the copies:
+        an exercise breaks them on purpose. The demo workload and the nodes still are."""
+        if not re.fullmatch(r"[a-z]([a-z0-9-]{0,38}[a-z0-9])?", name):
+            raise Refused("a template's name has 1 to 40 lower-case letters, digits and hyphens, and starts with a letter")
+        with self._exclusive():
+            lab = self._lab(lab_id, LabState.READY)
+            base = self._template(lab.template)
+            if any(t.name == name and not t.manifest.get("made_from") for t in self.journal.templates()):
+                raise Refused(f"{name} is the name of a template with a file of its own")
+            self._room(0, new_lab=False, pool_mib=1024 * len(lab.nodes))
+            version = self.journal.next_version(name)
+            manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id}
+            t = replace(base, id=f"{name}-v{version}", name=name, version=version, state=TemplateState.PREPARED, manifest=manifest,
+                        points={}, source={}, created_at=now(), error="")
+            guest = self._guest(t, lab.nodes)
+            with self._operation("template from lab", name) as op:
+                op.result |= {"template": t.id, "lab": lab.id, "made_from": base.id}
+                self._phase(op, "looking at the lab")
+                t = replace(t, expected=guest.health().checksum)
+                try:
+                    points = self._capture(op, replace(t, source=dict(lab.nodes)), guest)
+                except Exception:
+                    op.result["left_behind"] = self._drop(f"template-{t.id}", POINTS)
+                    raise
+                finally:
+                    guest.release()
+                return self.journal.save_template(replace(t, state=TemplateState.READY, points=points))
 
     # -- warm: a start from a point is quick only while some machine made from it exists (ADR-006) ----
 
@@ -564,10 +604,13 @@ class Service:
                 lab = self.journal.save_lab(replace(lab, state=LabState.READY, network=network, nodes=nodes))
         return lab
 
-    def lab_fork_many(self, ids: list[str], template: str, ttl_minutes: float | None = None) -> list[Lab]:
+    def lab_fork_many(self, ids: list[str], template: str | list[str], ttl_minutes: float | None = None) -> list[Lab]:
         """Several labs for a class, policy.fork_width of them at the same moment. Each is its own operation and is proved like a
         single fork, also against the others made at that moment. One that fails is removed and does not stop the others: read
-        each lab's state in the answer."""
+        each lab's state in the answer. template: one for all, or one for each id."""
+        names = [template] * len(ids) if isinstance(template, str) else template
+        if len(names) != len(ids):
+            raise Refused(f"{len(ids)} labs and {len(names)} templates")
         if len(set(ids)) != len(ids):
             raise Refused("a lab is named twice")
         for id in ids:
@@ -577,21 +620,25 @@ class Service:
         if not 0 < ttl <= self.policy.ttl_minutes:
             raise LimitReached(f"a lab lives at most {self.policy.ttl_minutes:g} minutes")
         with self._exclusive():
-            t = self._template(template)
-            if t.state != TemplateState.READY:
-                raise Refused(f"template {t.id} is {t.state}, not ready")
+            found = {name: self._template(name) for name in dict.fromkeys(names)}
+            for t in found.values():
+                if t.state != TemplateState.READY:
+                    raise Refused(f"template {t.id} is {t.state}, not ready")
+            of = {id: found[name] for id, name in zip(ids, names, strict=True)}
             generations = {}
             for id in ids:
                 before = self.journal.lab(id)
                 if before and before.exists:
                     raise Refused(f"lab {id} exists and is {before.state}")
                 generations[id] = before.generation + 1 if before else 1
-            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids), pool_mib=512 * len(t.points), template=t.id)
+            largest = max(found.values(), key=lambda t: self._manifest(t).memory_mib)
+            self._room(self._manifest(largest).memory_mib, new_lab=True, count=len(ids), pool_mib=512 * len(largest.points),
+                       template=largest.id)
             ops: dict[str, Operation] = {}
             labs: dict[str, Lab] = {}
             for id in ids:  # every record exists before anything is made
                 ops[id] = self.journal.begin("lab fork", id, None)
-                labs[id] = self.journal.save_lab(Lab(id, t.id, LabState.PROVISIONING, generations[id], created_at=now(),
+                labs[id] = self.journal.save_lab(Lab(id, of[id].id, LabState.PROVISIONING, generations[id], created_at=now(),
                                                      expires_at=self.clock() + ttl * 60))
 
             def failed(id: str, error: Exception) -> None:
@@ -603,7 +650,7 @@ class Service:
 
             def provision(id: str) -> tuple[str, dict[str, NodeRef]] | None:
                 try:
-                    made = self._provision(ops[id], labs[id], t, generations[id])
+                    made = self._provision(ops[id], labs[id], of[id], generations[id])
                     labs[id] = self.journal.save_lab(replace(labs[id], state=LabState.VERIFYING))
                     return made
                 except Exception as error:
@@ -617,7 +664,7 @@ class Service:
                 network, nodes = made[id]
                 try:
                     faults.at("fork.verify")
-                    self._prove(ops[id], labs[id], t, nodes, {other: s for other, s in siblings.items() if other != id})
+                    self._prove(ops[id], labs[id], of[id], nodes, {other: s for other, s in siblings.items() if other != id})
                 except Exception as error:
                     failed(id, error)
                     return
@@ -631,7 +678,7 @@ class Service:
                 for id in wave:
                     self._starts[ops[id].id] = began
                 made = {id: m for id, m in self._each(wave, provision).items() if m}
-                siblings = {id: (t, nodes) for id, (_, nodes) in made.items()}
+                siblings = {id: (of[id], nodes) for id, (_, nodes) in made.items()}
                 self._each(list(made), prove)
             for op in ops.values():
                 self._starts.pop(op.id, None)
@@ -673,7 +720,10 @@ class Service:
         siblings: the other labs made in the same batch. They are not ready yet, and must be out of reach all the same."""
         guest = self._guest(t, nodes)
         self._phase(op, "waiting for the cluster to be healthy")
-        paths = self._forbidden(lab.id, guest, nodes)
+        few = self.policy.isolation_neighbours
+        paths = self._forbidden(lab.id, guest, nodes, few)
+        if few and siblings:
+            siblings = {other: siblings[other] for other in random.sample(sorted(siblings), min(few, len(siblings)))}
         # Each lab of a batch probes the way to every other one; the way back is the other lab's own probe.
         agent = agent_of(nodes)
         paths += [(f"lab {other}'s API", guest, agent, far["server"].address, 6443) for other, (_, far) in (siblings or {}).items()]
@@ -699,15 +749,19 @@ class Service:
             op.result["isolation"] = probing[0].result()
         self._mark(op, "isolation_checked")
 
-    def _forbidden(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef]) -> list[Way]:
-        """Every path that must not exist for this lab."""
+    def _forbidden(self, id: str, guest: Guest, nodes: Mapping[str, NodeRef], few: int = 0) -> list[Way]:
+        """Every path that must not exist for this lab; with `few`, to and from so many of the other labs only."""
         agent = agent_of(nodes)
         denied: list[Way] = []
-        for other in self.journal.labs():
-            if other.id != id and other.nodes and other.state == LabState.READY:
-                far = self._guest(self._template(other.template), other.nodes)
-                denied.append((f"lab {other.id}'s API", guest, agent, other.nodes["server"].address, 6443))
-                denied.append((f"from lab {other.id}, this API", far, agent_of(other.nodes), nodes["server"].address, 6443))
+        others = [lab for lab in self.journal.labs() if lab.id != id and lab.nodes and lab.state == LabState.READY]
+        if few and others:  # chosen among those that run: one that sleeps cannot be asked
+            phases = self.p.phases({"owner": "labfork", "journal": self.journal.id})
+            others = [lab for lab in others if all(phases.get(r.machine) == "running" for r in lab.nodes.values())]
+            others = random.sample(others, min(few, len(others)))
+        for other in others:
+            far = self._guest(self._template(other.template), other.nodes)
+            denied.append((f"lab {other.id}'s API", guest, agent, other.nodes["server"].address, 6443))
+            denied.append((f"from lab {other.id}, this API", far, agent_of(other.nodes), nodes["server"].address, 6443))
         for t in self.journal.templates():
             if t.source:
                 denied.append((f"template {t.id}'s source", guest, agent, t.source["server"].address, 6443))
