@@ -267,3 +267,12 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Also seen:** more copies at the same moment are slower for all. Copies of one one-node template, paused when ready: 2 at once 31 a minute
   and 10.2 CPU seconds each, 3: 43 and 9.5, 4: 36 and 12.7, 6: 24 and 19.3, 8: 22 and 20.6, 12: 13 and 35.9. On 8 CPUs use
   `LABFORK_FORK_WIDTH=3`. Why a copy costs four times the CPU beside eleven others is not known.
+
+## B36: one copy that did not come up kept all others waiting
+- **Seen (2026-12-27, 8 vCPU, 32 GiB, Virtax 0.1.23):** in a class of 100 no lab started any more after the 47th. One copy's Kubernetes
+  did not answer for 8 minutes, and the next copies wait until those before them are done.
+- **Cause:** a copy had as long as its template says for a cluster that starts from nothing, here 900 s. The machine itself was slow
+  because of the host's settings: `put_away` with `keep = "20GiB"` moved memory in use to the disk and back (1,300 reads and 3,100 writes a
+  second, 66 of 94 virtual CPUs waiting) while 8.5 GiB of the host were free. And with less than 20 GiB free on the host's own disk,
+  Virtax lets the machines' disks wait.
+- **Status:** an option: `LABFORK_COPY_READY_SECONDS=60`. The default is still the template's time.

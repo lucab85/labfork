@@ -40,6 +40,9 @@ class Policy(Strict):
     new_pod_check: bool = True
     """Every copy starts a pod of its own to prove that its nodes still can. Without it the same question is asked from the node: a
     third of the CPU less, for hosts that make many copies. A template's own check and `labfork verify` always start one."""
+    copy_ready_seconds: float = Field(default=0, ge=0)
+    """How long a copy's cluster may take to be ready, 0 for as long as its template says. That time is for a cluster that starts from
+    nothing; a copy needs seconds, and whoever waits behind a broken one waits as long."""
     keep_versions: int = Field(default=2, ge=1)
     keep_warm: bool = False
     """Keep the newest version of each template loaded in the host's memory: for hosts with slow storage (ADR-006)."""
@@ -49,7 +52,8 @@ class Policy(Strict):
         names = {"max_labs": "LABFORK_MAX_LABS", "max_total_memory_mib": "LABFORK_MAX_MEMORY_MIB",
                  "ttl_minutes": "LABFORK_TTL_MINUTES", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS",
                  "keep_warm": "LABFORK_KEEP_WARM", "fork_width": "LABFORK_FORK_WIDTH",
-                 "isolation_neighbours": "LABFORK_ISOLATION_NEIGHBOURS", "new_pod_check": "LABFORK_NEW_POD_CHECK"}
+                 "isolation_neighbours": "LABFORK_ISOLATION_NEIGHBOURS", "new_pod_check": "LABFORK_NEW_POD_CHECK",
+                 "copy_ready_seconds": "LABFORK_COPY_READY_SECONDS"}
         budget = {"max_nodes": "LABFORK_BUDGET_NODES", "max_cpus": "LABFORK_BUDGET_CPUS", "max_memory_mib": "LABFORK_BUDGET_MEMORY_MIB"}
         asked = {field: os.environ[env] for field, env in budget.items() if env in os.environ}
         return cls.model_validate({field: os.environ[env] for field, env in names.items() if env in os.environ}
