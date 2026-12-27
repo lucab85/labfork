@@ -24,7 +24,7 @@ say() { echo "labfork: $(date +%T) $*" >>/var/log/k3s.log; }
 ALL=00:00:00:00:00:00
 
 inner() { # lab0, once eth0 is there
-  ip link show lab0 >/dev/null 2>&1 && return 0
+  [ ! -e /sys/class/net/lab0 ] || return 0
   mtu=$(cat /sys/class/net/eth0/mtu) || return 1
   ip link add lab0 mtu $((mtu - 50)) type vxlan id 77 dstport 4790 dev eth0 && ip addr add "$ADDRESS/24" dev lab0 && ip link set lab0 up
 }
@@ -84,5 +84,6 @@ while true; do
       pid=$!
     fi
   fi
-  if [ -n "$frozen" ]; then sleep 0.1; else sleep 0.5; fi
+  # Every look costs the host more than the machine: an idle lab is mostly wake-ups, and each is an exit to the host. A hold is only for a capture.
+  if [ -n "$frozen" ]; then sleep 0.1; elif [ -z "$pid" ]; then sleep 0.5; else sleep 2; fi
 done
