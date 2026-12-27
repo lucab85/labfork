@@ -40,6 +40,10 @@ Way = tuple[str, Guest, str, str, int]
 """What it is, who asks, from which node, host, port."""
 
 
+COPY_WRITES = 0.3
+"""Of its template's memory, what a lab writes itself in use, and so does not share. Measured: 0.05 to 0.2 at its start (BUGS.md, B29)."""
+
+
 def agent_of(nodes: Mapping[str, NodeRef]) -> str:
     return next((n for n in nodes if n != "server"), "server")  # a template of one node asks from its server
 
@@ -215,8 +219,9 @@ class Service:
 
     # -- capacity -------------------------------------------------------------
 
-    def _room(self, more_mib: int, new_lab: bool, count: int = 1, pool_mib: int = 0) -> None:
-        """more_mib is for one lab; count labs are asked for at once. pool_mib: what they will write to the storage pool, about."""
+    def _room(self, more_mib: int, new_lab: bool, count: int = 1, pool_mib: int = 0, template: str = "") -> None:
+        """more_mib is for one lab; count labs are asked for at once. pool_mib: what they will write to the storage pool, about.
+        template: what they are copies of, if they are."""
         if pool_mib and (room := self.p.pool_room_mib()) is not None and room < pool_mib * count:
             raise LimitReached(f"the storage pool has room for {max(room, 0)} MiB before machines that exist must wait, and about "
                                f"{pool_mib * count} are needed: delete templates that are not used (labfork template prune)")
@@ -228,8 +233,18 @@ class Service:
         used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source)
         if used + more_mib * count > self.policy.max_total_memory_mib:
             raise LimitReached(f"{used} MiB in use and {more_mib * count} asked, the limit is {self.policy.max_total_memory_mib}")
-        if (free := self.p.free_memory_mib()) < more_mib:
-            raise LimitReached(f"the host has {free} MiB free and {more_mib} are needed")
+        if (left := self.p.memory_to_give_mib()) is not None and left < more_mib * count:
+            raise LimitReached(f"the provider gives machines at most {max(left, 0)} MiB more, by their size, and "
+                               f"{more_mib * count} are asked")
+        need = more_mib
+        if template:  # copies share what they have not written: only the first one brings the template into memory
+            loaded = any(lab.template == template and lab.state == LabState.READY for lab in labs)
+            need = int((0 if loaded else more_mib) + more_mib * COPY_WRITES * (count if loaded else count - 1))
+        end = time.monotonic() + self.p.memory_figure_seconds
+        while (free := self.p.free_memory_mib()) < need:
+            if time.monotonic() >= end:  # the figure is late: a lab may have ended just now
+                raise LimitReached(f"the host has {free} MiB free and {need} are needed")
+            time.sleep(1)
 
     # -- templates ------------------------------------------------------------
 
@@ -497,7 +512,7 @@ class Service:
             before = self.journal.lab(id)
             if before and before.exists:
                 raise Refused(f"lab {id} exists and is {before.state}")
-            self._room(self._manifest(t).memory_mib, new_lab=True, pool_mib=512 * len(t.points))
+            self._room(self._manifest(t).memory_mib, new_lab=True, pool_mib=512 * len(t.points), template=t.id)
             return t, before.generation + 1 if before else 1
 
         if dry_run:
@@ -543,7 +558,7 @@ class Service:
                 if before and before.exists:
                     raise Refused(f"lab {id} exists and is {before.state}")
                 generations[id] = before.generation + 1 if before else 1
-            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids), pool_mib=512 * len(t.points))
+            self._room(self._manifest(t).memory_mib, new_lab=True, count=len(ids), pool_mib=512 * len(t.points), template=t.id)
             ops: dict[str, Operation] = {}
             labs: dict[str, Lab] = {}
             for id in ids:  # every record exists before anything is made

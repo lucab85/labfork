@@ -102,6 +102,13 @@ class Provider(Protocol):
     def free_memory_mib(self) -> int:
         """What the roomiest worker has not in use."""
         ...
+    memory_figure_seconds: float
+    """How old what free_memory_mib says can be."""
+
+    def memory_to_give_mib(self) -> int | None:
+        """How much more memory machines may be given by their size, used or not. None: there is no such limit."""
+        ...
+
     def pool_room_mib(self) -> int | None:
         """How much the storage pool can still take before the provider makes disks that exist wait. None: not known."""
         ...

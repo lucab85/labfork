@@ -1,4 +1,4 @@
-"""The real provider: the official Virtax Python SDK, pinned to 0.1.22.
+"""The real provider: the official Virtax Python SDK, pinned to 0.1.23.
 
 The SDK's own waits have no time limit, so this module polls with a deadline instead.
 """
@@ -28,7 +28,9 @@ def _translated(call: Callable[..., T]) -> Callable[..., T]:
         except virtax.Unavailable as error:
             raise ProviderUnavailable(str(error)) from error
         except virtax.VirtaxError as error:
-            raise ProviderError(f"{type(error).__name__}: {error}") from error
+            failure = getattr(error, "failure", None)
+            said = [f"{what} {value}" for what in ("why", "lacks") if (value := getattr(failure, what, None))]
+            raise ProviderError("; ".join([f"{type(error).__name__}: {error}", *said])) from error
 
     return translated
 
@@ -73,11 +75,11 @@ class VirtaxProvider:
         command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
     ) -> Machine:
         boot = self.client.disk.get(disk)
-        made = self.client.machine.create(
+        made = self._placed(lambda: self.client.machine.create(
             virtax.FromOci(disk=boot.id, says=boot.says),
             name=name, cpus=cpus, memory=memory_mib * virtax.MiB, command=list(command),
             devices=[virtax.NetDevice(name=NET, network=network, egress=egress, names=tuple(dns))], labels=dict(labels),
-        )
+        ))
         return self._running(str(made.id), deadline)  # type: ignore[union-attr]
 
     def copy_disk(self, disk: str, name: str, labels: Labels, deadline: float) -> str:
@@ -109,9 +111,9 @@ class VirtaxProvider:
                 devices.append(virtax.NetDevice(name=device.name, network=network, egress=egress, names=tuple(dns)))
             elif device.name != "boot":
                 devices.append(virtax.BlockDevice(name=device.name, disk=disks[str(device.name)], mount_at=device.mount_at))
-        made = self.client.machine.create(
+        made = self._placed(lambda: self.client.machine.create(
             virtax.FromPoint(point=point, disk=disks["boot"]), name=name, devices=devices, labels=dict(labels),
-        )
+        ))
         return self._running(str(made.id), deadline)  # type: ignore[union-attr]
 
     # -- using ----------------------------------------------------------------
@@ -165,6 +167,29 @@ class VirtaxProvider:
     def free_memory_mib(self) -> int:
         workers = [m for m in self.client.cluster.nodes().members if isinstance(m, virtax.Worker)]
         return max((w.memory_total - (w.memory_in_use or 0)) // virtax.MiB for w in workers) if workers else 0
+
+    memory_figure_seconds = 12.0
+
+    def memory_to_give_mib(self) -> int | None:
+        """Virtax refuses a machine when the sizes of all of them would be over `overcommit` times the worker's memory."""
+        left = [int(w.memory_total * w.overcommit - (w.memory_given or 0)) // virtax.MiB
+                for w in self.client.cluster.nodes().members
+                if isinstance(w, virtax.Worker) and w.memory_total and isinstance(w.overcommit, float)]
+        return max(left) if left else None
+
+    def _placed(self, create: Callable[[], T]) -> T:
+        """After its host slept, Virtax counts its worker as dead until it hears from it (BUGS.md, B30). Nothing was made then."""
+        end, tried_again = time.monotonic() + 15, False
+        while True:
+            try:
+                return create()
+            except virtax.Exhausted:
+                workers = [m for m in self.client.cluster.nodes().members if isinstance(m, virtax.Worker)]
+                alive = any(w.health == "alive" for w in workers)
+                if tried_again or time.monotonic() > end:
+                    raise
+                tried_again = alive  # once more: it may have been dead at the moment of the refusal
+                time.sleep(0.5)
 
     def pool_room_mib(self) -> int | None:
         """Virtax keeps a share of the pool for what is new. With less than that free, a disk that exists gets no more room
