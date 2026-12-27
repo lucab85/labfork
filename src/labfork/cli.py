@@ -72,6 +72,8 @@ def parser() -> argparse.ArgumentParser:
         one = add(ex, name, about)
         one.add_argument("name", metavar="LAB")
         one.add_argument("exercise")
+    ready = add(ex, "ready", "capture a template with the exercise begun in it: its copies need no start script")
+    ready.add_argument("exercise", nargs="+")
     test = add(ex, "test", "prove an exercise in a new lab: not solved after the start, solved after the solution, gone after a reset")
     test.add_argument("exercise", nargs="+")
     test.add_argument("--template", default="", help="default: the exercise's own template, or k3s-two-node")
@@ -230,6 +232,17 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
             answer = exercises.check(guest, exercise, patience=args.action == "solve")
             show(answer | {"lab": args.name})
             return 0 if answer["solved"] else 1
+        case "exercise", "ready":
+            from . import exercises
+
+            made, failed = {}, {}
+            for name in args.exercise:
+                try:
+                    made[name] = exercises.make_ready(s, exercises.find(name)).id
+                except Exception as error:  # noqa: BLE001 - the others go on
+                    failed[name] = str(error)[:500]
+            show({"made": made, "failed": failed})
+            return 1 if failed else 0
         case "exercise", "test":
             from .exercises_test import prove
 
