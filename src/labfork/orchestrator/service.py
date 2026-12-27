@@ -430,7 +430,8 @@ class Service:
             with self._operation("template from lab", name) as op:
                 op.result |= {"template": t.id, "lab": lab.id, "made_from": base.id}
                 self._phase(op, "looking at the lab")
-                t = replace(t, expected=guest.health().checksum)
+                # not the template's own patience: nobody else can work meanwhile, and what the lab broke may stay broken
+                t = replace(t, expected=guest.health(deadline=45 * self.slow).checksum)
                 try:
                     points = self._capture(op, replace(t, source=dict(lab.nodes)), guest)
                 except Exception:
