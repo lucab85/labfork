@@ -257,3 +257,13 @@ Raw evidence: `docs/evidence/virtax-report/`.
   points of 0.1.23: 6 of 6 in time (0.2 to 0.6 s). Reported: https://github.com/boxd-sh/virtax/issues/2454
 - **Status:** worked around: a template is made from a lab only if the lab's own template was captured with this same Virtax. After an upgrade,
   make the templates again.
+
+## B35: the proof of a copy cost more than the copy
+- **Seen (2026-12-27, 8 vCPU, Virtax 0.1.23):** eight copies at the same moment took 24.8 s and 24 CPU seconds each; the host's CPUs were full.
+- **Cause:** every copy started a pod of its own to prove that its nodes still can, and that pod costs as much as the cluster's waking up.
+- **Status:** an option: with `LABFORK_NEW_POD_CHECK=0` the same question goes through the cluster's DNS and the Service, but from the node.
+  Eight copies: 15.5 s, 15 CPU seconds each. The default is still a new pod, and `labfork verify` always starts one. What the option
+  gives up: a node that answers but can no longer start pods is not found when the copy is made.
+- **Also seen:** more copies at the same moment are slower for all. Copies of one one-node template, paused when ready: 2 at once 31 a minute
+  and 10.2 CPU seconds each, 3: 43 and 9.5, 4: 36 and 12.7, 6: 24 and 19.3, 8: 22 and 20.6, 12: 13 and 35.9. On 8 CPUs use
+  `LABFORK_FORK_WIDTH=3`. Why a copy costs four times the CPU beside eleven others is not known.

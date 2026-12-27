@@ -95,3 +95,12 @@ def test_nothing_is_captured_while_a_check_pod_is_left():
     left = {"items": [{"metadata": {"name": n}} for n in ("web-1", "check-1")]}
     with pytest.raises(Unhealthy, match="check-1"):
         guest(**{"/pods": left})._no_checks()
+
+
+def test_the_node_can_ask_the_workload_without_a_new_pod():
+    services = {"services/kube-dns": {"spec": {"clusterIP": "10.43.0.10"}}, "services/web": {"spec": {"clusterIP": "10.43.7.7"}}}
+    g = guest(**services, nslookup="baseline record-0001\n")
+    assert g._ask_from_node("agent") == "baseline record-0001"  # word for word what a pod answers: the checksum is the same
+    for wrong in ("NO the cluster's DNS says ''", "NO no answer from the Service"):
+        with pytest.raises(Unhealthy, match=wrong[3:]):
+            guest(**services, nslookup=wrong)._ask_from_node("agent")

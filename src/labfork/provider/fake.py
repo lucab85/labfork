@@ -186,7 +186,8 @@ class FakeGuest:
         for node in self.machines:
             self._disk(node).pop("held", None)
 
-    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True) -> Health:
+    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True,
+               new_pod: bool = True) -> Health:
         for node, machine in self.machines.items():
             if self.p.computers[machine.id].machine.phase != "running" or self._disk(node).get("held"):
                 raise Unhealthy(f"{node} is down")

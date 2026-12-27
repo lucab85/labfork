@@ -741,11 +741,11 @@ class Service:
                 # From here the nodes have their network and their peers. The probes do not need Kubernetes: the positive
                 # control is a connection from the agent to its server's API port, and it is waited for before any denial counts.
                 probing.append(beside.submit(self._probe, guest, nodes, paths, 20 * self.slow))
-                health = guest.health(reached)
+                health = guest.health(reached, new_pod=self.policy.new_pod_check)
             except Exception:
                 op.result["diagnosis"] = guest.diagnose()
                 raise
-            op.result |= {"nodes": health.nodes, "checksum": health.checksum}
+            op.result |= {"nodes": health.nodes, "checksum": health.checksum, "new_pod": self.policy.new_pod_check}
             if health.checksum != t.expected:
                 raise NotBaseline(f"checksum {health.checksum[:12]}, the template's is {t.expected[:12]}: {health.observed}")
             self._phase(op, "checking isolation")
