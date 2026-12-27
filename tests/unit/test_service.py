@@ -248,7 +248,33 @@ def test_t09_limits_refuse_before_anything_is_made(tmp_path):
     w.p.free_mib, w.p.pool_mib = 1 << 20, 300
     with pytest.raises(LimitReached, match="storage pool has room for 300 MiB"):
         w.s.lab_fork("b", "k3s-two-node")
+    w.p.pool_mib, w.p.give_mib = None, 1000
+    with pytest.raises(LimitReached, match="at most 1000 MiB more, by their size"):
+        w.s.lab_fork("b", "k3s-two-node")
     assert w.p._count == count
+
+
+def test_a_second_copy_needs_only_what_it_writes(tmp_path):
+    w = World(tmp_path)
+    size = 3072
+    w.template()
+    w.p.free_mib = size - 1
+    with pytest.raises(LimitReached, match=f"{size} are needed"):
+        w.s.lab_fork("a", "k3s-two-node")
+    w.p.free_mib = size
+    w.s.lab_fork("a", "k3s-two-node")
+    w.p.free_mib = int(size * 0.3)
+    assert w.s.lab_fork("b", "k3s-two-node").state == LabState.READY
+
+
+def test_a_late_memory_figure_is_waited_for(tmp_path, monkeypatch):
+    w = World(tmp_path)
+    w.template()
+    figures = iter([100, 100, 1 << 20])
+    monkeypatch.setattr(w.p, "memory_figure_seconds", 5.0)
+    monkeypatch.setattr(w.p, "free_memory_mib", lambda: next(figures))
+    monkeypatch.setattr("labfork.orchestrator.service.time.sleep", lambda _: None)
+    assert w.s.lab_fork("a", "k3s-two-node").state == LabState.READY
 
 
 def test_a_dry_run_changes_nothing(ready):

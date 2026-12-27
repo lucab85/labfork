@@ -212,7 +212,7 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Proof:** `docs/evidence/boxd-x86/memory-figure.txt`, both figures once a second: a lab ends at 34 s, the kernel has 28,634 MiB
   available at 39 s, Virtax still says 13,010 and says 28,636 at 42 s.
 - **Workaround:** a service on the host itself can answer from `/proc/meminfo` instead (a subclass of `VirtaxProvider`).
-- **Status:** open in LabFork, which also works from another machine and has only Virtax's figure there.
+- **Status:** fixed: before it refuses, LabFork waits up to 12 s for the next figure (issue #2).
 
 ## B29: LabFork asks for the room of a whole template for every lab
 - **Seen (2026-12-27):** the check for room wants the template's full memory free for each new lab, also when labs of that template run.
@@ -220,11 +220,17 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Proof:** `docs/evidence/boxd-x86/memory-per-lab.txt`: the first lab of a template took 3.1 to 8.8 GiB of the host, each further
   one 0.2 to 1.2 GiB at its start (Virtax 0.1.22, 32 GiB, eight templates).
 - **Workaround:** a service that knows its labs can count this itself. It must also count what labs write later.
-- **Status:** open. The check is on the safe side: it refuses labs that would fit.
+- **Status:** fixed: a further copy counts with 30% of its template, about twice what was measured at the start (issue #3).
 
 ## B30: after the host slept, Virtax has "no worker" for about 1.5 s
 - **Seen (2026-12-27, Virtax 0.1.22):** the first fork after a wake fails with "no worker has room for the machine", with 28 GiB free.
 - **Cause:** the wall clock jumps, and the control node counts its worker as dead until the next heartbeat.
 - **Proof:** `docs/evidence/boxd-x86/after-wake.txt`: `health='dead'`, `NoRoom(why=None, lacks=())`; a machine is created after 1.58 s.
-- **Workaround:** try again on this message. LabFork itself does not yet.
-- **Status:** reported, boxd-sh/virtax#2416.
+- **Status:** reported, boxd-sh/virtax#2416. LabFork waits up to 15 s for a worker (issue #4).
+
+## B31: labs were started that Virtax had to refuse
+- **Seen (2026-12-27):** 20 labs of 5 GiB asked at once on a host of 32 GiB. 12 ran, the others failed with "no worker has room for
+  the machine" while 12 GiB were available.
+- **Cause:** Virtax keeps the sizes of all machines below `overcommit` (2.0) times the worker's memory, used or not. LabFork looked at
+  free memory only. The refusal carries no reason: boxd-sh/virtax#2423.
+- **Status:** fixed: LabFork compares with that limit before it makes anything, and passes on `why` and `lacks` (issue #5).

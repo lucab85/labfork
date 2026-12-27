@@ -179,7 +179,7 @@ class Manifest(Strict):
             raise ValueError('the first node must be a server named "server": the others join it')
         if self.distribution == "microshift" and len(self.nodes) != 1:
             raise ValueError("a microshift template is one node, the server: MicroShift has no second node")
-        if not self.agents and self.distribution != "microshift":
+        if not self.agents and (self.distribution not in ("k3s", "microshift") or len(servers) > 1):
             raise ValueError("at least one agent node is needed: the workload that proves a lab runs on it")
         if len({a.name for a in self.addons}) != len(self.addons):
             raise ValueError("an add-on is named twice")

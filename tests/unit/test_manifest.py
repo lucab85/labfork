@@ -30,7 +30,7 @@ def test_the_shipped_templates_are_valid_and_within_budget(path):
     (lambda m: m["nodes"][1].update(name="server"), "names must be unique"),
     (lambda m: m["nodes"][0].update(name="main"), "first node must be a server"),
     (lambda m: m["readiness"].update(expected_nodes=3), "must equal"),
-    (lambda m: m.update(nodes=m["nodes"][:1]), "at least one agent"),
+    (lambda m: (m.pop("k3s"), m.update(distribution="kubeadm", nodes=m["nodes"][:1])), "at least one agent"),
     (lambda m: m.update(distribution="kubeadm"), "only with it"),
     (lambda m: (m.pop("k3s"), m.update(distribution="k0s")), "k0s: is needed"),
     (lambda m: (m.pop("k3s"), m.update(distribution="microshift")), "is one node"),
@@ -44,6 +44,11 @@ def test_the_shipped_templates_are_valid_and_within_budget(path):
 def test_invalid_manifests_are_refused(change, says):
     with pytest.raises(ValidationError, match=says):
         Manifest.model_validate(changed(change))
+
+
+def test_a_k3s_template_may_be_one_node():
+    manifest = Manifest.model_validate(changed(lambda m: (m.update(nodes=m["nodes"][:1]), m["readiness"].update(expected_nodes=1))))
+    assert manifest.agents == () and manifest.workers == ("server",)
 
 
 def test_over_budget_is_refused_and_says_every_reason():
