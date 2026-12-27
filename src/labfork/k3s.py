@@ -280,6 +280,22 @@ class K3sGuest:
         request = f"DELETE {path} HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n"
         self.sh("server", f"(printf {shlex.quote(request)}; sleep 20) | nc -w 20 {PROXY.replace(':', ' ')} >/dev/null 2>&1 &", 15)
 
+    def _ask_from_node(self, node: str) -> str:
+        """The same question and the same answer as `_ask`, through the cluster's DNS and the Service, but from the node: no new pod.
+        It costs a tenth. It does not prove that the node can still start a pod."""
+        def address(namespace: str, name: str) -> str:
+            return shlex.quote(json.loads(self.api(f"/api/v1/namespaces/{namespace}/services/{name}"))["spec"]["clusterIP"])
+
+        dns, web = address("kube-system", "kube-dns"), address("demo", "web")
+        answer = self.sh(node, f"""
+          a=$(nslookup -type=a web.demo.svc.cluster.local {dns} 2>/dev/null | awk '/^Name:/{{n=1}} n&&/^Address/{{print $NF; exit}}')
+          [ "$a" = {web} ] || {{ echo "NO the cluster's DNS says '$a'"; exit 0; }}
+          b=$(wget -q -T 4 -O - http://$a/page/index.html 2>/dev/null) && c=$(wget -q -T 4 -O - http://$a/data/record 2>/dev/null) &&
+          echo "$b $c" || echo "NO no answer from the Service" """, 20).strip()
+        if answer.startswith("NO "):
+            raise Unhealthy(f"{node} cannot reach the workload: {answer[3:]}")
+        return answer
+
     def _workload(self) -> dict[str, Any]:
         deployments = {}
         for d in json.loads(self.api("/apis/apps/v1/namespaces/demo/deployments"))["items"]:
@@ -291,7 +307,8 @@ class K3sGuest:
         page = json.loads(self.api("/api/v1/namespaces/demo/configmaps/state"))["data"]["index.html"].strip()
         return {"deployments": deployments, "page in the API": page}
 
-    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True) -> Health:
+    def health(self, mark: Mark = lambda _: None, deadline: float | None = None, addons: bool = True,
+               new_pod: bool = True) -> Health:
         most = deadline or self.manifest.readiness.timeout_seconds
         self.eventually("the API is ready", most, lambda: self.api("/readyz"))
         nodes = self.eventually("every node alive and Ready", most, self._nodes)
@@ -299,10 +316,10 @@ class K3sGuest:
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:
             raise Unhealthy("the workload's deployment is gone")
-        agents = self.manifest.workers
+        agents, ask = self.manifest.workers, self._ask if new_pod else self._ask_from_node
         with ThreadPoolExecutor(len(agents)) as pool:
             answers = dict(zip(agents, pool.map(lambda node: self.eventually(
-                f"{node} reaches the workload", most, lambda: self._ask(node), 1), agents), strict=True))
+                f"{node} reaches the workload", most, lambda: ask(node), 1), agents), strict=True))
         mark("workload_ready")
         if self.manifest.addons and addons:  # a template's first check comes before they are installed
             workload["addons"] = {a.name: self._expected(a.name, a.ready) for a in self.manifest.addons}

@@ -620,6 +620,21 @@ def test_a_class_is_probed_against_a_few_neighbours_if_the_operator_says_so(tmp_
     assert any("internet" in way for way in seen)
 
 
+def test_a_copy_starts_a_pod_of_its_own_unless_the_operator_says_no(tmp_path, monkeypatch):
+    asked, health = [], FakeGuest.health
+    monkeypatch.setattr(FakeGuest, "health", lambda self, *a, **kw: asked.append(kw.get("new_pod", True)) or health(self, *a, **kw))
+    w = World(tmp_path, new_pod_check=False)
+    w.template()
+    assert asked and all(asked)  # a template's own checks always do
+    asked.clear()
+    w.s.lab_fork("a", "k3s-two-node")
+    assert asked == [False]
+    assert json.loads(max((w.folder / "reports").glob("*lab-fork-a*")).read_text())["result"]["new_pod"] is False
+    asked.clear()
+    w.s.verify()
+    assert asked and all(asked)
+
+
 def test_a_batch_may_mix_templates(ready):
     ready.s.lab_fork("a", "k3s-two-node")
     ready.s.template_from_lab("a", "ready-broken")
