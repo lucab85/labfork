@@ -385,6 +385,8 @@ class Service:
             guest = self._guest(t, t.source)
             with self._operation("template capture", id, key) as op:
                 op.result["template"] = t.id
+                self._phase(op, "dropping the files that memory keeps")
+                guest.slim()
                 self._phase(op, "proving the baseline")
                 if (health := guest.health()).checksum != t.expected:
                     raise NotBaseline(f"the source changed since it was prepared: {health.observed}")

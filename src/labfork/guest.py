@@ -52,6 +52,9 @@ class Guest(Protocol):
     def addons(self) -> dict[str, list[str]]:
         """Install the manifest's add-ons and wait for their expected states. Answers the states that hold, by add-on."""
         ...
+    def slim(self) -> None:
+        """Before the last proof and `hold`: let go of memory that a copy does not need."""
+        ...
     def hold(self) -> None:
         """Quiesce: no writer runs and everything is flushed. Ends with `release`."""
         ...

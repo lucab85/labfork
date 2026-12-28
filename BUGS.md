@@ -306,3 +306,14 @@ Raw evidence: `docs/evidence/virtax-report/`.
   paused for 40 s answered after 42.1 s.
 - **Status:** fixed: another lab has 8 s to answer, by the host's clock, and is then "not tested". The new lab's own probes, the ones
   that count, are waited for as before.
+
+## B40: a template carried a gigabyte that no lab used
+- **Seen (2026-12-28, Virtax 0.1.24):** the first copy of a one-node K3s template took 2,245 to 2,299 MiB of the host, though its programs use 420.
+- **Cause:** ours. The point holds the machine's whole memory, and 1,460 of its 1,970 MiB were files that the kernel had kept after the
+  installation. A copy shares them, but the host must hold them.
+- **Proof:** five copies one after another, `docs/evidence/boxd-x86/slim-template.txt`: 1,265 MiB for the first instead of 2,245, about 300
+  for each further one in both, ready in 3.9 to 4.3 s instead of 4.2 to 7.6, 69 CPU seconds for all instead of 81 to 87.
+- **What did not work:** to drop the files after the freeze gave the same gigabyte back, but then each copy read the programs again for
+  itself: 90 MiB and 1.5 s more for each lab. To wait only 5 s gave 430 MiB back: the guest kernel reports free memory in parts, every 2 s.
+- **Status:** fixed: the files are dropped before the last proof of the baseline, so what the proof reads is there for all labs, and the
+  capture begins 20 s after the drop at the earliest. Templates must be made again to gain from it.
