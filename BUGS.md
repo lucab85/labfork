@@ -21,6 +21,7 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 
 | B23 | Virtax 0.1.21, `efi` machines | A machine started from a point has its network card twice, and loses about half of its new connections | Fixed in 0.1.22: seen with 0.1.21, gone with 0.1.22, same probe |
 | B24 | Virtax 0.1.21 and 0.1.22, storage | The cleaner of a disk's log fails for ever on some segments, so a busy disk keeps far more of the pool than its data | **Open.** Reported as [virtax #2407](https://github.com/boxd-sh/virtax/issues/2407), confirmed there, fix announced for 0.1.23 |
+| B42 | Virtax 0.1.25, storage | A pool on a sparse file keeps on the disk all that it has ever held | **Open.** Reported as [virtax #2814](https://github.com/boxd-sh/virtax/issues/2814) |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
@@ -331,3 +332,11 @@ Raw evidence: `docs/evidence/virtax-report/`.
 - **Not explained:** one run lost its two requests to a timeout of 5 s, not to a refusal.
 - **Status:** fixed: the entries without an answer are deleted before the capture. A fresh copy then had none, none of 32,446 connections was
   refused, and the exercise passed in eight of eight fresh copies, with no timeout either. Templates must be made again to gain from it.
+
+## B42: a pool on a sparse file never gets smaller
+- **Seen (2026-12-28, Virtax 0.1.25):** 68.1 GiB in use in a pool whose file takes 122.2 GiB of the disk; on a second host 31.4 and 38.2 GiB.
+- **Cause:** Virtax's, read in its source and not traced: a segment given back is let go of below only when the pool is a bucket.
+- **Workaround:** build the pool again on an empty disk. **Status:** open, https://github.com/boxd-sh/virtax/issues/2814
+
+Two requests came from work that LabFork does itself today: to leave the guest's clean page cache out of a point (B40,
+https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's waits (https://github.com/boxd-sh/virtax/issues/2816).
