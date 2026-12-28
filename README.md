@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 ## Run the demo
-Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.24 cluster (the SDK is pinned to it) on a KVM host, and about 9 GiB of free worker memory
+Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.25 cluster (the SDK is pinned to it) on a KVM host, and about 9 GiB of free worker memory
 (two labs of 3 GiB, and a third beside them during the reset).
 
 ```bash
