@@ -289,6 +289,8 @@ def differences(new: Manifest, base: Manifest) -> list[str]:
             if not b.memory_mib <= n.memory_mib <= (b.memory_most_mib or b.memory_mib):
                 most = b.memory_most_mib or b.memory_mib
                 wrong.append(f"{n.name} wants {n.memory_mib} MiB, and a copy can have {b.memory_mib} to {most}")
+            if (n.memory_most_mib or 0) > (b.memory_most_mib or b.memory_mib) or (n.cpus_most or 0) > (b.cpus_most or b.cpus):
+                wrong.append(f"{n.name} wants to grow further than a copy can")
             if (n.disk_gib or 0) > (b.disk_gib or 0):
                 wrong.append(f"{n.name} wants a larger disk")
     if missing := {a.name for a in base.addons} - {a.name for a in new.addons}:

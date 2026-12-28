@@ -364,7 +364,10 @@ class Service:
                 except Exception:
                     op.result["diagnosis"] = guest.diagnose()
                     raise
-            return self.template_from_lab(lab, manifest.name, manifest, fixture)
+            # how far a copy can grow is the first machine's, whatever the file leaves out: a template made of this one asks it
+            nodes = tuple(n.model_copy(update={"memory_most_mib": b.memory_most_mib or b.memory_mib, "cpus_most": b.cpus_most or b.cpus})
+                          for n, b in zip(manifest.nodes, before.nodes, strict=True))
+            return self.template_from_lab(lab, manifest.name, manifest.model_copy(update={"nodes": nodes}), fixture)
         finally:
             if (left := self.journal.lab(lab)) and left.exists:
                 self.lab_destroy(lab)
