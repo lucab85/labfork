@@ -346,3 +346,24 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
 - **Seen (2026-12-28, Virtax 0.1.25, 1 vCPU, 4 GiB):** Virtax counted 1,260 MiB free, the kernel 460. It stayed so until the machine ended.
 - **Cause:** Virtax's, read in its source: the figure is recorded again only when it moves by more than 1 GiB. LabFork's check for room reads it.
 - **Workaround:** on the host itself read `/proc/meminfo`, as for B28. **Status:** open, https://github.com/boxd-sh/virtax/issues/2823
+
+## B44: a smaller size is recorded for a machine that did not get smaller
+- **Seen (2026-12-28, Virtax 0.1.25):** a machine made without `most` was asked to go from 1,280 to 256 MiB. Its record said 256, the worker's
+  `memory_given` went down by 1,024 MiB, and the guest still had 1,213 MiB after 87 s. With `most` given, the record stayed at 1,280.
+- **Effect:** a host can count memory as free that a guest still holds. LabFork never shrinks a running machine.
+- **Status:** open, https://github.com/boxd-sh/virtax/issues/2869
+
+## B45: a copy of a point cannot grow beyond what its source machine could
+- **Seen (2026-12-28, Virtax 0.1.25):** `machine.resize` of a copy answered "more than the machine can be grown to". The limit (`most`) is set
+  when the first machine is made, defaults to its size, and cannot be given with `FromPoint` or raised later.
+- **Workaround:** the manifest fields `memory_most_mib` and `cpus_most` set the limit on the first machine; a template with `based_on` keeps
+  them. A base made without them must be made again. **Status:** open, https://github.com/boxd-sh/virtax/issues/2870
+
+## B46: an exercise that removes cluster DNS cannot have a ready template
+- **Seen (2026-12-28):** `labfork exercise ready dns` fails: the health check of a template needs DNS, which the fault takes away.
+- **Workaround:** the fault is applied when the lab opens (17.6 s). **Status:** open, https://github.com/lucab85/labfork/issues/20
+
+## B47: three agents with half the memory never became Ready
+- **Seen (2026-12-28, Virtax 0.1.25, 4 vCPUs):** a kubeadm template with 2,048 MiB for the server and 1,024 MiB for each agent waited 900 s
+  for the agents and failed. With 3,072 and 1,536 MiB it was ready in 372 s.
+- **Cause:** not traced. **Status:** the larger size is the smallest proved one.
