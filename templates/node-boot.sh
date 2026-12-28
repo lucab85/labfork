@@ -9,6 +9,9 @@
 # While /run/labfork/hold exists K3s is frozen, which is how a capture is quiesced: with its server frozen, nothing writes.
 set -eu
 . /etc/labfork/node.env            # NAME ROLE ADDRESS SERVER PEERS("name=address …") K3S_TOKEN SERVERS NETPOL
+# Go's garbage collector, twice as often as by default. What a lab writes is its own; the rest it shares with all copies. K3s writes its heap
+# over and over, so a smaller heap is less memory for each lab: 289 MiB after 5 minutes, not 378, for no more CPU (BUGS.md, B37).
+export GOGC="${GOGC:-50}"
 export K3S_TOKEN
 mountpoint -q /sys/fs/cgroup || mount -t cgroup2 none /sys/fs/cgroup
 mkdir -p /run/labfork

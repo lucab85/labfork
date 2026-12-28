@@ -287,6 +287,9 @@ Raw evidence: `docs/evidence/virtax-report/`.
   template, 5 each: 6.5 CPU seconds a copy instead of 11.6, the same 4.1 s until it is ready, and 12.8 % instead of 16.8 % at rest.
   `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %).
   Leaving out leader election and the cloud controller of K3s changed nothing measurable.
+  Memory: with `GOGC=50` for K3s a copy had written 289 MiB after 5 minutes, not 378 (3 copies each, side by side; 300, 300, 268 against
+  430, 401, 302). `GOGC=25` gave 268 and `GOGC=300` more than the default. KSM cannot help: a machine's memory is a shared mapping of
+  `/dev/virtax-memory`, and KSM merges only anonymous pages.
 
 ## B38: with `put_away` and a small `keep` no copy started
 - **Seen (2026-12-27, Virtax 0.1.23 and 0.1.24):** on a host of 4 GiB with `keep = "1GiB"` every copy of a 2 GiB machine waited until its
