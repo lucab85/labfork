@@ -73,13 +73,14 @@ class VirtaxProvider:
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
         command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
-        memory_most_mib: int | None = None,
+        memory_most_mib: int | None = None, cpus_most: int | None = None,
     ) -> Machine:
         boot = self.client.disk.get(disk)
         made = self._placed(lambda: self.client.machine.create(
             virtax.FromOci(disk=boot.id, says=boot.says),
             name=name, cpus=cpus, memory=memory_mib * virtax.MiB, command=list(command),
-            most=virtax.MostGiven(memory=memory_most_mib * virtax.MiB) if memory_most_mib else None,
+            most=virtax.MostGiven(cpus=cpus_most, memory=memory_most_mib * virtax.MiB if memory_most_mib else None)
+            if memory_most_mib or cpus_most else None,
             devices=[virtax.NetDevice(name=NET, network=network, egress=egress, names=tuple(dns))], labels=dict(labels),
         ))
         return self._running(str(made.id), deadline)  # type: ignore[union-attr]
@@ -142,8 +143,8 @@ class VirtaxProvider:
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.client.machine.egress(machine, NET, allowed)
 
-    def grow_memory(self, machine: str, memory_mib: int) -> None:
-        self.client.machine.resize(machine, memory=memory_mib * virtax.MiB)
+    def grow(self, machine: str, memory_mib: int | None = None, cpus: int | None = None) -> None:
+        self.client.machine.resize(machine, cpus=cpus, memory=memory_mib * virtax.MiB if memory_mib else None)
 
     def pause(self, machine: str, deadline: float) -> None:
         self.client.machine.pause(machine)

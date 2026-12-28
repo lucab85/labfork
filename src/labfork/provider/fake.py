@@ -31,7 +31,7 @@ class FakeProvider:
         self.computers: dict[str, Computer] = {}
         self.contents: dict[str, dict[str, Any]] = {}
         self.fail_on: set[str] = set()
-        self.grown: dict[str, int] = {}
+        self.grown: dict[str, tuple[int | None, int | None]] = {}
         """`create <kind>`, `create <kind> <part of the name>` or `remove <id>`: fails every time."""
         self.unanswered: Counter[str] = Counter()
         """Kind to how many creations are done but not answered."""
@@ -80,7 +80,7 @@ class FakeProvider:
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
         command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
-        memory_most_mib: int | None = None,
+        memory_most_mib: int | None = None, cpus_most: int | None = None,
     ) -> Machine:
         id = self._make("machine", name, labels)
         machine = Machine(id, name, "running", f"10.64.0.{self._count}", {"boot": disk})
@@ -117,8 +117,8 @@ class FakeProvider:
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.computers[machine].egress = allowed
 
-    def grow_memory(self, machine: str, memory_mib: int) -> None:
-        self.grown[machine] = memory_mib
+    def grow(self, machine: str, memory_mib: int | None = None, cpus: int | None = None) -> None:
+        self.grown[machine] = (memory_mib, cpus)
 
     def pause(self, machine: str, deadline: float) -> None:
         if "pause" in self.fail_on:

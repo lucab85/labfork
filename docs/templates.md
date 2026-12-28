@@ -62,7 +62,7 @@ addons: [shop, traffic]
 ```
 
 - The points hold only what changed in the copy. Labs of both templates share the rest on the host, as labs of one template do.
-- A copy can be given more memory only up to the `memory_most_mib` of the template it is made of, and Virtax cannot raise that later
+- A copy can be given more memory or processors only up to the `memory_most_mib` and `cpus_most` of the template it is made of, and Virtax cannot raise them later
   (boxd-sh/virtax#2870). So the first template says how far the others may grow. Linux sees new memory within seconds; the
   kubelet reads it only as it starts, so K3s is started again once on every node, in the copy that becomes the template.
 - Image, K3s version, nodes and processors must be the same, and the new file must name every package and add-on of the other.

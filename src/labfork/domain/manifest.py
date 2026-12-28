@@ -51,6 +51,8 @@ class Node(Strict):
     role: Literal["server", "agent"]
     cpus: int = Field(ge=1, le=8)
     memory_mib: int = Field(ge=512, le=16384, multiple_of=128)
+    cpus_most: int | None = Field(default=None, ge=1, le=8)
+    """The most processors this node's machine can be given while it runs. Left out: `cpus`."""
     memory_most_mib: int | None = Field(default=None, ge=512, le=16384, multiple_of=128)
     """The most this node's machine can be given while it runs. A copy can never have more than its template's machine
     could: a template that others are made from by growing a copy must say so here. Left out: `memory_mib`."""
@@ -61,6 +63,8 @@ class Node(Strict):
     def most_is_not_less(self) -> Node:
         if self.memory_most_mib is not None and self.memory_most_mib < self.memory_mib:
             raise ValueError("memory_most_mib must not be less than memory_mib")
+        if self.cpus_most is not None and self.cpus_most < self.cpus:
+            raise ValueError("cpus_most must not be less than cpus")
         return self
 
 
@@ -170,7 +174,8 @@ class Manifest(Strict):
     based_on: Name | None = None
     """In a file: the template that this one is made of. A copy of it is given this manifest's memory, packages, K3s options and
     add-ons, and is captured: the points hold only what that changed, and its labs share the rest with the labs of the other one.
-    Image, K3s version and nodes must be the same, and no node may have more memory than the other's `memory_most_mib`."""
+    Image, K3s version and nodes must be the same, and no node may have more memory or processors than the other's
+    `memory_most_mib` and `cpus_most`."""
     made_from: str = ""
     """The template of the lab that this one was captured from (`Service.template_from_lab`). Never in a file."""
     workload: Workload
@@ -275,10 +280,12 @@ def differences(new: Manifest, base: Manifest) -> list[str]:
         wrong.append("another image")
     if new.distribution != base.distribution or new.k3s is None or base.k3s is None or new.k3s.version != base.k3s.version:
         wrong.append("another distribution or version of Kubernetes")
-    if [(n.name, n.role, n.cpus) for n in new.nodes] != [(n.name, n.role, n.cpus) for n in base.nodes]:
-        wrong.append("other nodes or processors")
+    if [(n.name, n.role) for n in new.nodes] != [(n.name, n.role) for n in base.nodes]:
+        wrong.append("other nodes")
     else:
         for n, b in zip(new.nodes, base.nodes, strict=True):
+            if not b.cpus <= n.cpus <= (b.cpus_most or b.cpus):
+                wrong.append(f"{n.name} wants {n.cpus} processors, and a copy can have {b.cpus} to {b.cpus_most or b.cpus}")
             if not b.memory_mib <= n.memory_mib <= (b.memory_most_mib or b.memory_mib):
                 most = b.memory_most_mib or b.memory_mib
                 wrong.append(f"{n.name} wants {n.memory_mib} MiB, and a copy can have {b.memory_mib} to {most}")

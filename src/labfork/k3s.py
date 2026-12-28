@@ -153,9 +153,10 @@ class K3sGuest:
             raise ProviderError("only a K3s template can be made from another")
         if more := sorted(set(self.manifest.bootstrap.packages) - set(base.bootstrap.packages)):
             self.each(lambda node: self.sh(node, f"apk add --no-cache {shlex.join(more)} >/dev/null", 300))
-        was = {n.name: n.memory_mib for n in base.nodes}
-        grown = {n.name: n.memory_mib for n in self.manifest.nodes if n.memory_mib != was[n.name]}
-        if not grown and self.manifest.k3s.network_policy == base.k3s.network_policy:
+        was = {n.name: n for n in base.nodes}
+        grown = {n.name: n.memory_mib for n in self.manifest.nodes if n.memory_mib != was[n.name].memory_mib}
+        cpus = any(n.cpus != was[n.name].cpus for n in self.manifest.nodes)
+        if not grown and not cpus and self.manifest.k3s.network_policy == base.k3s.network_policy:
             return
         netpol = int(self.manifest.k3s.network_policy)
         self.each(lambda node: self.sh(

@@ -345,10 +345,12 @@ class Service:
                 op.result |= {"lab": lab, "based_on": base.id}
                 try:
                     self._phase(op, "giving the copy its memory, packages and options")
-                    was = {n.name: n.memory_mib for n in before.nodes}
+                    was = {n.name: n for n in before.nodes}
                     for node in manifest.nodes:
-                        if node.memory_mib > was[node.name]:
-                            self.p.grow_memory(made.nodes[node.name].machine, node.memory_mib)
+                        more_memory, more_cpus = node.memory_mib > was[node.name].memory_mib, node.cpus > was[node.name].cpus
+                        if more_memory or more_cpus:
+                            self.p.grow(made.nodes[node.name].machine, node.memory_mib if more_memory else None,
+                                        node.cpus if more_cpus else None)
                     for ref in made.nodes.values():
                         self.p.set_egress(ref.machine, True)
                     guest.adopt(before)
@@ -388,7 +390,7 @@ class Service:
                 mirrored(manifest.image), t.architecture, name, labels, 600 * self.slow, shape[node].disk_gib))
             return self._make(op, owner, SOURCE, "machine", node, lambda name, labels: self.p.create_machine(
                 name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,),
-                memory_most_mib=shape[node].memory_most_mib),
+                memory_most_mib=shape[node].memory_most_mib, cpus_most=shape[node].cpus_most),
                 lambda m: m.id)
 
         machines = self._each(shape, one)

@@ -707,8 +707,10 @@ def test_a_template_based_on_another_is_a_copy_with_more_memory(tmp_path):
     w.s.template_capture("k3s-two-node")
     made = w.s.template_create(based_on(tmp_path, server={"memory_mib": raw["nodes"][0]["memory_mib"] + 1024}), "arm64")
     assert made.state == "ready" and made.manifest["made_from"] == "k3s-two-node-v1" and set(made.points) == {"server", "agent"}
-    assert list(w.p.grown.values()) == [raw["nodes"][0]["memory_mib"] + 1024]  # only the server grew
+    assert list(w.p.grown.values()) == [(raw["nodes"][0]["memory_mib"] + 1024, None)]  # only the server grew, and only its memory
     assert w.s.journal.lab("based-on").state == "deleted"  # the copy it was made of is gone
     assert w.s.lab_fork("anna", "k3s-larger").state == "ready"
+    with pytest.raises(Refused, match="server wants 3 processors"):
+        w.s.template_create(based_on(tmp_path, server={"cpus": 3}), "arm64")
     with pytest.raises(Refused, match="agent wants"):  # the agent was not made to grow
         w.s.template_create(based_on(tmp_path, agent={"memory_mib": raw["nodes"][1]["memory_mib"] + 1024}), "arm64")
