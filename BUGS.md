@@ -296,3 +296,13 @@ Raw evidence: `docs/evidence/virtax-report/`.
   deadline, without an error.
 - **Cause:** Virtax: the memory of a point must fit under `keep`. Reported and confirmed: https://github.com/boxd-sh/virtax/issues/2512
 - **Status:** worked around: `keep` is larger than the largest machine of any template.
+
+## B39: a new lab waited for as long as another one slept
+- **Seen (2026-12-28, 4 vCPU, Virtax 0.1.24):** the host was nearly idle and a copy took 62.8 s instead of 4. In classes of 20 some copies took
+  57 to 128 s. First blamed on the host's neighbours, whose CPU steal was high at that moment.
+- **Cause:** ours. To prove the isolation a new lab asks others to try to reach it, chosen among those that run. If one of them is paused
+  while it is asked, its command stands still with it. The command's own timeout does not help: Virtax counts it inside, and the machine stands
+  still. The copy was finished 0.1 s after the other lab was resumed. Reproduced alone: `inside.exec` with a timeout of 5 s on a machine
+  paused for 40 s answered after 42.1 s.
+- **Status:** fixed: another lab has 8 s to answer, by the host's clock, and is then "not tested". The new lab's own probes, the ones
+  that count, are waited for as before.
