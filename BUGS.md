@@ -21,6 +21,7 @@ only by a real run, never by a mock. "Reported" means the owner approved and sen
 
 | B23 | Virtax 0.1.21, `efi` machines | A machine started from a point has its network card twice, and loses about half of its new connections | Fixed in 0.1.22: seen with 0.1.21, gone with 0.1.22, same probe |
 | B24 | Virtax 0.1.21 and 0.1.22, storage | The cleaner of a disk's log fails for ever on some segments, so a busy disk keeps far more of the pool than its data | **Open.** Reported as [virtax #2407](https://github.com/boxd-sh/virtax/issues/2407), confirmed there, fix announced for 0.1.23 |
+| B42 | Virtax 0.1.25, storage | A pool on a sparse file keeps on the disk all that it has ever held | **Open.** Reported as [virtax #2814](https://github.com/boxd-sh/virtax/issues/2814) |
 
 Raw evidence: `docs/evidence/virtax-report/`.
 
@@ -285,7 +286,8 @@ Raw evidence: `docs/evidence/virtax-report/`.
   0.2 ms after each time a virtual CPU goes to sleep (`halt_poll_ns`).
 - **Status:** the loop looks every 2 s when nothing is held, without a new process. One virtual CPU instead of 2, copies of one one-node
   template, 5 each: 6.5 CPU seconds a copy instead of 11.6, the same 4.1 s until it is ready, and 12.8 % instead of 16.8 % at rest.
-  `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %).
+  `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %). Measured again on
+  28 December on 1 vCPU, 24 pairs: 1.4 points less with an error of 1.3, less in 13 of 24. So no effect is proved.
   Leaving out leader election and the cloud controller of K3s changed nothing measurable.
   Memory: with `GOGC=50` for K3s a copy had written 289 MiB after 5 minutes, not 378 (3 copies each, side by side; 300, 300, 268 against
   430, 401, 302). `GOGC=25` gave 268 and `GOGC=300` more than the default. KSM cannot help: a machine's memory is a shared mapping of
@@ -317,3 +319,30 @@ Raw evidence: `docs/evidence/virtax-report/`.
   itself: 90 MiB and 1.5 s more for each lab. To wait only 5 s gave 430 MiB back: the guest kernel reports free memory in parts, every 2 s.
 - **Status:** fixed: the files are dropped before the last proof of the baseline, so what the proof reads is there for all labs, and the
   capture begins 20 s after the drop at the earliest. Templates must be made again to gain from it.
+
+## B41: a young copy refused some connections to a Service that was up
+- **Seen (2026-12-28, 1 vCPU, Virtax 0.1.24 and 0.1.25):** an exercise that restarts a Deployment under load and allows no lost request failed in
+  two of three runs, with 2 of about 950 requests refused or without an answer. In fresh copies 3 to 5 of 16,300 connections to a NodePort were
+  refused; in a copy that was six minutes old none of 36,847.
+- **Cause:** ours, not Virtax's. While a template is made, a check asks the NodePort once a second until it answers. Before the Service has an
+  endpoint, kube-proxy rejects the connection, and Linux keeps an entry for it, without NAT, for 120 s (`SYN_SENT [UNREPLIED]`). The capture came
+  sooner and took the entries along. In a copy, a connection from the same source port met the old entry, was not sent on to the pod, and
+  the node itself refused it. A slow host has more of these entries: five on 1 vCPU, one on 4 vCPUs.
+- **Proof:** `docs/evidence/boxd-x86/inherited-connections.txt`: from the five inherited ports all connections were refused, from three others none;
+  after the entries were deleted, all five worked. A packet capture showed both lost connections of one run on two of the five ports.
+- **Not explained:** one run lost its two requests to a timeout of 5 s, not to a refusal.
+- **Status:** fixed: the entries without an answer are deleted before the capture. A fresh copy then had none, none of 32,446 connections was
+  refused, and the exercise passed in eight of eight fresh copies, with no timeout either. Templates must be made again to gain from it.
+
+## B42: a pool on a sparse file never gets smaller
+- **Seen (2026-12-28, Virtax 0.1.25):** 68.1 GiB in use in a pool whose file takes 122.2 GiB of the disk; on a second host 31.4 and 38.2 GiB.
+- **Cause:** Virtax's, read in its source and not traced: a segment given back is let go of below only when the pool is a bucket.
+- **Workaround:** build the pool again on an empty disk. **Status:** open, https://github.com/boxd-sh/virtax/issues/2814
+
+Two requests came from work that LabFork does itself today: to leave the guest's clean page cache out of a point (B40,
+https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's waits (https://github.com/boxd-sh/virtax/issues/2816).
+
+## B43: Virtax's figure for memory in use can be off by 1 GiB
+- **Seen (2026-12-28, Virtax 0.1.25, 1 vCPU, 4 GiB):** Virtax counted 1,260 MiB free, the kernel 460. It stayed so until the machine ended.
+- **Cause:** Virtax's, read in its source: the figure is recorded again only when it moves by more than 1 GiB. LabFork's check for room reads it.
+- **Workaround:** on the host itself read `/proc/meminfo`, as for B28. **Status:** open, https://github.com/boxd-sh/virtax/issues/2823

@@ -117,5 +117,8 @@ def test_before_a_capture_memory_is_dropped_and_the_kernel_has_time_to_give_it_b
     clock[0] += 5  # the proof of the baseline
     g.hold()
     assert clock[0] == 120.0  # 20 s after the drop, not 20 s more
+    # connections without an answer are forgotten before K3s stops, or every copy refuses their source ports (B41)
+    assert all(script.index("--state SYN_SENT") < script.index("touch /run/labfork/hold")
+               for _, script in said if "touch /run/labfork/hold" in script)
     held = [i for i, (_, script) in enumerate(said) if "/run/labfork/hold" in script]
     assert "get pods" in said[held[0] - 1][1]  # while Kubernetes still runs
