@@ -103,6 +103,7 @@ One format says that an add-on is ready and that an exercise is solved:
   equals: "1"            # or  matches: REGEX   or  at_least: NUMBER
   within_seconds: 600    # the state may take this long to come about
   takes_seconds: 30      # one question may take this long to answer
+  alone: true            # asked after the others, by itself: it changes what they read
 ```
 
 `sh:` instead of `kubectl:` runs a shell script on `node` (default `server`). A command that fails is never the right

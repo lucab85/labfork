@@ -105,6 +105,8 @@ class Check(Strict):
     """The state may take this long to come about."""
     takes_seconds: int = Field(default=30, ge=1, le=600)
     """One question may take this long to answer: a check that sends load for half a minute, for example."""
+    alone: bool = False
+    """Asked after the others, by itself: for a check that changes what the others read (it stops a container, sends load)."""
 
     @model_validator(mode="after")
     def one_question_one_answer(self) -> Check:

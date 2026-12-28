@@ -95,3 +95,16 @@ solution: kubectl delete -f fault.yaml
     assert exercises.check(guest, e, patience=False)["solved"] is False
     exercises.solve(guest, e)
     assert exercises.check(guest, e)["solved"] is True
+
+
+def test_a_check_that_is_alone_is_asked_after_the_others_and_the_order_of_verdicts_stays():
+    asked = []
+
+    def one(node, command, limit):
+        asked.append(command[-1])
+        return ExecResult(0, "yes", "")
+
+    found = checks.evaluate_all([Check(name="stops fast", sh="stop", equals="yes", alone=True),
+                                 Check(name="is up", sh="up", equals="yes")], one, "kubectl", patience=False)
+    assert asked == ["up", "stop"]
+    assert [v.name for v in found] == ["stops fast", "is up"]
