@@ -178,6 +178,9 @@ class FakeGuest:
         self._disk("server").update(page="baseline", deployment=True, selector=True, dns=True)
         self._disk(self.manifest.workers[0])["record"] = "record-0001"
 
+    def slim(self) -> None:
+        pass
+
     def hold(self) -> None:
         for node in self.machines:
             self._disk(node)["held"] = True

@@ -26,6 +26,8 @@ INNER = "172.31.255."
 """The nodes' addresses as K3s knows them: the same in every lab, on lab0 (templates/node-boot.sh)."""
 PROXY = "127.0.0.1:8001"
 """Where templates/node-boot.sh keeps the API within reach of `wget` on the server."""
+GIVES_BACK = 20.0
+"""Seconds until a guest kernel has reported its free memory to the host: a part of it every 2 s. Measured: 1.1 GiB in 15 s."""
 RECORD = "record-0001"
 """The persistent data sentinel: a file on the agent's own disk, outside Kubernetes."""
 
@@ -37,6 +39,7 @@ class K3sGuest:
 
     def __init__(self, provider: Provider, manifest: Manifest, architecture: str, machines: Machines, slow: float = 1) -> None:
         self.p, self.manifest, self.architecture, self.machines, self.slow = provider, manifest, architecture, machines, slow
+        self.slimmed: float | None = None
 
     @property
     def inner(self) -> dict[str, str]:
@@ -182,8 +185,19 @@ class K3sGuest:
 
     # -- capture --------------------------------------------------------------
 
+    def slim(self) -> None:
+        """Drop what the nodes keep of their disks in memory. The host holds a template's memory for its labs, and more than half of
+        it was files that only the installation had read. The proof of the baseline comes next: what it reads again is there for all labs.
+        """
+        self.each(lambda node: self.sh(node, "sync; echo 3 >/proc/sys/vm/drop_caches; echo 1 >/proc/sys/vm/compact_memory; true"))
+        self.slimmed = time.monotonic()
+
     def hold(self) -> None:
         """Freeze K3s on every node and flush: with its server frozen, nothing writes. The server goes last."""
+        if self.slimmed is not None:
+            # a learner's first command, so that its program is among what all labs share
+            self.sh("server", f"{self.kubectl_command} get pods -A >/dev/null")
+            time.sleep(max(0.0, self.slimmed + GIVES_BACK - time.monotonic()))
         self.eventually("the check pods are gone", 60, self._no_checks)
         servers = self.manifest.servers  # agents first, then the servers, the first server last
         for node in sorted(self.machines, key=lambda n: (n in servers, n == "server")):
