@@ -276,3 +276,33 @@ Raw evidence: `docs/evidence/virtax-report/`.
   second, 66 of 94 virtual CPUs waiting) while 8.5 GiB of the host were free. And with less than 20 GiB free on the host's own disk,
   Virtax lets the machines' disks wait.
 - **Status:** an option: `LABFORK_COPY_READY_SECONDS=60`. The default is still the template's time.
+
+## B37: a lab at rest was not at rest
+- **Seen (2026-12-27, 4 vCPU, 16 GiB, Virtax 0.1.24):** a one-node lab that nobody uses costs the host 17 % of a CPU. Fifteen of them take
+  2.5 of its 4 CPUs.
+- **Cause:** wake-ups, not work: about 2,700 context switches a second, and each is an exit to the host. Three things add to it. The nodes had
+  2 virtual CPUs where 1 is enough. `node-boot.sh` looked at its state twice a second and started a process each time. And KVM spins up to
+  0.2 ms after each time a virtual CPU goes to sleep (`halt_poll_ns`).
+- **Status:** the loop looks every 2 s when nothing is held, without a new process. One virtual CPU instead of 2, copies of one one-node
+  template, 5 each: 6.5 CPU seconds a copy instead of 11.6, the same 4.1 s until it is ready, and 12.8 % instead of 16.8 % at rest.
+  `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %).
+  Leaving out leader election and the cloud controller of K3s changed nothing measurable.
+  Memory: with `GOGC=50` for K3s a copy had written 289 MiB after 5 minutes, not 378 (3 copies each, side by side; 300, 300, 268 against
+  430, 401, 302). `GOGC=25` gave 268 and `GOGC=300` more than the default. KSM cannot help: a machine's memory is a shared mapping of
+  `/dev/virtax-memory`, and KSM merges only anonymous pages.
+
+## B38: with `put_away` and a small `keep` no copy started
+- **Seen (2026-12-27, Virtax 0.1.23 and 0.1.24):** on a host of 4 GiB with `keep = "1GiB"` every copy of a 2 GiB machine waited until its
+  deadline, without an error.
+- **Cause:** Virtax: the memory of a point must fit under `keep`. Reported and confirmed: https://github.com/boxd-sh/virtax/issues/2512
+- **Status:** worked around: `keep` is larger than the largest machine of any template.
+
+## B39: a new lab waited for as long as another one slept
+- **Seen (2026-12-28, 4 vCPU, Virtax 0.1.24):** the host was nearly idle and a copy took 62.8 s instead of 4. In classes of 20 some copies took
+  57 to 128 s. First blamed on the host's neighbours, whose CPU steal was high at that moment.
+- **Cause:** ours. To prove the isolation a new lab asks others to try to reach it, chosen among those that run. If one of them is paused
+  while it is asked, its command stands still with it. The command's own timeout does not help: Virtax counts it inside, and the machine stands
+  still. The copy was finished 0.1 s after the other lab was resumed. Reproduced alone: `inside.exec` with a timeout of 5 s on a machine
+  paused for 40 s answered after 42.1 s.
+- **Status:** fixed: another lab has 8 s to answer, by the host's clock, and is then "not tested". The new lab's own probes, the ones
+  that count, are waited for as before.

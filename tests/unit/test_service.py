@@ -1,6 +1,8 @@
 """The orchestrator against the in-memory provider. T-numbers are those of docs/test-matrix.md."""
 
 import json
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
@@ -426,6 +428,27 @@ def test_a_neighbour_whose_machine_is_down_does_not_block_a_reset(ready, monkeyp
     assert ready.s.lab_reset("a").generation == 2
     seen = json.loads(max((ready.folder / "reports").glob("*lab-reset-a*")).read_text())["result"]["isolation"]
     assert seen["from lab b, this API"].startswith("not tested") and seen["lab b's API"] == "denied"
+
+
+def test_a_neighbour_that_is_paused_while_it_is_asked_does_not_hold_up_a_new_lab(ready, monkeypatch):
+    """Its command stands still with it, timeout and all: a new lab once waited 60 s for another one to wake (B39)."""
+    ready.s.lab_fork("b", "k3s-two-node")
+    asleep, reach = threading.Event(), FakeGuest.reach
+    theirs = {r.machine for r in ready.s.journal.lab("b").nodes.values()}
+
+    def frozen(self, node, host, port):
+        if self.machines[node].id in theirs:
+            asleep.wait(30)
+        return reach(self, node, host, port)
+
+    monkeypatch.setattr(FakeGuest, "reach", frozen)
+    monkeypatch.setattr("labfork.orchestrator.service.NEIGHBOUR_SECONDS", 0.2)
+    began = time.monotonic()
+    ready.s.lab_fork("a", "k3s-two-node")
+    took = time.monotonic() - began
+    asleep.set()
+    seen = json.loads(max((ready.folder / "reports").glob("*lab-fork-a*")).read_text())["result"]["isolation"]
+    assert took < 10 and seen["from lab b, this API"].startswith("not tested: no answer")
 
 
 def test_verify_passes_over_failed_records_and_sleeping_labs(ready, fault):

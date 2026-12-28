@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import random
 import re
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -35,6 +36,8 @@ SOURCE, POINTS, WARM = 0, 1, 2
 """A template's generations of resources: its source machines, its points, and the paused machines that keep it in memory."""
 NAME = re.compile(r"[a-z]([a-z0-9-]{0,18}[a-z0-9])?")
 OUTSIDE = (("cloud metadata", "169.254.169.254", 80), ("the internet", "1.1.1.1", 443))
+NEIGHBOUR_SECONDS = 8.0
+"""How long another lab may take to say whether it reaches a new one. A closed path is 3 of them."""
 
 
 Way = tuple[str, Guest, str, str, int]
@@ -794,14 +797,28 @@ class Service:
         for way in denied:
             groups.setdefault((id(way[1]), way[2]), []).append(way)
 
-        def probe(ways: list[Way]) -> list[str]:
+        def answers_of(ways: list[Way]) -> list[str]:
             _, who, node, _, _ = ways[0]
-            try:
-                return ["REACHED" if open_ else "denied" for open_ in who.reach_many(node, [(host, port) for *_, host, port in ways])]
-            except ProviderError as error:
-                if who is guest:
-                    raise
-                return [f"not tested: {error}"] * len(ways)  # another lab's machine is down; that must not stop this one
+            return ["REACHED" if open_ else "denied" for open_ in who.reach_many(node, [(host, port) for *_, host, port in ways])]
+
+        def probe(ways: list[Way]) -> list[str]:
+            who = ways[0][1]
+            if who is guest:
+                return answers_of(ways)
+            # Another lab may be paused while it is asked. A command's timeout is counted inside its machine, so it stands still
+            # with it, and this lab waited for as long as the other one slept (BUGS.md, B39). So this host's clock counts here.
+            box: list[list[str]] = []
+
+            def ask() -> None:
+                try:
+                    box.append(answers_of(ways))
+                except Exception as error:  # another lab's machine is down; that must not stop this one
+                    box.append([f"not tested: {error}"] * len(ways))
+
+            asking = threading.Thread(target=ask, daemon=True)
+            asking.start()
+            asking.join(NEIGHBOUR_SECONDS)
+            return box[0] if box else [f"not tested: no answer in {NEIGHBOUR_SECONDS:g} s"] * len(ways)
 
         with ThreadPoolExecutor(min(64, max(1, len(groups)))) as pool:
             for ways, answers in zip(groups.values(), pool.map(probe, groups.values()), strict=True):
