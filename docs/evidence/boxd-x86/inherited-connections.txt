@@ -1,0 +1,41 @@
+Connections that a copy inherits without NAT (BUGS.md, B41). 28 December 2026, boxd, 1 vCPU, 4 GiB, Virtax 0.1.25, template of one K3s node.
+
+1. BEFORE THE FIX. A fresh copy; each connection from a source port chosen by the test.
+inherited, without NAT: 37368 37366 37346 37372 37354
+from those ports: ConnectionRefusedError, 5 of 5
+from other ports (41001 41003 41005): HTTP/1.1 200 OK, 3 of 3
+after `conntrack -D -p tcp --state SYN_SENT`, from the same five ports again: HTTP/1.1 200 OK, 5 of 5
+
+2. BEFORE THE FIX. An earlier copy, connections from ports that the kernel chose, tcpdump on every interface: the two that were refused.
+   4.92 LOST after 0.001 s: ConnectionRefusedError [Errno 111] Connection refused
+   4.97 WIRE 10:11:26.440180 lo    In  IP 172.31.255.1.37346 > 172.31.255.1.30080: Flags [S], seq 2173487420, win 65495, options [mss 65495,sackOK,TS 
+   4.97 WIRE 10:11:26.440189 lo    In  IP 172.31.255.1.30080 > 172.31.255.1.37346: Flags [R.], seq 0, ack 2173487421, win 0, length 0
+  16.55 LOST after 0.000 s: ConnectionRefusedError [Errno 111] Connection refused
+  16.57 WIRE 10:11:38.072638 lo    In  IP 172.31.255.1.37368 > 172.31.255.1.30080: Flags [S], seq 3578799189, win 65495, options [mss 65495,sackOK,TS 
+  16.57 WIRE 10:11:38.072647 lo    In  IP 172.31.255.1.30080 > 172.31.255.1.37368: Flags [R.], seq 0, ack 3578799190, win 0, length 0
+
+3. BEFORE THE FIX. Copies in which an unrelated pod was made and removed all the time, 60 s each; the last: a copy six minutes old, 60 s quiet and 75 s the same.
+churn ok 16207 lost 3 pods ended
+churn ok 16293 lost 5 pods ended
+churn ok 16366 lost 4 pods ended
+quiet ok 16488 lost 0 pods ended
+churn ok 20359 lost 0 pods ended
+
+4. AFTER THE FIX. The template made again, a fresh copy.
+inherited, without NAT: 
+from those ports:
+from other ports:
+port 41001 b'HTTP/1.1 200 OK'
+port 41003 b'HTTP/1.1 200 OK'
+
+5. AFTER THE FIX. The same test as in 3, two fresh copies, and the exercise `graceful` (restart under load) in eight fresh copies.
+churn ok 16284 lost 0
+churn ok 16162 lost 0
+10:23:25 B41 graceful 1 load: 996 requests in 25 s, 0 failed
+10:24:21 B41 graceful 2 load: 996 requests in 25 s, 0 failed
+10:25:16 B41 graceful 3 load: 996 requests in 25 s, 0 failed
+10:26:13 B41 graceful 4 load: 996 requests in 25 s, 0 failed
+10:27:08 B41 graceful 5 load: 997 requests in 25 s, 0 failed
+10:28:05 B41 graceful 6 load: 997 requests in 25 s, 0 failed
+10:29:01 B41 graceful 7 load: 996 requests in 25 s, 0 failed
+10:29:56 B41 graceful 8 load: 997 requests in 25 s, 0 failed

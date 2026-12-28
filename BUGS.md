@@ -317,3 +317,17 @@ Raw evidence: `docs/evidence/virtax-report/`.
   itself: 90 MiB and 1.5 s more for each lab. To wait only 5 s gave 430 MiB back: the guest kernel reports free memory in parts, every 2 s.
 - **Status:** fixed: the files are dropped before the last proof of the baseline, so what the proof reads is there for all labs, and the
   capture begins 20 s after the drop at the earliest. Templates must be made again to gain from it.
+
+## B41: a young copy refused some connections to a Service that was up
+- **Seen (2026-12-28, 1 vCPU, Virtax 0.1.24 and 0.1.25):** an exercise that restarts a Deployment under load and allows no lost request failed in
+  two of three runs, with 2 of about 950 requests refused or without an answer. In fresh copies 3 to 5 of 16,300 connections to a NodePort were
+  refused; in a copy that was six minutes old none of 36,847.
+- **Cause:** ours, not Virtax's. While a template is made, a check asks the NodePort once a second until it answers. Before the Service has an
+  endpoint, kube-proxy rejects the connection, and Linux keeps an entry for it, without NAT, for 120 s (`SYN_SENT [UNREPLIED]`). The capture came
+  sooner and took the entries along. In a copy, a connection from the same source port met the old entry, was not sent on to the pod, and
+  the node itself refused it. A slow host has more of these entries: five on 1 vCPU, one on 4 vCPUs.
+- **Proof:** `docs/evidence/boxd-x86/inherited-connections.txt`: from the five inherited ports all connections were refused, from three others none;
+  after the entries were deleted, all five worked. A packet capture showed both lost connections of one run on two of the five ports.
+- **Not explained:** one run lost its two requests to a timeout of 5 s, not to a refusal.
+- **Status:** fixed: the entries without an answer are deleted before the capture. A fresh copy then had none, none of 32,446 connections was
+  refused, and the exercise passed in eight of eight fresh copies, with no timeout either. Templates must be made again to gain from it.

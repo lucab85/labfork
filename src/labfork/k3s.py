@@ -23,6 +23,10 @@ T = TypeVar("T")
 BOOT_SCRIPT = Path(__file__).parents[2] / "templates/node-boot.sh"
 ASSET = {"arm64": "k3s-arm64", "x86-64": "k3s"}
 INNER = "172.31.255."
+FORGET = ("PATH=$PATH:/var/lib/rancher/k3s/data/current/bin:/usr/sbin; "
+          "if command -v conntrack >/dev/null; then conntrack -D -p tcp --state SYN_SENT >/dev/null 2>&1; fi; true")
+"""Forget the connections that got no answer. A check that asked a Service before it had an endpoint leaves an entry without NAT for 120 s,
+and in a capture its time stands still: every copy then refused the connections that came from the same source ports (BUGS.md, B41)."""
 """The nodes' addresses as K3s knows them: the same in every lab, on lab0 (templates/node-boot.sh)."""
 PROXY = "127.0.0.1:8001"
 """Where templates/node-boot.sh keeps the API within reach of `wget` on the server."""
@@ -201,7 +205,7 @@ class K3sGuest:
         self.eventually("the check pods are gone", 60, self._no_checks)
         servers = self.manifest.servers  # agents first, then the servers, the first server last
         for node in sorted(self.machines, key=lambda n: (n in servers, n == "server")):
-            self.sh(node, "rm -f /run/labfork/held; touch /run/labfork/hold")
+            self.sh(node, f"{FORGET}; rm -f /run/labfork/held; touch /run/labfork/hold")
             self.eventually(f"{node} is held", 40, lambda n=node: self.sh(n, "test -f /run/labfork/held && echo ok"))
 
     def _no_checks(self) -> bool:
