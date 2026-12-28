@@ -51,8 +51,17 @@ class Node(Strict):
     role: Literal["server", "agent"]
     cpus: int = Field(ge=1, le=8)
     memory_mib: int = Field(ge=512, le=16384, multiple_of=128)
+    memory_most_mib: int | None = Field(default=None, ge=512, le=16384, multiple_of=128)
+    """The most this node's machine can be given while it runs. A copy can never have more than its template's machine
+    could: a template that others are made from by growing a copy must say so here. Left out: `memory_mib`."""
     # The boot disk is as large as the provider makes it (10 GiB on Virtax) unless this says more: large images need it.
     disk_gib: int | None = Field(default=None, ge=10, le=64)
+
+    @model_validator(mode="after")
+    def most_is_not_less(self) -> Node:
+        if self.memory_most_mib is not None and self.memory_most_mib < self.memory_mib:
+            raise ValueError("memory_most_mib must not be less than memory_mib")
+        return self
 
 
 class Bootstrap(Strict):
@@ -158,6 +167,10 @@ class Manifest(Strict):
     k0s: K0s | None = None
     bootstrap: Bootstrap = Bootstrap()
     addons: tuple[Addon, ...] = ()
+    based_on: Name | None = None
+    """In a file: the template that this one is made of. A copy of it is given this manifest's memory, packages, K3s options and
+    add-ons, and is captured: the points hold only what that changed, and its labs share the rest with the labs of the other one.
+    Image, K3s version and nodes must be the same, and no node may have more memory than the other's `memory_most_mib`."""
     made_from: str = ""
     """The template of the lab that this one was captured from (`Service.template_from_lab`). Never in a file."""
     workload: Workload
@@ -183,6 +196,8 @@ class Manifest(Strict):
             raise ValueError("a microshift template is one node, the server: MicroShift has no second node")
         if not self.agents and (self.distribution not in ("k3s", "microshift") or len(servers) > 1):
             raise ValueError("at least one agent node is needed: the workload that proves a lab runs on it")
+        if self.based_on and self.distribution != "k3s":
+            raise ValueError("based_on: is for K3s templates")
         if len({a.name for a in self.addons}) != len(self.addons):
             raise ValueError("an add-on is named twice")
         if len({n.name for n in self.nodes}) != len(self.nodes):
@@ -251,3 +266,26 @@ def fixture(path: Path, manifest: Manifest) -> str:
     return re.sub(r"\bAGENT\b", manifest.workers[0], re.sub(r"\bIMAGE\b", manifest.workload.image, text))
 
 
+
+
+def differences(new: Manifest, base: Manifest) -> list[str]:
+    """Why a copy of BASE's template cannot become NEW's. Empty: it can."""
+    wrong = []
+    if new.image != base.image:
+        wrong.append("another image")
+    if new.distribution != base.distribution or new.k3s is None or base.k3s is None or new.k3s.version != base.k3s.version:
+        wrong.append("another distribution or version of Kubernetes")
+    if [(n.name, n.role, n.cpus) for n in new.nodes] != [(n.name, n.role, n.cpus) for n in base.nodes]:
+        wrong.append("other nodes or processors")
+    else:
+        for n, b in zip(new.nodes, base.nodes, strict=True):
+            if not b.memory_mib <= n.memory_mib <= (b.memory_most_mib or b.memory_mib):
+                most = b.memory_most_mib or b.memory_mib
+                wrong.append(f"{n.name} wants {n.memory_mib} MiB, and a copy can have {b.memory_mib} to {most}")
+            if (n.disk_gib or 0) > (b.disk_gib or 0):
+                wrong.append(f"{n.name} wants a larger disk")
+    if missing := {a.name for a in base.addons} - {a.name for a in new.addons}:
+        wrong.append(f"it lacks the add-ons {sorted(missing)}, which a copy has")
+    if set(base.bootstrap.packages) - set(new.bootstrap.packages):
+        wrong.append("it lacks packages that a copy has")
+    return wrong

@@ -49,8 +49,12 @@ class Guest(Protocol):
 
     def install(self) -> None: ...
     def seed(self, fixture: str) -> None: ...
-    def addons(self) -> dict[str, list[str]]:
-        """Install the manifest's add-ons and wait for their expected states. Answers the states that hold, by add-on."""
+    def addons(self, only: set[str] | None = None) -> dict[str, list[str]]:
+        """Install the manifest's add-ons, or only those named, and wait for the expected states of all. Answers the states that
+        hold, by add-on."""
+        ...
+    def adopt(self, base: Manifest) -> None:
+        """In a copy of BASE's template: what this manifest has more or other than BASE, but the add-ons."""
         ...
     def slim(self) -> None:
         """Before the last proof and `hold`: let go of memory that a copy does not need."""

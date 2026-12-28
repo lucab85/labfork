@@ -31,6 +31,7 @@ class FakeProvider:
         self.computers: dict[str, Computer] = {}
         self.contents: dict[str, dict[str, Any]] = {}
         self.fail_on: set[str] = set()
+        self.grown: dict[str, int] = {}
         """`create <kind>`, `create <kind> <part of the name>` or `remove <id>`: fails every time."""
         self.unanswered: Counter[str] = Counter()
         """Kind to how many creations are done but not answered."""
@@ -79,6 +80,7 @@ class FakeProvider:
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
         command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
+        memory_most_mib: int | None = None,
     ) -> Machine:
         id = self._make("machine", name, labels)
         machine = Machine(id, name, "running", f"10.64.0.{self._count}", {"boot": disk})
@@ -114,6 +116,9 @@ class FakeProvider:
 
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.computers[machine].egress = allowed
+
+    def grow_memory(self, machine: str, memory_mib: int) -> None:
+        self.grown[machine] = memory_mib
 
     def pause(self, machine: str, deadline: float) -> None:
         if "pause" in self.fail_on:
@@ -223,7 +228,10 @@ class FakeGuest:
         there = next((c for c in self.p.computers.values() if c.machine.address == host), None)
         return there.network == here.network if there else here.egress
 
-    def addons(self) -> dict[str, list[str]]:
+    def adopt(self, base: Manifest) -> None:
+        self._disk("server")["adopted"] = base.name
+
+    def addons(self, only: set[str] | None = None) -> dict[str, list[str]]:
         self._disk("server")["addons"] = True
         return {a.name: [c.name for c in a.ready] for a in self.manifest.addons}
 
