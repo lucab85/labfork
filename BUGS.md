@@ -286,7 +286,8 @@ Raw evidence: `docs/evidence/virtax-report/`.
   0.2 ms after each time a virtual CPU goes to sleep (`halt_poll_ns`).
 - **Status:** the loop looks every 2 s when nothing is held, without a new process. One virtual CPU instead of 2, copies of one one-node
   template, 5 each: 6.5 CPU seconds a copy instead of 11.6, the same 4.1 s until it is ready, and 12.8 % instead of 16.8 % at rest.
-  `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %).
+  `halt_poll_ns=0` on the host: 8.0 % instead of 10.2 % (labs settled for 90 s, 8 rounds in turns; the rounds spread from 6 to 15 %). Measured again on
+  28 December on 1 vCPU, 24 pairs: 1.4 points less with an error of 1.3, less in 13 of 24. So no effect is proved.
   Leaving out leader election and the cloud controller of K3s changed nothing measurable.
   Memory: with `GOGC=50` for K3s a copy had written 289 MiB after 5 minutes, not 378 (3 copies each, side by side; 300, 300, 268 against
   430, 401, 302). `GOGC=25` gave 268 and `GOGC=300` more than the default. KSM cannot help: a machine's memory is a shared mapping of
@@ -340,3 +341,8 @@ Raw evidence: `docs/evidence/virtax-report/`.
 
 Two requests came from work that LabFork does itself today: to leave the guest's clean page cache out of a point (B40,
 https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's waits (https://github.com/boxd-sh/virtax/issues/2816).
+
+## B43: Virtax's figure for memory in use can be off by 1 GiB
+- **Seen (2026-12-28, Virtax 0.1.25, 1 vCPU, 4 GiB):** Virtax counted 1,260 MiB free, the kernel 460. It stayed so until the machine ended.
+- **Cause:** Virtax's, read in its source: the figure is recorded again only when it moves by more than 1 GiB. LabFork's check for room reads it.
+- **Workaround:** on the host itself read `/proc/meminfo`, as for B28. **Status:** open, https://github.com/boxd-sh/virtax/issues/2823
