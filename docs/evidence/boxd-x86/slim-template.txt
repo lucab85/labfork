@@ -1,0 +1,14 @@
+# lean-a: dropped after the freeze, 5 s; lean-c: after the freeze, 18 s; lean-d: the same, then five programs read again; lean-e: before the last proof (what LabFork does now)
+62:    [ -f /run/labfork/held ] || { sync; echo 3 >/proc/sys/vm/drop_caches; echo 1 >/proc/sys/vm/compact_memory; sleep 5; touch /run/labfork/held; }
+k3s-shop-one | lm1: up 13.5 s, kubectl first 180 ms later 118 ms, new commands 373 ms, took 2315 MiB in all | lm2: up 6.0 s, kubectl first 552 ms later 119 ms, new commands 326 ms, took 2622 MiB in all
+lean-a | lm1: up 6.1 s, kubectl first 156 ms later 111 ms, new commands 280 ms, took 1883 MiB in all | lm2: up 5.1 s, kubectl first 180 ms later 115 ms, new commands 272 ms, took 2261 MiB in all
+k3s-shop-one | lm1: up 4.2 s, kubectl first 185 ms later 111 ms, new commands 302 ms, took 2303 MiB in all | lm2: up 4.0 s, kubectl first 152 ms later 120 ms, new commands 348 ms, took 2595 MiB in all
+lean-a | lm1: up 4.8 s, kubectl first 160 ms later 121 ms, new commands 291 ms, took 1871 MiB in all | lm2: up 5.1 s, kubectl first 161 ms later 113 ms, new commands 296 ms, took 2246 MiB in all
+lean-c | lm1: up 6.4 s, kubectl first 248 ms later 113 ms, new commands 301 ms, took 1275 MiB in all | lm2: up 9.7 s, kubectl first 127 ms later 113 ms, new commands 283 ms, took 1671 MiB in all
+lean-c | in all [1284, 1627, 2032, 2487, 2834] | each more 388 MiB | up [8.1, 6.2, 5.8, 6.7, 6.7] | first kubectl [0.49, 0.47, 0.57, 0.49, 0.49] | cpu 93 s in 111 s | guest used/free/cache 446/1136/388
+lean-d | in all [1310, 1621, 1988, 2343, 2745] | each more 359 MiB | up [7.7, 7.6, 7.9, 7.6, 7.9] | first kubectl [0.32, 0.31, 0.3, 0.33, 0.52] | cpu 91 s in 115 s | guest used/free/cache 436/1058/476
+k3s-shop-one | in all [2245, 2539, 2852, 3269, 3442] | each more 299 MiB | up [7.6, 5.1, 5.1, 4.4, 4.4] | first kubectl [1.24, 0.46, 0.45, 0.36, 0.36] | cpu 87 s in 104 s | guest used/free/cache 422/79/1468
+lean-c | in all [1279, 1639, 2056, 2449, 2846] | each more 392 MiB | up [6.6, 5.1, 6.4, 5.8, 5.8] | first kubectl [0.46, 0.52, 0.46, 0.56, 0.57] | cpu 86 s in 107 s | guest used/free/cache 434/1150/385
+lean-d | in all [1336, 1721, 2093, 2421, 2660] | each more 331 MiB | up [8.1, 7.8, 7.5, 7.1, 7.6] | first kubectl [0.31, 0.28, 0.29, 0.48, 0.33] | cpu 90 s in 115 s | guest used/free/cache 431/1068/471
+k3s-shop-one | in all [2299, 2570, 2883, 3179, 3589] | each more 322 MiB | up [4.2, 4.1, 4.4, 4.3, 4.5] | first kubectl [0.36, 0.56, 0.36, 0.34, 0.38] | cpu 81 s in 98 s | guest used/free/cache 424/81/1465
+lean-e | in all [1265, 1535, 1833, 2148, 2483] | each more 304 MiB | up [3.9, 3.9, 3.9, 4.1, 4.3] | first kubectl [0.37, 0.33, 0.34, 0.36, 0.38] | cpu 69 s in 97 s | guest used/free/cache 422/1151/396

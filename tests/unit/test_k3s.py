@@ -104,3 +104,18 @@ def test_the_node_can_ask_the_workload_without_a_new_pod():
     for wrong in ("NO the cluster's DNS says ''", "NO no answer from the Service"):
         with pytest.raises(Unhealthy, match=wrong[3:]):
             guest(**services, nslookup=wrong)._ask_from_node("agent")
+
+
+def test_before_a_capture_memory_is_dropped_and_the_kernel_has_time_to_give_it_back(monkeypatch):
+    g, said, clock = guest(**{"": "ok"}), [], [100.0]
+    monkeypatch.setattr(g, "sh", lambda node, script, deadline=60: said.append((node, script)) or "ok")
+    monkeypatch.setattr(g, "_no_checks", lambda: True)
+    monkeypatch.setattr("labfork.k3s.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("labfork.k3s.time.sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    g.slim()
+    assert {node for node, script in said if "drop_caches" in script} == {"server", "agent"}
+    clock[0] += 5  # the proof of the baseline
+    g.hold()
+    assert clock[0] == 120.0  # 20 s after the drop, not 20 s more
+    held = [i for i, (_, script) in enumerate(said) if "/run/labfork/hold" in script]
+    assert "get pods" in said[held[0] - 1][1]  # while Kubernetes still runs
