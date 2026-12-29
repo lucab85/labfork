@@ -715,3 +715,16 @@ def test_a_template_based_on_another_is_a_copy_with_more_memory(tmp_path):
         w.s.template_create(based_on(tmp_path, server={"cpus": 3}), "arm64")
     with pytest.raises(Refused, match="agent wants"):  # the agent was not made to grow
         w.s.template_create(based_on(tmp_path, agent={"memory_mib": raw["nodes"][1]["memory_mib"] + 1024}), "arm64")
+
+
+def test_prune_with_wanted_names_removes_what_nothing_uses_but_keeps_what_a_wanted_one_is_made_of(ready):
+    ready.s.lab_fork("a", "k3s-two-node")
+    made = ready.s.template_from_lab("a", "ready-broken", exercise_digest="abc")
+    ready.s.template_from_lab("a", "ready-gone")
+    ready.s.lab_destroy("a")
+    assert made.manifest["exercise_digest"] == "abc"
+    # the exercise's own template is not named, but ready-broken was made from it
+    wanted = {"ready-broken"}
+    assert ready.s.template_prune(dry_run=True, wanted=wanted) == ["ready-gone-v1"] == ready.s.template_prune(wanted=wanted)
+    assert ready.s.template_prune(dry_run=True, wanted={"other"}) == ["k3s-two-node-v1", "ready-broken-v1"]
+    assert ready.s.template_prune(dry_run=True) == []

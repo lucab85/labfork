@@ -186,6 +186,8 @@ class Manifest(Strict):
     `memory_most_mib` and `cpus_most`."""
     made_from: str = ""
     """The template of the lab that this one was captured from (`Service.template_from_lab`). Never in a file."""
+    exercise_digest: str = ""
+    """Of a ready template: `exercises.digest` of the exercise that had begun in the lab it was captured from. Never in a file."""
     workload: Workload
     lab_egress: Literal["none"] = "none"
     """What a lab may send out. Only the bootstrap of a template gets egress."""

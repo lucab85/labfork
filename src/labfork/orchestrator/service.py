@@ -466,7 +466,7 @@ class Service:
         return t
 
     def template_from_lab(self, lab_id: str, name: str, becomes: Manifest | None = None, fixture: str | None = None,
-                          workload: bool = True, nodes_ready: bool = True) -> Template:
+                          workload: bool = True, nodes_ready: bool = True, exercise_digest: str = "") -> Template:
         """A template of a lab as it is now, with all that was done in it. Its points hold only what the lab wrote: the rest is shared
         with the template that the lab was copied from. The lab goes on. What its add-ons must look like is not checked in the copies:
         an exercise breaks them on purpose. The demo workload and the nodes still are."""
@@ -481,7 +481,7 @@ class Service:
                 raise Refused(f"{base.id} was captured with {then}, and this is {today}: make {base.name} again first")
             self._room(0, new_lab=False, pool_mib=1024 * len(lab.nodes))
             version = self.journal.next_version(name)
-            manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id}
+            manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id, "exercise_digest": exercise_digest}
             if not workload:  # the lab's exercise broke the way to the demo workload on purpose
                 manifest["readiness"] = manifest["readiness"] | {"workload": False}
             if not nodes_ready:
@@ -593,12 +593,24 @@ class Service:
             if left:
                 raise ProviderError(f"still there: {'; '.join(left)}")
 
-    def template_prune(self, dry_run: bool = False) -> list[str]:
-        """Remove failed versions, and ready ones beyond the newest `keep_versions`. Never one a lab uses."""
+    def template_prune(self, dry_run: bool = False, wanted: set[str] | None = None) -> list[str]:
+        """Remove failed versions, and ready ones beyond the newest `keep_versions`. Never one a lab uses. With `wanted`, the
+        names of the templates that are in use (those of the exercises, and their ready templates): also every version of a
+        template that is not among them and that none of them is made of (`based_on`, `made_from`)."""
         def old() -> list[Template]:
             all_, used = self.journal.templates(), {lab.template for lab in self.journal.labs() if lab.exists}
             ready = sorted((t for t in all_ if t.state == TemplateState.READY), key=lambda t: -t.version)
             keep = {t.id for t in ready if t in [r for r in ready if r.name == t.name][:self.policy.keep_versions]}
+            if wanted is not None:
+                names, by_id = set(wanted), {t.id: t for t in all_}
+                while True:  # what a wanted template is made of is wanted too
+                    more = {t.manifest.get("based_on") for t in ready if t.id in keep and t.name in names}
+                    more |= {by_id[m].name for t in ready if t.id in keep and t.name in names
+                             if (m := t.manifest.get("made_from")) in by_id}
+                    if (more - {None, ""}) <= names:
+                        break
+                    names |= more - {None, ""}
+                keep = {id for id in keep if by_id[id].name in names}
             return [t for t in all_ if t.id not in keep | used and t.state in (TemplateState.READY, TemplateState.FAILED)]
         if dry_run:
             return [t.id for t in old()]
