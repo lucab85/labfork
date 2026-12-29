@@ -79,5 +79,12 @@ def evaluate_all(checks: Iterable[Check], run: Run, kubectl: str, patience: bool
     checks = list(checks)
     if not checks:
         return []
-    with ThreadPoolExecutor(min(8, len(checks))) as pool:
-        return list(pool.map(lambda c: evaluate(c, run, kubectl, patience, slow), checks))
+    together = [c for c in checks if not c.alone]
+    verdicts: dict[int, Verdict] = {}
+    if together:
+        with ThreadPoolExecutor(min(8, len(together))) as pool:
+            verdicts.update(zip(map(id, together), pool.map(lambda c: evaluate(c, run, kubectl, patience, slow), together), strict=True))
+    for check in checks:  # one that changes what the others read: after them, one at a time
+        if check.alone:
+            verdicts[id(check)] = evaluate(check, run, kubectl, patience, slow)
+    return [verdicts[id(c)] for c in checks]

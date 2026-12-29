@@ -144,10 +144,39 @@ class K3sGuest:
             self.each(lambda node: self.eventually(
                 f"{node} has K3s's own images", 300, lambda: self.sh(node, f"{pulls} && echo ok", 240)))
 
-    def addons(self) -> dict[str, list[str]]:
-        """Install every add-on of the manifest and wait for its expected states. Needs egress."""
+    def adopt(self, base: Manifest) -> None:
+        """Make a copy of BASE's template into this manifest's cluster: its packages, its K3s options, its memory. Needs egress.
+
+        K3s reads its options, and the kubelet the machine's memory, only as they start: so K3s starts again on every node when one
+        of them changed. The pods go on meanwhile."""
+        if self.manifest.k3s is None or base.k3s is None:
+            raise ProviderError("only a K3s template can be made from another")
+        if more := sorted(set(self.manifest.bootstrap.packages) - set(base.bootstrap.packages)):
+            self.each(lambda node: self.sh(node, f"apk add --no-cache {shlex.join(more)} >/dev/null", 300))
+        was = {n.name: n for n in base.nodes}
+        grown = {n.name: n.memory_mib for n in self.manifest.nodes if n.memory_mib != was[n.name].memory_mib}
+        cpus = any(n.cpus != was[n.name].cpus for n in self.manifest.nodes)
+        if not grown and not cpus and self.manifest.k3s.network_policy == base.k3s.network_policy:
+            return
+        netpol = int(self.manifest.k3s.network_policy)
+        self.each(lambda node: self.sh(
+            node, f"sed -i 's/^NETPOL=.*/NETPOL={netpol}/' /etc/labfork/node.env && touch /run/labfork/restart"))
+        self.each(lambda node: self.eventually(f"K3s on {node} was started again", 60, lambda: self.sh(
+            node, "[ ! -e /run/labfork/restart ] && echo ok")))
+        self.eventually("the API answers", 240, lambda: self.kubectl("get --raw /readyz"))
+        for node, mib in grown.items():  # 128 MiB less: the kernel keeps some of a machine's memory for itself
+            self.eventually(f"{node} has its {mib} MiB", 180, lambda node=node, mib=mib: "ok" if int(self.kubectl(
+                f"get node {node} -o jsonpath='{{.status.capacity.memory}}'").removesuffix("Ki")) >= (mib - 128) * 1024 else None, 2)
+        self.eventually("every node is ready", 180, lambda: self.kubectl(
+            "wait --for=condition=Ready node --all --timeout=10s >/dev/null && echo ok", 20), 2)
+
+    def addons(self, only: set[str] | None = None) -> dict[str, list[str]]:
+        """Install every add-on of the manifest, or only those named, and wait for its expected states. Needs egress."""
         done: dict[str, list[str]] = {}
         for addon in self.manifest.addons:
+            if only is not None and addon.name not in only:
+                done[addon.name] = self._expected(addon.name, addon.ready)  # it is in the copy already
+                continue
             folder, server = f"/opt/labfork/addons/{addon.name}", self.machines["server"].id
             self.sh("server", f"mkdir -p {folder}")
             files = []
@@ -249,6 +278,7 @@ class K3sGuest:
                 continue  # simulated by the kwok add-on: no machine, and its own expected states
             status = node["status"]
             ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
+            ready = ready or not self.manifest.readiness.nodes_ready  # an exercise took the CNI away on purpose
             address = next((a["address"] for a in status.get("addresses", []) if a["type"] == "InternalIP"), "no address")
             seen[node["metadata"]["name"]] = address if ready else f"{address}, not ready"
         if seen != self.inner:
@@ -331,13 +361,17 @@ class K3sGuest:
         self.eventually("the API is ready", most, lambda: self.api("/readyz"))
         nodes = self.eventually("every node alive and Ready", most, self._nodes)
         mark("kubernetes_ready")
+        if not self.manifest.readiness.nodes_ready:  # nothing runs on nodes that are NotReady on purpose
+            return Health(nodes, {"deployments": {}, "answers": {}})
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:
             raise Unhealthy("the workload's deployment is gone")
         agents, ask = self.manifest.workers, self._ask if new_pod else self._ask_from_node
-        with ThreadPoolExecutor(len(agents)) as pool:
-            answers = dict(zip(agents, pool.map(lambda node: self.eventually(
-                f"{node} reaches the workload", most, lambda: ask(node), 1), agents), strict=True))
+        answers: dict[str, str] = {}
+        if self.manifest.readiness.workload:
+            with ThreadPoolExecutor(len(agents)) as pool:
+                answers = dict(zip(agents, pool.map(lambda node: self.eventually(
+                    f"{node} reaches the workload", most, lambda: ask(node), 1), agents), strict=True))
         mark("workload_ready")
         if self.manifest.addons and addons:  # a template's first check comes before they are installed
             workload["addons"] = {a.name: self._expected(a.name, a.ready) for a in self.manifest.addons}

@@ -346,3 +346,35 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
 - **Seen (2026-12-28, Virtax 0.1.25, 1 vCPU, 4 GiB):** Virtax counted 1,260 MiB free, the kernel 460. It stayed so until the machine ended.
 - **Cause:** Virtax's, read in its source: the figure is recorded again only when it moves by more than 1 GiB. LabFork's check for room reads it.
 - **Workaround:** on the host itself read `/proc/meminfo`, as for B28. **Status:** open, https://github.com/boxd-sh/virtax/issues/2823
+
+## B44: a smaller size is recorded for a machine that did not get smaller
+- **Seen (2026-12-28, Virtax 0.1.25):** a machine made without `most` was asked to go from 1,280 to 256 MiB. Its record said 256, the worker's
+  `memory_given` went down by 1,024 MiB, and the guest still had 1,213 MiB after 87 s. With `most` given, the record stayed at 1,280.
+- **Effect:** a host can count memory as free that a guest still holds. LabFork never shrinks a running machine.
+- **Status:** open, https://github.com/boxd-sh/virtax/issues/2869
+
+## B45: a copy of a point cannot grow beyond what its source machine could
+- **Seen (2026-12-28, Virtax 0.1.25):** `machine.resize` of a copy answered "more than the machine can be grown to". The limit (`most`) is set
+  when the first machine is made, defaults to its size, and cannot be given with `FromPoint` or raised later.
+- **Workaround:** the manifest fields `memory_most_mib` and `cpus_most` set the limit on the first machine; a template with `based_on` keeps
+  them. A base made without them must be made again. **Status:** open, https://github.com/boxd-sh/virtax/issues/2870
+
+## B46: an exercise that removes cluster DNS cannot have a ready template
+- **Seen (2026-12-28):** `labfork exercise ready dns` fails: the health check of a template needs DNS, which the fault takes away.
+- **Fix (2026-12-29):** an exercise says `breaks_workload: true` (DNS) or `breaks_nodes: true` (no CNI: nodes NotReady), and the health of
+  its ready template and of the copies leaves those questions out. Proved on Virtax 0.1.26: `dns` is ready in 5.5 s (22 s before)
+  and `cni` in 7.0 s (52 s), and both pass through the gateway. **Status:** fixed, https://github.com/lucab85/labfork/issues/20
+
+## B47: three agents with half the memory never became Ready
+- **Seen (2026-12-28, Virtax 0.1.25, 4 vCPUs):** a kubeadm template with 2,048 MiB for the server and 1,024 MiB for each agent waited 900 s
+  for the agents and failed. With 3,072 and 1,536 MiB it was ready in 372 s.
+- **Cause:** not traced. **Status:** the larger size is the smallest proved one.
+
+## B48: after an upgrade of Virtax, most labs from older templates fail at their first command
+- **Seen (2026-12-29, Virtax 0.1.25 to 0.1.26, one host):** 4 of 6 labs started from points taken on 0.1.25 failed with `the machine's
+  worker, or init in the machine, does not answer`. Before the upgrade the same points gave 62 of 62.
+- **Cause:** a machine from an older point changes its init's library as it starts, and the first call after the change is cut
+  (confirmed by the maintainers, fix in the release after 0.1.26).
+- **Fix:** the provider makes one call that may be lost after every start and wake (`_answers`), up to three tries. Not yet proved on a
+  host with old points: every template was made again on 0.1.26 first (65 minutes), after which no start failed.
+  **Status:** https://github.com/boxd-sh/virtax/issues/2962

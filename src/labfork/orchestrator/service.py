@@ -302,6 +302,8 @@ class Service:
         if dry_run:
             return {"would create": manifest.name, "nodes": len(manifest.nodes), "memory_mib": manifest.memory_mib,
                     "egress": "during bootstrap only"}
+        if manifest.based_on:
+            return self._template_on(manifest, fixture)
         with ExitStack() as until_built:
             with self._exclusive():
                 # a point keeps its machine's memory and what the machine wrote to its disk: about a GiB a node, as measured
@@ -323,6 +325,53 @@ class Service:
                 t = self._build(op, t, manifest, machines)
         return t
 
+    def _template_on(self, manifest: Manifest, fixture: str) -> Template:
+        """A template made of a copy of another (`based_on`): the copy is given this manifest's memory, packages, K3s options and
+        add-ons, and is captured as it then is. Ready at once: there is no source to capture later."""
+        lab = "based-on"
+        base = self._template(manifest.based_on or "")
+        if base.state != TemplateState.READY:
+            raise Refused(f"template {base.id} is {base.state}, not ready")
+        before = self._manifest(base)
+        if wrong := manifests.differences(manifest, before):
+            raise Refused(f"{manifest.name} cannot be made of a copy of {base.id}: " + "; ".join(wrong))
+        self.must_be_free(lab)
+        try:
+            made = self.lab_fork(lab, base.id)
+            assert isinstance(made, Lab)
+            machines = {n: Machine(r.machine, n, "running", r.address, {}) for n, r in made.nodes.items()}
+            guest = self.make_guest(self.p, manifest, base.architecture, machines, self.slow)
+            with self._operation("template on", manifest.name) as op:
+                op.result |= {"lab": lab, "based_on": base.id}
+                try:
+                    self._phase(op, "giving the copy its memory, packages and options")
+                    was = {n.name: n for n in before.nodes}
+                    for node in manifest.nodes:
+                        more_memory, more_cpus = node.memory_mib > was[node.name].memory_mib, node.cpus > was[node.name].cpus
+                        if more_memory or more_cpus:
+                            self.p.grow(made.nodes[node.name].machine, node.memory_mib if more_memory else None,
+                                        node.cpus if more_cpus else None)
+                    for ref in made.nodes.values():
+                        self.p.set_egress(ref.machine, True)
+                    guest.adopt(before)
+                    if new := {a.name for a in manifest.addons} - {a.name for a in before.addons}:
+                        self._phase(op, "installing add-ons: " + ", ".join(sorted(new)))
+                        op.result["addons"] = guest.addons(only=new)
+                    for ref in made.nodes.values():
+                        self.p.set_egress(ref.machine, False)
+                    self._phase(op, "proving the baseline, as offline as a fork will be")
+                    guest.health()
+                except Exception:
+                    op.result["diagnosis"] = guest.diagnose()
+                    raise
+            # how far a copy can grow is the first machine's, whatever the file leaves out: a template made of this one asks it
+            nodes = tuple(n.model_copy(update={"memory_most_mib": b.memory_most_mib or b.memory_mib, "cpus_most": b.cpus_most or b.cpus})
+                          for n, b in zip(manifest.nodes, before.nodes, strict=True))
+            return self.template_from_lab(lab, manifest.name, manifest.model_copy(update={"nodes": nodes}), fixture)
+        finally:
+            if (left := self.journal.lab(lab)) and left.exists:
+                self.lab_destroy(lab)
+
     @contextmanager
     def _or_failed(self, op: Operation, t: Template) -> Iterator[None]:
         try:
@@ -343,7 +392,8 @@ class Service:
             disk = self._make(op, owner, SOURCE, "disk", f"{node}-boot", lambda name, labels: self.p.create_boot_disk(
                 mirrored(manifest.image), t.architecture, name, labels, 600 * self.slow, shape[node].disk_gib))
             return self._make(op, owner, SOURCE, "machine", node, lambda name, labels: self.p.create_machine(
-                name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,)),
+                name, disk, net, shape[node].cpus, shape[node].memory_mib, boot, True, labels, 90 * self.slow, dns=(node,),
+                memory_most_mib=shape[node].memory_most_mib, cpus_most=shape[node].cpus_most),
                 lambda m: m.id)
 
         machines = self._each(shape, one)
@@ -415,7 +465,8 @@ class Service:
                     self._warm(op, t)
         return t
 
-    def template_from_lab(self, lab_id: str, name: str) -> Template:
+    def template_from_lab(self, lab_id: str, name: str, becomes: Manifest | None = None, fixture: str | None = None,
+                          workload: bool = True, nodes_ready: bool = True) -> Template:
         """A template of a lab as it is now, with all that was done in it. Its points hold only what the lab wrote: the rest is shared
         with the template that the lab was copied from. The lab goes on. What its add-ons must look like is not checked in the copies:
         an exercise breaks them on purpose. The demo workload and the nodes still are."""
@@ -424,19 +475,27 @@ class Service:
         with self._exclusive():
             lab = self._lab(lab_id, LabState.READY)
             base = self._template(lab.template)
-            if any(t.name == name and not t.manifest.get("made_from") for t in self.journal.templates()):
+            if becomes is None and any(t.name == name and not t.manifest.get("made_from") for t in self.journal.templates()):
                 raise Refused(f"{name} is the name of a template with a file of its own")
             if (then := base.versions.get("provider")) != (today := self.p.version()):  # B34: copies would be 10 s late
                 raise Refused(f"{base.id} was captured with {then}, and this is {today}: make {base.name} again first")
             self._room(0, new_lab=False, pool_mib=1024 * len(lab.nodes))
             version = self.journal.next_version(name)
             manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id}
+            if not workload:  # the lab's exercise broke the way to the demo workload on purpose
+                manifest["readiness"] = manifest["readiness"] | {"workload": False}
+            if not nodes_ready:
+                manifest["readiness"] = manifest["readiness"] | {"nodes_ready": False}
+            if becomes is not None:  # a template with a file of its own (based_on): its copies are checked as the file says
+                manifest = becomes.model_dump(mode="json") | {"made_from": base.id}
             t = replace(base, id=f"{name}-v{version}", name=name, version=version, state=TemplateState.PREPARED, manifest=manifest,
-                        points={}, source={}, created_at=now(), error="")
+                        points={}, source={}, created_at=now(), error="", fixture=fixture if fixture is not None else base.fixture)
             guest = self._guest(t, lab.nodes)
             with self._operation("template from lab", name) as op:
                 op.result |= {"template": t.id, "lab": lab.id, "made_from": base.id}
                 self._phase(op, "looking at the lab")
+                if becomes is not None:  # as before any template's capture: the files that only the installation read
+                    guest.slim()
                 # not the template's own patience: nobody else can work meanwhile, and what the lab broke may stay broken
                 t = replace(t, expected=guest.health(deadline=45 * self.slow).checksum)
                 try:

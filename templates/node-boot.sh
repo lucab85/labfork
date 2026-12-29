@@ -60,6 +60,11 @@ while true; do
   if [ -f /run/labfork/hold ]; then
     if [ -n "$pid" ] && [ -z "$frozen" ]; then kill -STOP "$pid" 2>/dev/null || true; frozen=1; waited=0; rm -f /run/labfork/peers; say "held"; fi  # a point must not carry addresses
     [ -f /run/labfork/held ] || { sync; touch /run/labfork/held; }
+  elif [ -n "$pid" ] && [ -z "$frozen" ] && [ -f /run/labfork/restart ]; then
+    # A template made from a copy of another (based_on): K3s reads its options, and the kubelet the machine's memory, only as they start.
+    say "asked to start again"; kill "$pid" 2>/dev/null || true
+    code=0; wait "$pid" || code=$?
+    pid=; . /etc/labfork/node.env; rm -f /run/labfork/restart; say "k3s ended with $code"
   elif [ -n "$pid" ] && [ -z "$frozen" ] && ! kill -0 "$pid" 2>/dev/null; then
     code=0; wait "$pid" || code=$?
     pid=; say "k3s ended with $code"; sleep 1

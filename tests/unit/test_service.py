@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import pytest
+import yaml
 
 from labfork import faults
 from labfork.domain.model import LabState, TemplateState
@@ -682,3 +683,35 @@ def test_a_batch_may_mix_templates(ready):
     assert [(lab.template, lab.state) for lab in made] == [("k3s-two-node-v1", LabState.READY), ("ready-broken-v1", LabState.READY)]
     with pytest.raises(Refused, match="2 labs and 1 templates"):
         ready.s.lab_fork_many(["p", "q"], ["k3s-two-node"])
+
+
+def based_on(tmp_path, **changes):
+    """A manifest file like the two-node one, made of a copy of it."""
+    raw = yaml.safe_load(MANIFEST.read_text()) | {"name": "k3s-larger", "based_on": "k3s-two-node"}
+    for node in raw["nodes"]:
+        node.update(changes.get(node["name"], {}))
+    path = tmp_path / "k3s-larger.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    return path
+
+
+def test_a_template_based_on_another_is_a_copy_with_more_memory(tmp_path):
+    raw = yaml.safe_load(MANIFEST.read_text())
+    raw["nodes"][0]["memory_most_mib"] = 4096
+    base = tmp_path / "k3s-two-node.yaml"
+    base.write_text(yaml.safe_dump(raw))
+    (tmp_path / "fixtures").mkdir()
+    (tmp_path / raw["workload"]["manifest"]).write_text((MANIFEST.parent / raw["workload"]["manifest"]).read_text())
+    w = World(tmp_path / "state")
+    w.s.template_create(base, "arm64")
+    w.s.template_capture("k3s-two-node")
+    made = w.s.template_create(based_on(tmp_path, server={"memory_mib": raw["nodes"][0]["memory_mib"] + 1024}), "arm64")
+    assert made.state == "ready" and made.manifest["made_from"] == "k3s-two-node-v1" and set(made.points) == {"server", "agent"}
+    assert list(w.p.grown.values()) == [(raw["nodes"][0]["memory_mib"] + 1024, None)]  # only the server grew, and only its memory
+    assert [n["memory_most_mib"] for n in made.manifest["nodes"]] == [4096, 1024]  # as the first machines', whatever the file says
+    assert w.s.journal.lab("based-on").state == "deleted"  # the copy it was made of is gone
+    assert w.s.lab_fork("anna", "k3s-larger").state == "ready"
+    with pytest.raises(Refused, match="server wants 3 processors"):
+        w.s.template_create(based_on(tmp_path, server={"cpus": 3}), "arm64")
+    with pytest.raises(Refused, match="agent wants"):  # the agent was not made to grow
+        w.s.template_create(based_on(tmp_path, agent={"memory_mib": raw["nodes"][1]["memory_mib"] + 1024}), "arm64")

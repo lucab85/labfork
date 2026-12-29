@@ -1,4 +1,4 @@
-"""The real provider: the official Virtax Python SDK, pinned to 0.1.25.
+"""The real provider: the official Virtax Python SDK, pinned to 0.1.26.
 
 The SDK's own waits have no time limit, so this module polls with a deadline instead.
 """
@@ -73,11 +73,14 @@ class VirtaxProvider:
     def create_machine(
         self, name: str, disk: str, network: str, cpus: int, memory_mib: int,
         command: Sequence[str], egress: bool, labels: Labels, deadline: float, dns: Sequence[str] = (),
+        memory_most_mib: int | None = None, cpus_most: int | None = None,
     ) -> Machine:
         boot = self.client.disk.get(disk)
         made = self._placed(lambda: self.client.machine.create(
             virtax.FromOci(disk=boot.id, says=boot.says),
             name=name, cpus=cpus, memory=memory_mib * virtax.MiB, command=list(command),
+            most=virtax.MostGiven(cpus=cpus_most, memory=memory_most_mib * virtax.MiB if memory_most_mib else None)
+            if memory_most_mib or cpus_most else None,
             devices=[virtax.NetDevice(name=NET, network=network, egress=egress, names=tuple(dns))], labels=dict(labels),
         ))
         return self._running(str(made.id), deadline)  # type: ignore[union-attr]
@@ -139,6 +142,9 @@ class VirtaxProvider:
 
     def set_egress(self, machine: str, allowed: bool) -> None:
         self.client.machine.egress(machine, NET, allowed)
+
+    def grow(self, machine: str, memory_mib: int | None = None, cpus: int | None = None) -> None:
+        self.client.machine.resize(machine, cpus=cpus, memory=memory_mib * virtax.MiB if memory_mib else None)
 
     def pause(self, machine: str, deadline: float) -> None:
         self.client.machine.pause(machine)
@@ -276,4 +282,21 @@ class VirtaxProvider:
             disks = {str(d.name): str(d.disk) for d in seen.shape.devices if isinstance(d, virtax.BlockDevice)}
             return Machine(machine, seen.name, str(seen.phase), str(nets[0].address) if nets else None, disks)
 
-        return self._until(running, deadline, f"machine {machine} to run")
+        found = self._until(running, deadline, f"machine {machine} to run")
+        self._answers(machine)
+        return found
+
+    def _answers(self, machine: str) -> None:
+        """One call that may be lost. A machine from a point of an older release changes its init's library as it starts,
+        and the first call after that is cut (boxd-sh/virtax#2962); the next one goes through."""
+        for last in (False, False, True):
+            try:
+                with self.client.inside.exec(machine, ["true"], timeout=timedelta(seconds=10)) as running:
+                    running.end()
+                    for _ in running:
+                        pass
+                return
+            except virtax.Unavailable:
+                if last:
+                    raise
+                time.sleep(1)

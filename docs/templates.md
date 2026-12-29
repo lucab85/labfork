@@ -47,6 +47,27 @@ A node's boot disk is as large as the provider makes it (10 GiB on Virtax). `dis
 Service without endpoints waits for a timeout, because the controller accepts the packet before kube-proxy's rule can
 refuse it. Without it the connection is refused at once, as in a kind cluster, and no NetworkPolicy is enforced.
 
+## A template made of another
+
+A template whose file says `based_on: NAME` is not built from the image. LabFork starts a copy of the template NAME, gives it what this
+file has more (memory, packages, add-ons, the NetworkPolicy controller on or off) and captures it. `labfork template create` does all of it;
+there is nothing to capture after.
+
+```yaml
+name: k3s-traffic
+based_on: k3s-std
+nodes:
+  - { name: server, role: server, cpus: 1, memory_mib: 2304, memory_most_mib: 4096 }
+addons: [shop, traffic]
+```
+
+- The points hold only what changed in the copy. Labs of both templates share the rest on the host, as labs of one template do.
+- A copy can be given more memory or processors only up to the `memory_most_mib` and `cpus_most` of the template it is made of, and Virtax cannot raise them later
+  (boxd-sh/virtax#2870). So the first template says how far the others may grow. Linux sees new memory within seconds; the
+  kubelet reads it only as it starts, so K3s is started again once on every node, in the copy that becomes the template.
+- Image, K3s version, nodes and processors must be the same, and the new file must name every package and add-on of the other.
+- An exercise's ready template (`labfork exercise ready`) is made of its template in the same way, so three layers are usual.
+
 ## Add-ons
 
 An add-on is a folder `templates/addons/NAME` with `addon.yaml`. A template names the add-ons it wants
@@ -82,6 +103,7 @@ One format says that an add-on is ready and that an exercise is solved:
   equals: "1"            # or  matches: REGEX   or  at_least: NUMBER
   within_seconds: 600    # the state may take this long to come about
   takes_seconds: 30      # one question may take this long to answer
+  alone: true            # asked after the others, by itself: it changes what they read
 ```
 
 `sh:` instead of `kubectl:` runs a shell script on `node` (default `server`). A command that fails is never the right
