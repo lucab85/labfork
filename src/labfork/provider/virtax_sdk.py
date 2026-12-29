@@ -282,4 +282,21 @@ class VirtaxProvider:
             disks = {str(d.name): str(d.disk) for d in seen.shape.devices if isinstance(d, virtax.BlockDevice)}
             return Machine(machine, seen.name, str(seen.phase), str(nets[0].address) if nets else None, disks)
 
-        return self._until(running, deadline, f"machine {machine} to run")
+        found = self._until(running, deadline, f"machine {machine} to run")
+        self._answers(machine)
+        return found
+
+    def _answers(self, machine: str) -> None:
+        """One call that may be lost. A machine from a point of an older release changes its init's library as it starts,
+        and the first call after that is cut (boxd-sh/virtax#2962); the next one goes through."""
+        for last in (False, False, True):
+            try:
+                with self.client.inside.exec(machine, ["true"], timeout=timedelta(seconds=10)) as running:
+                    running.end()
+                    for _ in running:
+                        pass
+                return
+            except virtax.Unavailable:
+                if last:
+                    raise
+                time.sleep(1)

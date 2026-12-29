@@ -367,3 +367,12 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
 - **Seen (2026-12-28, Virtax 0.1.25, 4 vCPUs):** a kubeadm template with 2,048 MiB for the server and 1,024 MiB for each agent waited 900 s
   for the agents and failed. With 3,072 and 1,536 MiB it was ready in 372 s.
 - **Cause:** not traced. **Status:** the larger size is the smallest proved one.
+
+## B48: after an upgrade of Virtax, most labs from older templates fail at their first command
+- **Seen (2026-12-29, Virtax 0.1.25 to 0.1.26, one host):** 4 of 6 labs started from points taken on 0.1.25 failed with `the machine's
+  worker, or init in the machine, does not answer`. Before the upgrade the same points gave 62 of 62.
+- **Cause:** a machine from an older point changes its init's library as it starts, and the first call after the change is cut
+  (confirmed by the maintainers, fix in the release after 0.1.26).
+- **Fix:** the provider makes one call that may be lost after every start and wake (`_answers`), up to three tries. Not yet proved on a
+  host with old points: every template was made again on 0.1.26 first (65 minutes), after which no start failed.
+  **Status:** https://github.com/boxd-sh/virtax/issues/2962
