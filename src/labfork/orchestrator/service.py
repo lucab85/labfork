@@ -465,7 +465,8 @@ class Service:
                     self._warm(op, t)
         return t
 
-    def template_from_lab(self, lab_id: str, name: str, becomes: Manifest | None = None, fixture: str | None = None) -> Template:
+    def template_from_lab(self, lab_id: str, name: str, becomes: Manifest | None = None, fixture: str | None = None,
+                          workload: bool = True, nodes_ready: bool = True) -> Template:
         """A template of a lab as it is now, with all that was done in it. Its points hold only what the lab wrote: the rest is shared
         with the template that the lab was copied from. The lab goes on. What its add-ons must look like is not checked in the copies:
         an exercise breaks them on purpose. The demo workload and the nodes still are."""
@@ -481,6 +482,10 @@ class Service:
             self._room(0, new_lab=False, pool_mib=1024 * len(lab.nodes))
             version = self.journal.next_version(name)
             manifest = base.manifest | {"name": name, "addons": [], "made_from": base.id}
+            if not workload:  # the lab's exercise broke the way to the demo workload on purpose
+                manifest["readiness"] = manifest["readiness"] | {"workload": False}
+            if not nodes_ready:
+                manifest["readiness"] = manifest["readiness"] | {"nodes_ready": False}
             if becomes is not None:  # a template with a file of its own (based_on): its copies are checked as the file says
                 manifest = becomes.model_dump(mode="json") | {"made_from": base.id}
             t = replace(base, id=f"{name}-v{version}", name=name, version=version, state=TemplateState.PREPARED, manifest=manifest,

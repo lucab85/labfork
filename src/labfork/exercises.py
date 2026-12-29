@@ -42,6 +42,11 @@ class Exercise(Strict):
     """The validator: expected states of a solved exercise."""
     solution: str = ""
     """Shell on the server that solves it. Used to test the validator, and as the answer key."""
+    breaks_workload: bool = False
+    """The fault takes away the way to the demo workload (cluster DNS, the CNI), which a lab's health asks for. A ready
+    template of such an exercise is checked without that question."""
+    breaks_nodes: bool = False
+    """The fault leaves the nodes NotReady (no CNI). A ready template is then checked only for its nodes' addresses and its API."""
 
 
 def home() -> Path:
@@ -118,7 +123,8 @@ def make_ready(service: Any, e: Exercise, lab: str = "make-ready") -> Any:
         if check(guest, e, patience=False)["solved"]:
             raise RuntimeError(f"{e.name} counts as solved before anybody has worked on it")
         guest.exec("server", ["rm", "-f", f"{_folder(e)}/start.sh"], 15).ok()  # it tells what the fault is
-        return service.template_from_lab(lab, ready_name(e.name))
+        return service.template_from_lab(lab, ready_name(e.name), workload=not (e.breaks_workload or e.breaks_nodes),
+                                         nodes_ready=not e.breaks_nodes)
     finally:
         if (made := service.journal.lab(lab)) and made.exists:
             service.lab_destroy(lab)

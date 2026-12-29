@@ -361,7 +361,9 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
 
 ## B46: an exercise that removes cluster DNS cannot have a ready template
 - **Seen (2026-12-28):** `labfork exercise ready dns` fails: the health check of a template needs DNS, which the fault takes away.
-- **Workaround:** the fault is applied when the lab opens (17.6 s). **Status:** open, https://github.com/lucab85/labfork/issues/20
+- **Fix (2026-12-29):** an exercise says `breaks_workload: true` (DNS) or `breaks_nodes: true` (no CNI: nodes NotReady), and the health of
+  its ready template and of the copies leaves those questions out. Proved on Virtax 0.1.26: `dns` is ready in 5.5 s (22 s before)
+  and `cni` in 7.0 s (52 s), and both pass through the gateway. **Status:** fixed, https://github.com/lucab85/labfork/issues/20
 
 ## B47: three agents with half the memory never became Ready
 - **Seen (2026-12-28, Virtax 0.1.25, 4 vCPUs):** a kubeadm template with 2,048 MiB for the server and 1,024 MiB for each agent waited 900 s

@@ -278,6 +278,7 @@ class K3sGuest:
                 continue  # simulated by the kwok add-on: no machine, and its own expected states
             status = node["status"]
             ready = any(c["type"] == "Ready" and c["status"] == "True" for c in status.get("conditions", []))
+            ready = ready or not self.manifest.readiness.nodes_ready  # an exercise took the CNI away on purpose
             address = next((a["address"] for a in status.get("addresses", []) if a["type"] == "InternalIP"), "no address")
             seen[node["metadata"]["name"]] = address if ready else f"{address}, not ready"
         if seen != self.inner:
@@ -360,13 +361,17 @@ class K3sGuest:
         self.eventually("the API is ready", most, lambda: self.api("/readyz"))
         nodes = self.eventually("every node alive and Ready", most, self._nodes)
         mark("kubernetes_ready")
+        if not self.manifest.readiness.nodes_ready:  # nothing runs on nodes that are NotReady on purpose
+            return Health(nodes, {"deployments": {}, "answers": {}})
         workload = self.eventually("deployments available", most, self._workload)
         if not workload["deployments"]:
             raise Unhealthy("the workload's deployment is gone")
         agents, ask = self.manifest.workers, self._ask if new_pod else self._ask_from_node
-        with ThreadPoolExecutor(len(agents)) as pool:
-            answers = dict(zip(agents, pool.map(lambda node: self.eventually(
-                f"{node} reaches the workload", most, lambda: ask(node), 1), agents), strict=True))
+        answers: dict[str, str] = {}
+        if self.manifest.readiness.workload:
+            with ThreadPoolExecutor(len(agents)) as pool:
+                answers = dict(zip(agents, pool.map(lambda node: self.eventually(
+                    f"{node} reaches the workload", most, lambda: ask(node), 1), agents), strict=True))
         mark("workload_ready")
         if self.manifest.addons and addons:  # a template's first check comes before they are installed
             workload["addons"] = {a.name: self._expected(a.name, a.ready) for a in self.manifest.addons}

@@ -158,6 +158,12 @@ class Addon(Strict):
 class Readiness(Strict):
     expected_nodes: int = Field(ge=1)
     timeout_seconds: int = Field(default=300, ge=10, le=1800)
+    workload: bool = True
+    """False for a template of a lab whose exercise breaks the way to the demo workload on purpose (DNS, the CNI): its
+    health and its copies' health then leave that question out. Only `exercise ready` sets it."""
+    nodes_ready: bool = True
+    """False when the exercise leaves the nodes NotReady on purpose (no CNI): the nodes must be there on their addresses and the
+    API must answer, and nothing is asked of the workload."""
 
 
 class Manifest(Strict):
