@@ -90,7 +90,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "virtax", specifier = "==0.1.27" },
+    { name = "virtax", specifier = "==0.1.28" },
 ]
 
 [package.metadata.requires-dev]
@@ -364,13 +364,13 @@ wheels = [
 
 [[package]]
 name = "virtax"
-version = "0.1.27"
+version = "0.1.28"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/7a/d83df62668634d2688034f23e2984806d5ad925aab03e37ced8a3960f923/virtax-0.1.27.tar.gz", hash = "sha256:babf7bdcd10e8728c74300a5b46d75da4b8818fdc7ad2096025e07f9b81ca793", size = 235589, upload-time = "2026-12-30T01:10:10.872Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d3/06/a772c1855f7cf327dcc30ea7b0300f87f5d5bad5f828fef94e6d7c6ae985/virtax-0.1.28.tar.gz", hash = "sha256:c440934900fff00ce223a00065845f2eb1fd982382f54d47fd503e1051efd058", size = 236016, upload-time = "2026-12-30T19:40:27.077Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a8/6c/c224591d4e095b15c3aaaa644397ce166444bec3496d0adc2f1bd4f45118/virtax-0.1.27-py3-none-any.whl", hash = "sha256:06a061fc35982edad9aa0f185e24469d5488d2ab317f49d3b33e71c9fa04cc1d", size = 327967, upload-time = "2026-12-30T01:10:09.62Z" },
+    { url = "https://files.pythonhosted.org/packages/e9/d9/25cc3d28117ac2913e014da765d8075d045d458baf7715b1aa09cd9f333d/virtax-0.1.28-py3-none-any.whl", hash = "sha256:3432c93e249fe8b38f508427447a40e7c4abab31c2a632dab1ae2aabe7ba7154", size = 328303, upload-time = "2026-12-30T19:40:25.687Z" },
 ]
