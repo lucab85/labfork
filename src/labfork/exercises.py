@@ -6,6 +6,7 @@ operator wants: LABFORK_EXERCISES names their parent (default ./exercises).
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shlex
 from pathlib import Path
@@ -106,6 +107,15 @@ def solve(guest: Guest, e: Exercise) -> None:
     _run(guest, e, "solution.sh", e.solution)
 
 
+def digest(name: str) -> str:
+    """What the files of an exercise hold, their names and their content: it changes only when one of them does. A ready template
+    made for another digest is of an older exercise. Dates do not count: a new copy of the same files is the same exercise."""
+    folder, h = home() / name, hashlib.sha256()
+    for f in sorted(p for p in folder.rglob("*") if p.is_file()):
+        h.update(f.relative_to(folder).as_posix().encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()[:16]
+
+
 def ready_name(name: str) -> str:
     """The template that has this exercise's fault in it already."""
     return f"ready-{name}"
@@ -124,7 +134,7 @@ def make_ready(service: Any, e: Exercise, lab: str = "make-ready") -> Any:
             raise RuntimeError(f"{e.name} counts as solved before anybody has worked on it")
         guest.exec("server", ["rm", "-f", f"{_folder(e)}/start.sh"], 15).ok()  # it tells what the fault is
         return service.template_from_lab(lab, ready_name(e.name), workload=not (e.breaks_workload or e.breaks_nodes),
-                                         nodes_ready=not e.breaks_nodes)
+                                         nodes_ready=not e.breaks_nodes, exercise_digest=digest(e.name))
     finally:
         if (made := service.journal.lab(lab)) and made.exists:
             service.lab_destroy(lab)

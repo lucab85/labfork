@@ -378,3 +378,13 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
 - **Fix:** the provider makes one call that may be lost after every start and wake (`_answers`), up to three tries. Not yet proved on a
   host with old points: every template was made again on 0.1.26 first (65 minutes), after which no start failed.
   **Status:** https://github.com/boxd-sh/virtax/issues/2962
+
+## B49: templates that no exercise uses stayed in the pool, and a ready template had no record of the exercise it was made for
+
+- **Seen:** 29 December 2026, production host: after ten exercises moved to a merged template, the two old templates held 4.6 GiB
+  until each was deleted by hand; `template prune` removes old versions only. And the program in front of LabFork could tell an
+  outdated ready template only by file dates, which a new copy of the same files changes (all ready templates counted as old).
+- **Fix:** `labfork template prune --unused` also removes templates that no exercise names and none of theirs is made of
+  (refused when the exercises directory is empty); a ready template's manifest holds `exercise_digest`, of the exercise's file
+  names and content (`exercises.digest`). Proved with the fake provider only (unit tests).
+  **Status:** https://github.com/lucab85/labfork/issues/23

@@ -55,7 +55,8 @@ def parser() -> argparse.ArgumentParser:
     add(template, "list", "list the templates")
     add(template, "warm", "load a template into the host's memory again, as after a restart of the host").add_argument("template")
     add(template, "delete", "remove a template that no lab uses").add_argument("template")
-    add(template, "prune", "remove failed and old versions that no lab uses", dry=True)
+    add(template, "prune", "remove failed and old versions that no lab uses", dry=True).add_argument(
+        "--unused", action="store_true", help="also the templates that no exercise in the exercises directory names or is made of")
 
     lab = commands.add_parser("lab", help="fork, use, reset and remove labs").add_subparsers(dest="action", required=True)
     fork = add(lab, "fork", "make a new lab from a template", key=True, dry=True)
@@ -208,7 +209,15 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
         case "template", "warm":
             show({"template": args.template, "warm": s.template_warm(args.template)})
         case "template", "prune":
-            show(s.template_prune(args.dry_run))
+            wanted = None
+            if args.unused:
+                from . import exercises
+                from .orchestrator.service import Refused
+                every = exercises.every()
+                if not every:  # an empty or wrong LABFORK_EXERCISES would make every template count as unused
+                    raise Refused(f"no exercises in {exercises.home()}: --unused would remove every template")
+                wanted = {e.template for e in every} | {exercises.ready_name(e.name) for e in every}
+            show(s.template_prune(args.dry_run, wanted))
         case "lab", "fork":
             if len(args.name) > 1:
                 if args.key or args.dry_run:
