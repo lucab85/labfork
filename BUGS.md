@@ -388,3 +388,13 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
   (refused when the exercises directory is empty); a ready template's manifest holds `exercise_digest`, of the exercise's file
   names and content (`exercises.digest`). Proved with the fake provider only (unit tests).
   **Status:** https://github.com/lucab85/labfork/issues/23
+
+## B50: the README named Virtax 0.1.25 while the SDK pin was 0.1.27, and 0.1.27 refuses a host without `nf_conntrack_netlink`
+
+- **Seen:** 30 December 2026. Virtax 0.1.27 did not install on a boxd machine with kernel `6.18.0-boxd6`: `virtax-install up`
+  refused in preflight, before it changed anything, because the kernel is built without `CONFIG_NF_CT_NETLINK`. With kernel
+  `6.18.0-boxd7` it installed. The README still said that the SDK is pinned to 0.1.25.
+- **Fix:** the README names 0.1.27 and the requirement. Proved through a lab service on a boxd machine with 0.1.27 and this
+  commit's SDK: 0 templates failed, 62 of 62 exercises in one pass. The integration checks of this repository (`labfork verify`)
+  were **not** run on 0.1.27.
+  **Status:** https://github.com/boxd-sh/virtax/issues/3104 (closed: boxd's kernel has the driver), https://github.com/lucab85/labfork/issues/26
