@@ -78,10 +78,11 @@ that it passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/ev
 cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/class`, 71 of 71 with the default
 settings; `direct-peers`, 67 of 67 with the paused copy). **Neither is bare metal**, so no timing here is a benchmark of Virtax.
 
-The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v4.mp4) (2 min 50 s, narrated, with
-subtitles) shows a real run of `scripts/record_story.sh` on that cloud machine with Virtax 0.1.21, then slides with measured
-results: exercises, other clusters, OKD, and the integration checks on 0.1.22. The
-[version before it](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) also explains where the seconds go; the
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v6.mp4) (2 min 55 s, narrated, with
+subtitles) shows a real run of `scripts/record_story.sh` on that cloud machine with Virtax 0.1.21, then an exercise checked
+before and after its fix, a class of simulated students on a machine with 4 vCPUs and 16 GiB, and OKD. The
+[version before it](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v4.mp4) shows the other clusters and the
+integration checks on 0.1.22; the [third one](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) also explains where the seconds go; the
 [first video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) showed the 65 s version on the emulated host.
 
 ## What it costs today
