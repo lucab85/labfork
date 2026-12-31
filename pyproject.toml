@@ -1,6 +1,6 @@
 [project]
 name = "labfork"
-version = "0.2.2"
+version = "0.3.0"
 description = "Fork and reset multi-node Kubernetes labs on Virtax"
 readme = "README.md"
 license = "MIT"
