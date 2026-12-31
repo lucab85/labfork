@@ -109,6 +109,16 @@ before and after its fix, a class of simulated students on a machine with 4 vCPU
 integration checks on 0.1.22; the [third one](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) also explains where the seconds go; the
 [first video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo.mp4) (100 s, no sound) showed the 65 s version on the emulated host.
 
+## In use
+
+Since 27 December 2026 LabFork runs the browser labs of a course site: 62 exercises in 56 lessons, on one cloud machine with 4 vCPUs
+and 16 GiB (nested KVM, Virtax 0.1.29, LabFork 0.3.0). All 62 exercises pass there, each checked before and after its solution. Classes
+of simulated learners spread over ten different exercises, each learner with a cluster of their own and 60 to 120 s between commands,
+two runs of each size (31 December 2026): 20 learners, no error; 25 learners, no error, with the last labs ready after four to five
+minutes; 30 learners, three and four without a lab, because the memory held 26 or 27 labs. The site promises 20. `lab save` is part
+of LabFork 0.3.0, but the site has not switched it on for its learners. That machine is not bare metal, so these figures say nothing
+about Virtax on its own.
+
 ## What it costs today
 Ten rounds on a boxd cloud machine (8 vCPU, x86-64, nested KVM, Virtax 0.1.21), none failed
 ([raw data](docs/evidence/boxd-x86/early-probes/bench.csv)); seconds until proved healthy and isolated:
