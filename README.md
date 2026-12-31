@@ -42,11 +42,35 @@ uv run labfork lab status ana                                # exit code 1: it s
 uv run labfork lab reset ana
 uv run labfork verify
 uv run labfork dashboard                                     # read-only, on 127.0.0.1
+uv run labfork lab save ana --days 3                         # hibernated and kept beyond its ttl: "Save my lab"
+uv run labfork lab resume ana                                # awake, proved healthy, a normal ttl again
 uv run labfork lab destroy ana
 ```
 Limits come from the environment: `LABFORK_MAX_LABS` (2), `LABFORK_FORK_WIDTH` (4 labs of a class at the same moment), `LABFORK_MAX_MEMORY_MIB` (9216), `LABFORK_TTL_MINUTES` (240),
+`LABFORK_MAX_SAVED_LABS` (2) and `LABFORK_MAX_SAVED_DAYS` (7; see "Save a lab" below),
 `LABFORK_SLOW` (1; stretches every deadline on slow hosts), `LABFORK_KEEP_WARM` (off; for hosts with slow storage,
 [ADR-006](docs/adr/006-keep-the-template-in-memory.md)), `LABFORK_REGISTRY_MIRROR` (none; a mirror of Docker Hub such as `mirror.gcr.io`), `LABFORK_STATE` (`~/.local/state/labfork`).
+
+## Save a lab
+A lab lives its ttl and `labfork cleanup` then destroys it. `labfork lab save NAME [--days N]` (in Python `Service.lab_save`) hibernates
+the lab and keeps it for N days, `LABFORK_MAX_SAVED_DAYS` at most: its memory goes to the storage pool, it takes no memory and no CPU, and
+`cleanup` leaves it alone until the days are over and destroys it after. `labfork lab resume NAME [--ttl MINUTES]` (`Service.lab_resume`)
+wakes it, proves it, and gives it a normal ttl from that moment.
+
+- A learner may save a cluster that is broken, by the exercise or by their own hand. `lab save` asks the cluster's health first
+  (15 s at most) and records the answer. A cluster that was healthy must be healthy again after the wake, as for `lab wake`; one that
+  was not comes back as it was, and only has to answer a command on every node.
+
+- A saved lab does not count in `LABFORK_MAX_LABS`; at most `LABFORK_MAX_SAVED_LABS` are saved at a time, and 0 turns saving off.
+- A resume is admitted like a new lab: number of labs and memory are checked first, and a refusal leaves the lab saved.
+- A saved lab cannot be saved again (that would get around the days) and is not woken by `lab wake`; a lab that is only hibernated
+  keeps its own ttl. A saved lab that does not pass its proof after the wake is `failed` and goes with the next `cleanup`.
+- The journal records it as `saved_until` and `saved_healthy` in the lab's record, and only while the lab is saved. A journal written
+  by an older LabFork is read as it is; an older LabFork cannot read the record of a saved lab, so resume or destroy saved labs
+  before going back to one.
+- **Proved on the in-memory provider only.** Not yet run on Virtax: whether a cluster that slept for days wakes healthy (leases and
+  certificates have clocks of their own), and whether a lab saved under one Virtax version wakes under the next
+  ([docs/risks.md](docs/risks.md)).
 
 ## What is and is not promised
 - **Consistency:** K3s is frozen on every node and disks are flushed, then each node is captured. This is a coordinated capture of a

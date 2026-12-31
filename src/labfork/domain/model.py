@@ -90,6 +90,21 @@ class Lab:
     expires_at: float = 0
     created_at: str = ""
     error: str = ""
+    saved_until: float = 0
+    """Set by `lab save` only: kept, hibernated, until then, whatever expires_at says. 0 again once it is resumed."""
+    saved_healthy: bool = False
+    """Whether the cluster was healthy when it was saved. A learner may save a cluster that is broken, by the exercise or by
+    their own hand: that one must come back as it was, and only one that was healthy must be healthy again."""
+
+    @property
+    def saved(self) -> bool:
+        """Only a lab that sleeps is kept: one that runs, or failed to wake, lives its normal time."""
+        return self.state == LabState.HIBERNATED and self.saved_until > 0
+
+    @property
+    def ends_at(self) -> float:
+        """When `cleanup` may destroy it."""
+        return self.saved_until if self.saved else self.expires_at
 
     @property
     def exists(self) -> bool:

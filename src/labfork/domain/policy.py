@@ -30,6 +30,11 @@ class Policy(Strict):
     max_total_memory_mib: int = Field(default=9216, ge=512)
     """Memory of all labs, plus the replacement a reset runs beside the old generation."""
     ttl_minutes: float = Field(default=240, gt=0)
+    max_saved_labs: int = Field(default=2, ge=0, le=256)
+    """Labs that may be saved (hibernated and kept beyond their ttl) at the same time, 0 for none. They take no memory, but each
+    keeps on the storage pool what it wrote and the memory it had. They do not count in max_labs."""
+    max_saved_days: float = Field(default=7, gt=0, le=90)
+    """The longest a saved lab is kept. Then `cleanup` destroys it."""
     slow: float = Field(default=1, ge=1, le=20)
     """Stretches every deadline, for emulated or starved hosts."""
     fork_width: int = Field(default=4, ge=1, le=64)
@@ -50,7 +55,8 @@ class Policy(Strict):
     @classmethod
     def from_env(cls) -> Policy:
         names = {"max_labs": "LABFORK_MAX_LABS", "max_total_memory_mib": "LABFORK_MAX_MEMORY_MIB",
-                 "ttl_minutes": "LABFORK_TTL_MINUTES", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS",
+                 "ttl_minutes": "LABFORK_TTL_MINUTES", "max_saved_labs": "LABFORK_MAX_SAVED_LABS",
+                 "max_saved_days": "LABFORK_MAX_SAVED_DAYS", "slow": "LABFORK_SLOW", "keep_versions": "LABFORK_KEEP_VERSIONS",
                  "keep_warm": "LABFORK_KEEP_WARM", "fork_width": "LABFORK_FORK_WIDTH",
                  "isolation_neighbours": "LABFORK_ISOLATION_NEIGHBOURS", "new_pod_check": "LABFORK_NEW_POD_CHECK",
                  "copy_ready_seconds": "LABFORK_COPY_READY_SECONDS"}

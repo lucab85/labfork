@@ -51,6 +51,11 @@ stateDiagram-v2
   deleting --> deleted
 ```
 
+A saved lab (`lab save`) is `hibernated` with `saved_until` set: `cleanup` reads that time and not `expires_at`. `lab resume` takes it
+through `verifying` to `ready` and sets `saved_until` back to 0; it asks for health only if the lab was healthy when it was saved
+(`saved_healthy`). Only a hibernated lab counts as saved, so one that failed to wake
+never lives for days.
+
 ## After a crash
 Every operation that changes something takes one lock, held by the operating system, and first reconciles:
 

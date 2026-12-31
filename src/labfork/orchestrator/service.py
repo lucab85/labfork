@@ -241,9 +241,10 @@ class Service:
             raise LimitReached(f"the storage pool has room for {max(room, 0)} MiB before machines that exist must wait, and about "
                                f"{pool_mib * count} are needed: delete templates that are not used (labfork template prune)")
         labs = [lab for lab in self.journal.labs() if lab.exists]
-        if new_lab and len(labs) + count > self.policy.max_labs:
+        open_ = sum(not lab.saved for lab in labs)  # a saved lab has its own limit (max_saved_labs) until it is resumed
+        if new_lab and open_ + count > self.policy.max_labs:
             asked = f" and {count} are asked" if count > 1 else ""
-            raise LimitReached(f"{len(labs)} labs exist{asked} and the limit is {self.policy.max_labs}")
+            raise LimitReached(f"{open_} labs exist{asked} and the limit is {self.policy.max_labs}")
         used = sum(self._manifest(self._template(lab.template)).memory_mib for lab in labs if lab.state != LabState.HIBERNATED)
         in_work = self._in_work()
         used += sum(self._manifest(t).memory_mib for t in self.journal.templates() if t.source or t.id in in_work)
@@ -980,38 +981,108 @@ class Service:
                 self.guest(id).damage(scenario)
         return {"lab": id, "broken": SCENARIOS[scenario]}
 
+    def _to_disk(self, lab: Lab) -> None:
+        """Hibernate every machine of the lab, or none: a lab sleeps as a whole."""
+        done: list[str] = []
+        try:
+            for ref in lab.nodes.values():
+                self.p.hibernate(ref.machine, 120 * self.slow)
+                done.append(ref.machine)
+        except Exception:
+            for machine in done:
+                self.p.wake(machine, 120 * self.slow)
+            raise
+
     def lab_hibernate(self, id: str) -> Lab:
         with self._exclusive():
             lab = self._lab(id, LabState.READY)
             with self._operation("lab hibernate", id):
-                done: list[str] = []
-                try:
-                    for ref in lab.nodes.values():
-                        self.p.hibernate(ref.machine, 120 * self.slow)
-                        done.append(ref.machine)
-                except Exception:
-                    for machine in done:
-                        self.p.wake(machine, 120 * self.slow)
-                    raise
+                self._to_disk(lab)
                 return self.journal.save_lab(replace(lab, state=LabState.HIBERNATED))
+
+    def lab_save(self, id: str, days: float | None = None) -> Lab:
+        """Hibernate the lab and keep it beyond its ttl, for `days` (policy.max_saved_days at most): `cleanup` leaves it until then
+        and destroys it after. A lab that is hibernated already is only marked. Saved labs take no memory and have a limit of their
+        own, policy.max_saved_labs. A broken cluster is saved as well: what is recorded is whether it was healthy, for the resume."""
+        days = days if days is not None else self.policy.max_saved_days
+        if not 0 < days <= self.policy.max_saved_days:
+            raise LimitReached(f"a saved lab is kept at most {self.policy.max_saved_days:g} days")
+        with self._exclusive():
+            lab = self._lab(id, LabState.READY, LabState.HIBERNATED)
+            if lab.saved:  # a second save would be a way around max_saved_days
+                raise Refused(f"lab {id} is saved already: resume it first")
+            if (saved := sum(each.saved for each in self.journal.labs())) >= self.policy.max_saved_labs:
+                raise LimitReached(f"{saved} labs are saved and the limit is {self.policy.max_saved_labs}")
+            t = self._template(lab.template)
+            memory = self._manifest(t).memory_mib
+            if lab.state == LabState.READY and (room := self.p.pool_room_mib()) is not None and room < memory:
+                raise LimitReached(f"the storage pool has room for {max(room, 0)} MiB and the lab's memory, up to {memory}, goes there")
+            with self._operation("lab save", id) as op:
+                healthy = False  # of a lab that sleeps already nothing is known
+                if lab.state == LabState.READY:
+                    try:
+                        self._guest(t, lab.nodes).health(deadline=15 * self.slow, new_pod=self.policy.new_pod_check)
+                        healthy = True
+                    except Exception as error:  # noqa: BLE001 - not a reason to refuse: half-way through an exercise it is broken
+                        op.result["not_healthy"] = str(error)[:300]
+                    self._mark(op, "health_asked")
+                    self._to_disk(lab)
+                    self._mark(op, "hibernated")
+                until = self.clock() + days * 86400
+                op.result |= {"days": days, "saved_until": until, "healthy": healthy}
+                return self.journal.save_lab(replace(lab, state=LabState.HIBERNATED, saved_until=until, saved_healthy=healthy))
+
+    def _wake(self, op: Operation, lab: Lab, t: Template, healthy: bool = True) -> Lab:
+        """-> the lab in VERIFYING, awake and seen healthy. One that does not come back is FAILED, and `cleanup` removes it.
+        Without `healthy`, for a lab that was not healthy before it slept: every node must answer a command, and no more is asked."""
+        try:
+            woken = self._each(lab.nodes, lambda n: self.p.wake(lab.nodes[n].machine, 120 * self.slow))
+            self._mark(op, "machines_running")
+            nodes = {n: NodeRef(m.id, m.address or "") for n, m in woken.items()}
+            lab = self.journal.save_lab(replace(lab, state=LabState.VERIFYING, nodes=nodes))
+            guest = self._guest(t, nodes)
+            if healthy:
+                # healthy, not at the baseline: a learner's work must survive hibernation
+                op.result["nodes"] = guest.health(lambda m: self._mark(op, m)).nodes
+            else:
+                self._each(nodes, lambda n: guest.exec(n, ["true"], 60 * self.slow).ok())
+                self._mark(op, "nodes_answer")
+            op.result["proved"] = "healthy" if healthy else "awake, as it was saved: not healthy"
+        except Exception as error:
+            self.journal.save_lab(replace(lab, state=LabState.FAILED, error=f"wake failed: {error}"))
+            raise
+        return lab
 
     def lab_wake(self, id: str) -> Lab:
         with self._exclusive():
             lab = self._lab(id, LabState.HIBERNATED)
+            if lab.saved:  # awake it would keep saved_until, and its ttl is long over
+                raise Refused(f"lab {id} is saved: resume it (labfork lab resume)")
             t = self._template(lab.template)
             self._room(self._manifest(t).memory_mib, new_lab=False)
             with self._operation("lab wake", id) as op:
-                try:
-                    woken = self._each(lab.nodes, lambda n: self.p.wake(lab.nodes[n].machine, 120 * self.slow))
-                    self._mark(op, "machines_running")
-                    nodes = {n: NodeRef(m.id, m.address or "") for n, m in woken.items()}
-                    lab = self.journal.save_lab(replace(lab, state=LabState.VERIFYING, nodes=nodes))
-                    # healthy, not at the baseline: a learner's work must survive hibernation
-                    op.result["nodes"] = self._guest(t, nodes).health(lambda m: self._mark(op, m)).nodes
-                except Exception as error:
-                    self.journal.save_lab(replace(lab, state=LabState.FAILED, error=f"wake failed: {error}"))
-                    raise
-                return self.journal.save_lab(replace(lab, state=LabState.READY))
+                return self.journal.save_lab(replace(self._wake(op, lab, t), state=LabState.READY))
+
+    def lab_resume(self, id: str, ttl_minutes: float | None = None) -> Lab:
+        """Wake a saved lab, prove it healthy if it was when it was saved, and let it live a normal ttl from now. It is admitted
+        like a new lab: max_labs and memory are checked first, and a refusal leaves it saved."""
+        ttl = ttl_minutes if ttl_minutes is not None else self.policy.ttl_minutes
+        if not 0 < ttl <= self.policy.ttl_minutes:
+            raise LimitReached(f"a lab lives at most {self.policy.ttl_minutes:g} minutes")
+        with self._exclusive():
+            lab = self._lab(id, LabState.HIBERNATED)
+            if not lab.saved:
+                raise Refused(f"lab {id} is hibernated, not saved: wake it (labfork lab wake)")
+            if lab.saved_until <= self.clock():
+                raise Refused(f"lab {id} was saved until its time was over: labfork cleanup removes it")
+            t = self._template(lab.template)
+            # as a copy of its template is admitted. What a lab that comes back from the disk really takes is not measured
+            self._room(self._manifest(t).memory_mib, new_lab=True, template=t.id)
+            with self._operation("lab resume", id) as op:
+                op.result["saved_days_left"] = round((lab.saved_until - self.clock()) / 86400, 2)
+                lab = self._wake(op, lab, t, healthy=lab.saved_healthy)
+                return self.journal.save_lab(replace(lab, state=LabState.READY, saved_until=0, saved_healthy=False,
+                                                     expires_at=self.clock() + ttl * 60))
 
     # -- looking --------------------------------------------------------------
 
@@ -1021,7 +1092,7 @@ class Service:
         seen = self.p.phases(self._labels(f"lab-{id}", lab.generation)) if lab.nodes else {}
         answer: dict[str, Any] = {
             "lab": id, "template": lab.template, "state": str(lab.state), "generation": lab.generation, "error": lab.error,
-            "expires_in_minutes": round((lab.expires_at - self.clock()) / 60, 1),
+            "expires_in_minutes": round((lab.ends_at - self.clock()) / 60, 1), "saved": lab.saved,
             "nodes": {n: {"address": r.address, "machine": seen.get(r.machine, "missing")} for n, r in lab.nodes.items()},
         }
         if lab.state != LabState.READY:
@@ -1073,9 +1144,9 @@ class Service:
         with self.journal.lock("all", self.patience):
             did = self._reconcile()
             for lab in self.journal.labs():
-                if lab.exists and lab.expires_at <= self.clock():
+                if lab.exists and lab.ends_at <= self.clock():
                     self._destroy(lab)
-                    did.append(f"lab {lab.id}: expired, destroyed")
+                    did.append(f"lab {lab.id}: {'saved, its time is over' if lab.saved else 'expired'}, destroyed")
         return did
 
     def teardown(self) -> tuple[int, list[str]]:

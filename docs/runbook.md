@@ -16,7 +16,7 @@
 | everything must go | `labfork cleanup --all --yes` |
 | slow host | `LABFORK_SLOW=3` stretches every deadline. Ready checks do not get weaker |
 
-Expired labs go when `labfork cleanup` runs. Put it in cron or a timer: LabFork has no daemon.
+Expired labs, and saved labs whose days are over, go when `labfork cleanup` runs. Put it in cron or a timer: LabFork has no daemon.
 
 ## Break it on purpose
 `LABFORK_FAULT=fail:STEP` makes a step fail, `LABFORK_FAULT=crash:STEP` ends the process there without any cleanup. Steps:

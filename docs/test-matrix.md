@@ -23,6 +23,7 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | FR-16 | Point retention | `template prune`; never a version that a lab uses | fake |
 | FR-17 | Benchmark | `labfork bench`: raw CSV, cold build, fork, reset | BENCH |
 | FR-18 | Guest hooks for quiesce and identity | Quiesce and new addresses built. Certificates and tokens are **not** renewed per lab | T03, T04 |
+| FR-19 | Save a lab beyond its ttl and resume it | Built: `lab save`, `lab resume`, limits on days and number. **Fake only**, no real run yet | `test_save.py` |
 
 ## Tests
 | ID | What must hold | Fake | Real |
@@ -41,6 +42,7 @@ The real runs were made by `scripts/integration.sh`, `labfork demo` and `labfork
 | T12 | Clean checkout, pinned dependencies | CI | GitHub checked the repository out on the host and ran everything there (run 51754673224) |
 | FR12 | Three nodes | manifest only | passed: create, capture, fork, verify, destroy |
 | FR14 | A hibernated lab wakes with the learner's work | yes | passed |
+| FR19 | A saved lab outlives its ttl, goes when its days are over, resumes with the learner's work, is bounded in days and number | yes | **not run** |
 | FR15 | selector, dns, worker, data: seen as broken, restored by a reset | yes | passed (deployment is T05) |
 | B10 | A NetworkPolicy is enforced in a fork: reachable before it, refused with it | no | passed |
 | BENCH | Raw CSV and summary | yes | 10 rounds, 0 failures (`boxd-x86/direct-peers/bench.csv`); fork 4.3 s, reset 5.0 s, cold build 38 s, medians on nested KVM. On the emulated host: 34 s, 46 s, 189 s |

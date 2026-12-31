@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,12 @@ def parser() -> argparse.ArgumentParser:
     broken.add_argument("--scenario", choices=tuple(SCENARIOS), default="deployment")
     add(lab, "hibernate", "write the lab's memory to disk and free it").add_argument("name")
     add(lab, "wake", "bring a hibernated lab back and prove it healthy").add_argument("name")
+    save = add(lab, "save", "hibernate the lab and keep it beyond its ttl; `cleanup` destroys it when the days are over")
+    save.add_argument("name")
+    save.add_argument("--days", type=float, help="default and most: LABFORK_MAX_SAVED_DAYS (7)")
+    resume = add(lab, "resume", "wake a saved lab, prove it healthy and give it a normal ttl again")
+    resume.add_argument("name")
+    resume.add_argument("--ttl", type=float, metavar="MINUTES", help="as for `lab fork`")
 
     verify = add(commands, "verify", "check that every ready lab is healthy and isolated, and that nothing is left over")
     verify.add_argument("--wait", type=float, default=60, metavar="SECONDS",
@@ -126,7 +133,8 @@ def show(value: Any) -> None:
 
 def lab_line(lab: Any) -> dict[str, Any]:
     return {"lab": lab.id, "template": lab.template, "state": str(lab.state), "generation": lab.generation,
-            "nodes": {n: r.address for n, r in lab.nodes.items()}} | ({"error": lab.error} if lab.error else {})
+            "nodes": {n: r.address for n, r in lab.nodes.items()}} | ({"error": lab.error} if lab.error else {}) | (
+                {"saved_until": datetime.fromtimestamp(lab.saved_until, UTC).isoformat(timespec="seconds")} if lab.saved else {})
 
 
 def template_line(t: Any) -> dict[str, Any]:
@@ -283,6 +291,10 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
             show(lab_line(s.lab_hibernate(args.name)))
         case "lab", "wake":
             show(lab_line(s.lab_wake(args.name)))
+        case "lab", "save":
+            show(lab_line(s.lab_save(args.name, args.days)))
+        case "lab", "resume":
+            show(lab_line(s.lab_resume(args.name, args.ttl)))
         case "verify", _:
             seen = s.verify(args.wait)
             show(seen)
