@@ -37,7 +37,8 @@ def table(heads: list[str], rows: list[list[Any]]) -> str:
 
 def page(journal: Journal, now: float) -> str:
     labs = [[lab.id, lab.state, lab.template, lab.generation, ", ".join(f"{n} {r.address}" for n, r in lab.nodes.items()),
-             f"{(lab.expires_at - now) / 60:.0f} min", lab.error[:200]] for lab in journal.labs()]
+             f"{(lab.ends_at - now) / 86400:.1f} days, saved" if lab.saved else f"{(lab.expires_at - now) / 60:.0f} min",
+             lab.error[:200]] for lab in journal.labs()]
     templates = [[t.id, t.state, t.architecture, t.versions.get("k3s", ""), len(t.points), t.expected[:12], t.error[:200]]
                  for t in journal.templates()]
     operations = [[o.created_at[:19].replace("T", " "), o.kind, o.target, o.phase,

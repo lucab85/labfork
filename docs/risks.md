@@ -12,5 +12,8 @@
 | K3s minds being frozen and resumed | K3s version and checksum pinned; every fork is proved before it is ready |
 | Reset needs memory for one more lab | Checked before anything is made |
 | No daemon: an expired lab stays until `cleanup` runs | Documented in the runbook |
+| A saved lab sleeps for days: K3s's leases and certificates have clocks of their own, and the clock jumps at the wake | **Open.** `lab resume` proves health before the lab is ready and fails it otherwise. No real run of a lab that slept more than minutes |
+| A saved lab is a hibernated machine of the Virtax version that made it | **Open.** After an upgrade, labs from older points failed once (virtax #2962). Not tried for hibernated machines: resume or destroy saved labs before an upgrade, or accept their loss |
+| A saved lab keeps pool space: what it wrote and its memory | A limit on their number and days (`LABFORK_MAX_SAVED_LABS`, `LABFORK_MAX_SAVED_DAYS`); a save is refused when the pool has less room than the lab's memory. What one saved lab really holds is not measured |
 | Self-hosted CI runner | Only while the repository is private. **Remove the runner before publishing** |
 | Point files hold K3s keys and the memory of the source | Points stay in the cluster. Never publish one |

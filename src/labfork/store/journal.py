@@ -139,8 +139,10 @@ class Journal:
             before = self.lab(lab.id)
             if before and before.state != lab.state and lab.state not in NEXT[before.state] and before.state != LabState.DELETED:
                 raise BadTransition(f"lab {lab.id}: {before.state} cannot become {lab.state}")
+            # what only a saved lab has is written only for one: an older LabFork then reads every other record as before
+            body = {k: v for k, v in asdict(lab).items() if v or k not in ("saved_until", "saved_healthy")}
             self._db.execute("insert into labs values(?,?,?) on conflict(id) do update set state=excluded.state, "
-                             "body=excluded.body", (lab.id, lab.state, json.dumps(asdict(lab))))
+                             "body=excluded.body", (lab.id, lab.state, json.dumps(body)))
         return lab
 
     def lab(self, id: str) -> Lab | None:
