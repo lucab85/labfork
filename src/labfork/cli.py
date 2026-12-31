@@ -94,7 +94,9 @@ def parser() -> argparse.ArgumentParser:
     add(lab, "hibernate", "write the lab's memory to disk and free it").add_argument("name")
     add(lab, "wake", "bring a hibernated lab back and prove it healthy").add_argument("name")
 
-    add(commands, "verify", "check that every ready lab is healthy and isolated, and that nothing is left over")
+    verify = add(commands, "verify", "check that every ready lab is healthy and isolated, and that nothing is left over")
+    verify.add_argument("--wait", type=float, default=60, metavar="SECONDS",
+                        help="how long a lab that is being removed may take to go before it counts as a failure (default 60)")
     demo = add(commands, "demo", "the whole story: template if needed, two forks, break one, reset it, prove both")
     demo.add_argument("--manifest", type=Path, default=Path("templates/k3s-two-node.yaml"))
     demo.add_argument("--architecture", choices=ARCHITECTURES, default=HERE)
@@ -282,7 +284,7 @@ def dispatch(s: Any, args: argparse.Namespace) -> int:
         case "lab", "wake":
             show(lab_line(s.lab_wake(args.name)))
         case "verify", _:
-            seen = s.verify()
+            seen = s.verify(args.wait)
             show(seen)
             return 0 if seen["passed"] else 1
         case "demo", _:
