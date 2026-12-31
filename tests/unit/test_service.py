@@ -4,6 +4,7 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -461,6 +462,29 @@ def test_verify_passes_over_failed_records_and_sleeping_labs(ready, fault):
     ready.s.lab_hibernate("b")
     seen = ready.s.verify()
     assert seen["passed"] and seen["labs"] == {"b": {"state": "hibernated", "verified": None}}
+
+
+def test_verify_waits_for_a_lab_that_is_being_removed(ready, monkeypatch):
+    lab = ready.s.lab_fork("a", "k3s-two-node")
+    journal = ready.s.journal
+    journal.save_lab(replace(journal.lab(lab.id), state=LabState.DELETING))
+    naps = []
+
+    def nap(seconds):
+        naps.append(seconds)
+        if len(naps) == 2:  # the other process finishes its removal
+            ready.s.lab_destroy("a")
+
+    monkeypatch.setattr("labfork.orchestrator.service.time.sleep", nap)
+    seen = ready.s.verify()
+    assert len(naps) == 2 and seen["labs"] == {} and seen["passed"]
+
+
+def test_verify_fails_for_a_lab_still_being_removed_after_the_wait(ready):
+    lab = ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.journal.save_lab(replace(ready.s.journal.lab(lab.id), state=LabState.DELETING))
+    seen = ready.s.verify(wait=0)
+    assert not seen["passed"] and seen["labs"][lab.id]["state"] == "deleting" and "still being removed" in seen["labs"][lab.id]["error"]
 
 
 def test_t08_a_source_lost_during_a_capture_does_not_block_later_work(w, fault, monkeypatch):

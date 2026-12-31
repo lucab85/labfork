@@ -1035,14 +1035,21 @@ class Service:
             return answer | {"healthy": False, "why": str(error)}
         return answer | {"healthy": True, "at_baseline": health.checksum == t.expected, "observed": health.observed}
 
-    def verify(self) -> dict[str, Any]:
-        """Check every ready lab: healthy, and isolated from all others."""
+    def verify(self, wait: float = 60) -> dict[str, Any]:
+        """Check every ready lab: healthy, and isolated from all others. A lab that is being removed gets `wait` seconds to go."""
+        began, leaving = time.monotonic(), {lab.id for lab in self.journal.labs() if lab.state == LabState.DELETING}
+        while leaving and time.monotonic() - began < wait:  # another process removes it: no fault, only not over yet
+            time.sleep(min(1.0, wait))
+            leaving = {lab.id for lab in self.journal.labs() if lab.state == LabState.DELETING}
+        waited = round(time.monotonic() - began, 1)
         labs: dict[str, dict[str, Any]] = {}
         probing: dict[str, Future[dict[str, str]]] = {}
         with ThreadPoolExecutor(8) as pool:  # the probes of one lab wait for timeouts, so the labs are probed side by side
             for lab in (each for each in self.journal.labs() if each.exists):
                 if lab.state != LabState.READY:  # a hibernated lab cannot be asked, and that is no fault
                     labs[lab.id] = {"state": str(lab.state), "verified": None if lab.state == LabState.HIBERNATED else False}
+                    if lab.state == LabState.DELETING:
+                        labs[lab.id] |= {"waited_s": waited, "error": f"still being removed after {waited} s"}
                     continue
                 labs[lab.id] = self.lab_status(lab.id, 60)
                 guest = self.guest(lab.id)  # the journal is read here, not in the threads
