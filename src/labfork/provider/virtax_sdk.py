@@ -1,6 +1,7 @@
-"""The real provider: the official Virtax Python SDK, pinned to 0.1.29.
+"""The real provider: the official Virtax Python SDK, pinned to 0.1.30.
 
-The SDK's own waits have no time limit, so this module polls with a deadline instead.
+This module polls with a deadline of its own. The SDK's waits take a `timeout` since 0.1.30 (boxd-sh/virtax#2816), and a call whose
+answer is due at once is given up after 60 s there; polling stays, because a deadline here also covers what comes after the wait.
 """
 
 from __future__ import annotations

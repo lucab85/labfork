@@ -72,7 +72,7 @@ wheels = [
 
 [[package]]
 name = "labfork"
-version = "0.3.0"
+version = "0.3.1"
 source = { editable = "." }
 dependencies = [
     { name = "pydantic" },
@@ -90,7 +90,7 @@ dev = [
 requires-dist = [
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyyaml", specifier = ">=6.0.5" },
-    { name = "virtax", specifier = "==0.1.29" },
+    { name = "virtax", specifier = "==0.1.30" },
 ]
 
 [package.metadata.requires-dev]
@@ -364,13 +364,13 @@ wheels = [
 
 [[package]]
 name = "virtax"
-version = "0.1.29"
+version = "0.1.30"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
     { name = "protobuf" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/89/c4/970895d8d074035ce022c40bb60b91831714869bddbfe63cdc83fbcd7c27/virtax-0.1.29.tar.gz", hash = "sha256:1db181f4465f631a453c7af9f617fd99113d34f2bd484014fedaf85b51ce4f2e", size = 236264, upload-time = "2026-12-31T07:15:56.154Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7e/99/e4fdde1cef717a64751a0c6f50dbbb69c399cda76531454eb1805fe02edd/virtax-0.1.30.tar.gz", hash = "sha256:f634b25e2be2e981e91bb31d39b3deeb47f25209ab3f77186dab5f95a4638689", size = 242602, upload-time = "2027-01-01T05:46:30.69Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/b5/50d90505a34db397e13cc73e039a6b644a43af54c6b25f693b02ab7d0c83/virtax-0.1.29-py3-none-any.whl", hash = "sha256:ebc0472ecec5b82caefc94303588d6ef35ccb791115685a784b3af8cc2ece253", size = 328579, upload-time = "2026-12-31T07:15:55.078Z" },
+    { url = "https://files.pythonhosted.org/packages/d1/e9/adaf3e48480242599be3ef98291efb5b25de95bfbd031374f282d029020b/virtax-0.1.30-py3-none-any.whl", hash = "sha256:d7d5a40c74b12875f8082c0b73b3feea28b5f50826c82d18e780ecfe51f9214c", size = 336538, upload-time = "2027-01-01T05:46:29.346Z" },
 ]
