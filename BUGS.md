@@ -398,3 +398,13 @@ https://github.com/boxd-sh/virtax/issues/2815), and a time limit for the SDK's w
   commit's SDK: 0 templates failed, 62 of 62 exercises in one pass. The integration checks of this repository (`labfork verify`)
   were **not** run on 0.1.27.
   **Status:** https://github.com/boxd-sh/virtax/issues/3104 (closed: boxd's kernel has the driver), https://github.com/lucab85/labfork/issues/26
+
+## B51: `labfork verify` was refused when another process removed a lab while it ran
+
+- **Seen:** 1 January 2027, on the lab service host after its in-place upgrade to Virtax 0.1.30. `labfork verify --wait 90`
+  ended with `refused: no lab 'sb25d6b83ec5e'` (exit code 2). The gateway had removed that lab between the moment
+  `verify` read the list of labs and the moment it asked for the lab's state.
+- **Fix:** a lab that no longer exists when `verify` asks for it is left out of the result; a refusal for a lab that
+  still exists is raised as before. Unit test
+  `test_verify_leaves_out_a_lab_that_another_process_removed_after_the_list_was_read`. **Not** proved by a real run yet.
+  **Status:** https://github.com/lucab85/labfork/issues/34

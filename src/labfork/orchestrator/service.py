@@ -1122,8 +1122,14 @@ class Service:
                     if lab.state == LabState.DELETING:
                         labs[lab.id] |= {"waited_s": waited, "error": f"still being removed after {waited} s"}
                     continue
-                labs[lab.id] = self.lab_status(lab.id, 60)
-                guest = self.guest(lab.id)  # the journal is read here, not in the threads
+                try:
+                    labs[lab.id] = self.lab_status(lab.id, 60)
+                    guest = self.guest(lab.id)  # the journal is read here, not in the threads
+                except Refused:
+                    if any(each.id == lab.id and each.exists for each in self.journal.labs()):
+                        raise
+                    labs.pop(lab.id, None)  # another process removed it since the list was read: no fault (#34)
+                    continue
                 probing[lab.id] = pool.submit(self._probe, guest, lab.nodes, self._forbidden(lab.id, guest, lab.nodes))
             for id, probe in probing.items():
                 try:
