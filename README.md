@@ -18,7 +18,7 @@ flowchart LR
 ```
 
 ## Run the demo
-Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.29 cluster (the SDK is pinned to it) on a KVM host whose kernel has `nf_conntrack_netlink` (0.1.27 and later refuse a host without it), and about 9 GiB of free worker memory
+Needs [uv](https://docs.astral.sh/uv/), a Virtax 0.1.30 cluster (the SDK is pinned to it; with 0.1.30 the unit tests have run, and on 1 January 2027 a lab service host was upgraded in place from 0.1.29: labs from the templates captured with 0.1.29 started, 13 of 13 exercises passed (one at the second try) and `labfork verify` passed; no template was captured with 0.1.30 and the integration checks were not run on it; every real run named below was on the release it names) on a KVM host whose kernel has `nf_conntrack_netlink` (0.1.27 and later refuse a host without it), and about 9 GiB of free worker memory
 (two labs of 3 GiB, and a third beside them during the reset).
 
 ```bash
