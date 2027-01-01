@@ -480,6 +480,21 @@ def test_verify_waits_for_a_lab_that_is_being_removed(ready, monkeypatch):
     assert len(naps) == 2 and seen["labs"] == {} and seen["passed"]
 
 
+def test_verify_leaves_out_a_lab_that_another_process_removed_after_the_list_was_read(ready, monkeypatch):
+    ready.s.lab_fork("a", "k3s-two-node")
+    ready.s.lab_fork("b", "k3s-two-node")
+    status = ready.s.lab_status
+
+    def gone_meanwhile(id, *rest):
+        if id == "a":
+            ready.s.lab_destroy("a")
+        return status(id, *rest)
+
+    monkeypatch.setattr(ready.s, "lab_status", gone_meanwhile)
+    seen = ready.s.verify()
+    assert seen["passed"] and list(seen["labs"]) == ["b"] and seen["labs"]["b"]["verified"]
+
+
 def test_verify_fails_for_a_lab_still_being_removed_after_the_wait(ready):
     lab = ready.s.lab_fork("a", "k3s-two-node")
     ready.s.journal.save_lab(replace(ready.s.journal.lab(lab.id), state=LabState.DELETING))
