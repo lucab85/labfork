@@ -2,7 +2,7 @@
 Capture a prepared multi-node Kubernetes lab once, then fork and reset it as often as students break it.
 Built on [Virtax](https://virtax.dev) for the Virtax Holiday Hackathon, December 2026.
 
-**[Watch the demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v6.mp4)** (2 min 55 s, narrated) ·
+**[Watch the demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v7.mp4)** (2 min 58 s, narrated) ·
 [What was proved, and where](#what-was-proved-and-where) · [In use](#in-use): the browser labs of 56 lessons on a course site run on
 it, on one machine with 4 vCPUs and 16 GiB.
 
@@ -106,8 +106,8 @@ that it passed on two hosts: an emulated arm64 host with Virtax 0.1.20 (`docs/ev
 cloud machine with nested KVM, x86-64, with Virtax 0.1.21 (`docs/evidence/boxd-x86/class`, 71 of 71 with the default
 settings; `direct-peers`, 67 of 67 with the paused copy). **Neither is bare metal**, so no timing here is a benchmark of Virtax.
 
-The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v6.mp4) (2 min 55 s, narrated, with
-subtitles) shows a real run of `scripts/record_story.sh` on that cloud machine with Virtax 0.1.21, then an exercise checked
+The [demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v7.mp4) (2 min 58 s, narrated by the author, with
+subtitles; the [one before](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v6.mp4) has the same pictures with a synthetic voice and the figures of 28 December) shows a real run of `scripts/record_story.sh` on that cloud machine with Virtax 0.1.21, then an exercise checked
 before and after its fix, a class of simulated students on a machine with 4 vCPUs and 16 GiB, and OKD. The
 [version before it](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v4.mp4) shows the other clusters and the
 integration checks on 0.1.22; the [third one](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v3.mp4) also explains where the seconds go; the
