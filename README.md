@@ -2,6 +2,10 @@
 Capture a prepared multi-node Kubernetes lab once, then fork and reset it as often as students break it.
 Built on [Virtax](https://virtax.dev) for the Virtax Holiday Hackathon, December 2026.
 
+**[Watch the demo video](https://github.com/lucab85/labfork/releases/download/v0.1.0/labfork-demo-v6.mp4)** (2 min 55 s, narrated) ·
+[What was proved, and where](#what-was-proved-and-where) · [In use](#in-use): the browser labs of 56 lessons on a course site run on
+it, on one machine with 4 vCPUs and 16 GiB.
+
 A learner breaks a cluster; rebuilding it takes minutes of installing, joining and seeding. LabFork prepares a K3s cluster once, captures
 every node as a Virtax point, and starts each learner's lab from those points: own network, own disks, own addresses. A reset
 prepares a replacement beside the broken lab, proves it healthy, and only then swaps.
